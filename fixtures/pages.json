@@ -1,0 +1,82 @@
+{
+  "corporate": {
+    "/": {
+      "seo": {"title": "知行 · AI 与学习人才平台", "description": "集团品牌、产品目录与行业方案入口。"},
+      "blocks": [
+        {"type": "hero", "kicker": "ZXIXING", "title": "把学习、人才和产品入口放在同一处", "body": "公开站点只展示已发布内容。课程、辅导和测评仍由对应产品负责。"},
+        {"type": "product_matrix", "title": "产品", "items": [
+          {"name": "AICourse", "summary": "课程、报名与教务主记录", "href": "/products"},
+          {"name": "DeepTutor", "summary": "学习辅导与督学反馈", "href": "/products"},
+          {"name": "Career Platform", "summary": "职业发展与岗位匹配", "href": "/products"}
+        ]},
+        {"type": "cta", "title": "需要方案或合作？", "href": "/contact", "label": "提交咨询"}
+      ]
+    },
+    "/products": {
+      "seo": {"title": "产品目录 · 知行", "description": "已登记产品入口，未完成接入的产品不称为已单点登录。"},
+      "blocks": [
+        {"type": "hero", "kicker": "产品", "title": "按权责进入对应系统", "body": "工作台只展示当前组织已授权的应用。"},
+        {"type": "cards", "items": [
+          {"title": "AICourse", "body": "课程体系、报名、班级与招生记录。"},
+          {"title": "DeepTutor", "body": "AI 导师、答疑和督学。"},
+          {"title": "Reading Intelligence", "body": "资料、知识与课程素材。待接入。"}
+        ]}
+      ]
+    },
+    "/solutions": {
+      "seo": {"title": "行业方案 · 知行", "description": "教育与人才场景的入口说明，不含未验证效果承诺。"},
+      "blocks": [
+        {"type": "hero", "kicker": "方案", "title": "先把入口和权责对齐", "body": "教学主数据留在业务产品，门户负责站点、内容和咨询。"},
+        {"type": "cards", "items": [
+          {"title": "院校与培训机构", "body": "公开课程介绍后进入 AICourse。"},
+          {"title": "学习辅导", "body": "辅导互动由 DeepTutor 记录。"},
+          {"title": "企业人才", "body": "盘点与培养由对应人才产品负责。"}
+        ]}
+      ]
+    },
+    "/contact": {
+      "seo": {"title": "咨询 · 知行", "description": "留下最小必要联系方式，需明确同意。"},
+      "blocks": [
+        {"type": "hero", "kicker": "咨询", "title": "告诉我们你的场景", "body": "提交即表示同意我们按咨询目的处理联系方式。"},
+        {"type": "lead_form"}
+      ]
+    }
+  },
+  "education": {
+    "/": {
+      "seo": {"title": "知行教育 · 课程与升学入口", "description": "大中专、中小学、职业培训与出国留学的公开介绍。"},
+      "blocks": [
+        {"type": "hero", "kicker": "EDUCATION", "title": "按学段找到课程与辅导入口", "body": "课程详情进入 AICourse，学习辅导进入 DeepTutor。页面不承诺录取结果。"},
+        {"type": "cards", "items": [
+          {"title": "大中专", "body": "专业基础与工程实践路径。"},
+          {"title": "中小学", "body": "通识与学科支持，强调监护流程。"},
+          {"title": "出国留学", "body": "语言学习与升学规划说明。"}
+        ]},
+        {"type": "cta", "title": "申请试听或合作", "href": "/contact", "label": "提交申请"}
+      ]
+    },
+    "/college": {
+      "seo": {"title": "大中专 · 知行教育", "description": "面向大中专的课程与培养路径。"},
+      "blocks": [{"type": "hero", "kicker": "大中专", "title": "工程实践与职业技能", "body": "具体开班与报名以 AICourse 记录为准。"}]
+    },
+    "/k12": {
+      "seo": {"title": "中小学 · 知行教育", "description": "中小学学习支持说明。"},
+      "blocks": [{"type": "hero", "kicker": "中小学", "title": "通识与学科支持", "body": "涉及未成年人信息时转人工与监护流程。"}]
+    },
+    "/study-abroad": {
+      "seo": {"title": "出国留学 · 知行教育", "description": "语言学习与升学规划，不含录取承诺。"},
+      "blocks": [{"type": "hero", "kicker": "出国留学", "title": "规划说明，而非录取保证", "body": "升学判断由人工处理。"}]
+    },
+    "/curriculum": {
+      "seo": {"title": "课程体系 · 知行教育", "description": "课程体系入口，详情在 AICourse。"},
+      "blocks": [{"type": "hero", "kicker": "课程体系", "title": "公开目录，业务记录在课程系统", "body": "报名、班级和教务不在门户落主记录。"}]
+    },
+    "/contact": {
+      "seo": {"title": "申请 · 知行教育", "description": "教育站咨询表单。"},
+      "blocks": [
+        {"type": "hero", "kicker": "申请", "title": "留下联系方式", "body": "我们仅将线索转交招生流程或保持可追踪待处理状态。"},
+        {"type": "lead_form"}
+      ]
+    }
+  }
+}

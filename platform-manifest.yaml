@@ -1,0 +1,24 @@
+id: ai-portal
+name: AI Portal
+version: 1
+type: ai-product
+owner: ai-portal
+requires:
+  platform_version: "014"
+  capabilities: []
+consumes:
+  capabilities: []
+exports:
+  capabilities: []
+agents: []
+skills: []
+interfaces:
+  mcp: false
+  api: true
+deployment:
+  profiles:
+    - development
+governance:
+  security: tenant-scoped
+  audit: true
+  tenant: true

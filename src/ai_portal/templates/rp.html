@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ client_id }} RP</title>
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top"><a class="brand" href="/rp/{{ rp_name }}">{{ client_id }}</a></header>
+    <main>
+      <h1>依赖方 {{ client_id }}</h1>
+      {% if session %}
+        <p>已建立本 RP 会话。sub={{ session.subject_id }}，tenant={{ session.tenant_id }}</p>
+        <form method="post" action="/rp/{{ rp_name }}/logout"><button class="btn" type="submit">退出此产品</button></form>
+      {% else %}
+        <p>尚未登录。将发起本客户端自己的授权请求。</p>
+        <a class="btn" href="/rp/{{ rp_name }}/login">登录</a>
+      {% endif %}
+    </main>
+  </div>
+</body>
+</html>

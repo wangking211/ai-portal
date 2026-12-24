@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: AI Portal proposed API (draft; reconcile with actual platform)
+  version: 0.1.0
+servers:
+  - url: https://app.zxixing.com
+security:
+  - session: []
+paths:
+  /api/public/site:
+    get:
+      summary: Published site for validated request host
+      security: []
+      responses:
+        '200': {description: Published site revision}
+        '404': {description: Unknown or unpublished host}
+  /api/public/leads:
+    post:
+      summary: Create consented lead for request host
+      security: []
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contact, consent, purpose]
+              properties:
+                contact: {type: string, maxLength: 200}
+                consent: {type: boolean, const: true}
+                purpose: {type: string, maxLength: 500}
+      responses:
+        '202': {description: Accepted with lead ID and handoff status}
+        '400': {description: Invalid body or consent}
+        '429': {description: Rate limit}
+  /api/me:
+    get:
+      summary: User and authorized organization memberships from existing authority
+      responses:
+        '200': {description: Session and authorized organizations}
+        '401': {description: No valid session}
+  /api/apps:
+    get:
+      summary: Authorized product registry projection
+      responses:
+        '200': {description: Entitled applications only}
+        '401': {description: No valid session}
+        '403': {description: Organization unauthorized}
+  /api/apps/{productId}/launch:
+    post:
+      summary: Generate allowlisted launch URL, never put credentials in URL
+      parameters:
+        - {name: productId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Authorized launch URL}
+        '403': {description: No product entitlement}
+  /api/admin/sites/{siteId}/publish:
+    post:
+      summary: Approve and publish exact revision (CSRF and permission required)
+      parameters:
+        - {name: siteId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision]
+              properties:
+                revision: {type: integer, minimum: 1}
+      responses:
+        '200': {description: Published revision}
+        '403': {description: No publication permission}
+        '409': {description: Revision conflict}
+  /api/admin/leads/{leadId}/handoff:
+    post:
+      summary: Retry or initiate authorized idempotent lead handoff
+      parameters:
+        - {name: leadId, in: path, required: true, schema: {type: string}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string}}
+      responses:
+        '202': {description: Handoff queued}
+        '403': {description: No lead permission}
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: portal_session

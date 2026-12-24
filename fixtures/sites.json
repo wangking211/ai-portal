@@ -1,0 +1,4 @@
+[
+  {"siteId":"corporate","tenantId":"demo-tenant-a","hosts":["www.example.test"],"locale":"zh-CN","theme":"brand","navigation":[{"label":"产品","path":"/products"},{"label":"解决方案","path":"/solutions"},{"label":"联系我们","path":"/contact"}],"revision":1},
+  {"siteId":"education","tenantId":"demo-tenant-b","hosts":["edu.example.test"],"locale":"zh-CN","theme":"education","navigation":[{"label":"大中专","path":"/college"},{"label":"中小学","path":"/k12"},{"label":"出国留学","path":"/study-abroad"},{"label":"课程体系","path":"/curriculum"}],"revision":1}
+]

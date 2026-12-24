@@ -1,0 +1,24 @@
+{
+  "draft": false,
+  "note": "Local development projection only. Extends display fields; platform registry remains the catalog authority once registered.",
+  "products": [
+    {
+      "productId": "aicourse",
+      "displayName": "AICourse",
+      "launchUrl": "http://127.0.0.1:8080/rp/aicourse",
+      "oidcClientId": "aicourse-local",
+      "audience": "aicourse-api",
+      "entitlement": "aicourse.access",
+      "status": "local-rp"
+    },
+    {
+      "productId": "deeptutor",
+      "displayName": "DeepTutor",
+      "launchUrl": "http://127.0.0.1:8080/rp/deeptutor",
+      "oidcClientId": "deeptutor-local",
+      "audience": "deeptutor-api",
+      "entitlement": "deeptutor.access",
+      "status": "local-rp"
+    }
+  ]
+}

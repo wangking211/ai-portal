@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top"><a class="brand" href="/">{{ title }}</a></header>
+    <main>
+      <h1>{{ heading }}</h1>
+      <p>{{ body }}</p>
+      {% if action %}<p><a class="btn" href="{{ action }}">{{ action_label }}</a></p>{% endif %}
+    </main>
+  </div>
+</body>
+</html>

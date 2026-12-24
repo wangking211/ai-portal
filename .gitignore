@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+data/
+*.sqlite
+*.sqlite-journal
+.env
+.env.local
+evidence/*.png
+evidence/*.html
+node_modules/

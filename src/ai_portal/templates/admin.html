@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运营后台 · 知行</title>
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <a class="brand" href="/admin">运营后台</a>
+      <nav class="nav">
+        <span>{{ me.displayName }} · {{ me.roles | join(", ") }}</span>
+        <form method="post" action="/auth/logout"><button type="submit">退出</button></form>
+      </nav>
+    </header>
+    <main>
+      <h1>站点与线索</h1>
+      <p class="muted">编辑员可存草稿，审核员发布。服务端按角色拒绝越权操作。</p>
+      <table class="table">
+        <thead><tr><th>站点</th><th>租户</th><th>已发布版本</th></tr></thead>
+        <tbody>
+          {% for site in sites %}
+            <tr>
+              <td>{{ site.site_id }}</td>
+              <td>{{ site.tenant_id }}</td>
+              <td>{{ site.version }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <h2>线索</h2>
+      {% if leads %}
+        <table class="table">
+          <thead><tr><th>编号</th><th>站点</th><th>状态</th><th>来源</th></tr></thead>
+          <tbody>
+            {% for lead in leads %}
+              <tr>
+                <td>{{ lead.lead_id }}</td>
+                <td>{{ lead.site_id }}</td>
+                <td>{{ lead.status }}</td>
+                <td>{{ lead.source }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">暂无线索。</p>
+      {% endif %}
+    </main>
+  </div>
+</body>
+</html>

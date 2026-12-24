@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="{{ site.locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.seo.title }}</title>
+  <meta name="description" content="{{ page.seo.description }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body class="theme-{{ site.theme }}">
+  <a class="skip" href="#content">跳到内容</a>
+  <div class="shell">
+    <header class="top">
+      <a class="brand" href="/">{{ site.brand }}</a>
+      <nav class="nav" aria-label="站点导航">
+        {% for item in site.navigation %}
+          <a href="{{ item.path }}">{{ item.label }}</a>
+        {% endfor %}
+        {% if session %}
+          <a href="/workspace">进入工作台</a>
+        {% else %}
+          <a href="/auth/login?return_to=/workspace">登录</a>
+        {% endif %}
+        <a class="btn" href="/contact">咨询</a>
+      </nav>
+    </header>
+    <main id="content">
+      {% if preview %}<p class="banner">草稿预览，不会对匿名访客公开。</p>{% endif %}
+      {% for block in page.blocks %}
+        {% if block.type == "hero" %}
+          <section class="hero">
+            <div class="kicker">{{ block.kicker }}</div>
+            <h1>{{ block.title }}</h1>
+            <p>{{ block.body }}</p>
+          </section>
+        {% elif block.type in ["cards", "product_matrix"] %}
+          <section>
+            {% if block.title %}<h2>{{ block.title }}</h2>{% endif %}
+            <div class="grid">
+              {% for item in block["items"] %}
+                <article class="tile">
+                  <h3>{{ item.title or item.name }}</h3>
+                  <p>{{ item.body or item.summary }}</p>
+                </article>
+              {% endfor %}
+            </div>
+          </section>
+        {% elif block.type == "cta" %}
+          <section class="hero">
+            <h2>{{ block.title }}</h2>
+            <a class="btn" href="{{ block.href }}">{{ block.label }}</a>
+          </section>
+        {% elif block.type == "lead_form" %}
+          <form class="lead" method="post" action="/api/public/leads" id="lead-form">
+            <label>联系方式（手机或邮箱）
+              <input name="contact" required maxlength="200" autocomplete="email">
+            </label>
+            <label>咨询目的
+              <textarea name="purpose" required maxlength="500"></textarea>
+            </label>
+            <label>
+              <input type="checkbox" name="consent" value="true" required>
+              我同意按咨询目的处理上述联系方式
+            </label>
+            <button class="btn" type="submit">提交</button>
+            <p class="muted" id="lead-result" role="status"></p>
+          </form>
+        {% endif %}
+      {% endfor %}
+    </main>
+    <footer class="footer">{{ site.brand }} · {{ site.icp or "备案信息待配置" }} · 发布版本 {{ site.revision }}</footer>
+  </div>
+  <script>
+    const form = document.getElementById("lead-form");
+    if (form) {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const result = document.getElementById("lead-result");
+        const response = await fetch("/api/public/leads", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID()
+          },
+          body: JSON.stringify({
+            contact: data.get("contact"),
+            purpose: data.get("purpose"),
+            consent: data.get("consent") === "true"
+          })
+        });
+        const payload = await response.json();
+        result.textContent = response.ok ? ("已受理，编号 " + payload.leadId + "，转交状态 " + payload.handoffStatus) : (payload.detail || "提交失败");
+      });
+    }
+  </script>
+</body>
+</html>

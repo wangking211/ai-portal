@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工作台 · 知行</title>
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <a class="brand" href="/workspace">工作台</a>
+      <nav class="nav">
+        <span>{{ me.displayName }} · {{ me.tenantId }}</span>
+        <form method="post" action="/api/org/switch">
+          <label>当前组织
+            <select name="organization_id" onchange="this.form.submit()">
+              {% for org in me.organizations %}
+                <option value="{{ org.organization_id }}" {% if org.organization_id == me.organizationId %}selected{% endif %}>{{ org.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </form>
+        <form method="post" action="/auth/logout"><button type="submit">退出</button></form>
+      </nav>
+    </header>
+    <main class="workspace">
+      <h1>已授权应用</h1>
+      {% if not apps %}
+        <p class="muted">当前组织没有可启动的应用。</p>
+      {% else %}
+        <div class="grid">
+          {% for app in apps %}
+            <article class="tile">
+              <h2>{{ app.displayName }}</h2>
+              <p>{{ app.summary }}</p>
+              <p class="muted">状态：{{ app.status }}</p>
+              <form method="post" action="/api/apps/{{ app.productId }}/launch">
+                <button class="btn secondary" type="submit">打开</button>
+              </form>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </main>
+  </div>
+</body>
+</html>

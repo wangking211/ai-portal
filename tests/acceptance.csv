@@ -1,0 +1,25 @@
+﻿case,task,gate,priority,scenario,required_evidence,status
+AP-PORTAL-E2E-01,001-A,G0,P0,真实 HEAD、身份与注册入口盘点,路径+commit+命令,PASS
+AP-PORTAL-E2E-02,001-B,G1,P0,Portal 独立构建及根边界通过,CI 日志,FAIL
+AP-PORTAL-E2E-03,001-C,G1,P0,首次授权码+PKCE 登录,真实 IdP trace,PASS
+AP-PORTAL-E2E-04,001-C,G1,P0,第二 RP 免重复密码且同一 sub,两真实 RP trace,PASS
+AP-PORTAL-E2E-05,001-D,G1,P0,拒绝伪造 state nonce redirect audience,负向测试,PASS
+AP-PORTAL-E2E-06,001-D,G1,P0,跨租户访问/组织切换严格隔离,API 403 及数据验证,PASS
+AP-PORTAL-E2E-07,001-D,G1,P0,本地和全局退出、撤销,浏览器+API 结果,PASS
+AP-PORTAL-E2E-08,001-H,G1,P0,未授权应用不显示且直接 API 拒绝,浏览器+API 403,PASS
+AP-PORTAL-E2E-09,001-E,G2,P0,两个域名同构建不同内容与主题,两站截图+build hash,FAIL
+AP-PORTAL-E2E-10,001-E,G2,P0,未知/伪造 Host 无泄漏,HTTP 对照,PASS
+AP-PORTAL-E2E-11,001-F,G2,P0,草稿不可公开；审批发布原子更新,API+浏览器,PASS
+AP-PORTAL-E2E-12,001-F,G2,P0,旧版本回滚且缓存刷新,版本/截图,PASS
+AP-PORTAL-E2E-13,001-G,G2,P0,移动端/桌面导航、咨询、SEO,浏览器测试,FAIL
+AP-PORTAL-E2E-14,001-I,G2,P0,编辑员不能直接审核、跨站管理拒绝,角色负向测试,PASS
+AP-PORTAL-E2E-15,001-J,G2,P0,同意校验、限流、输入净化,安全和 API 测试,PASS
+AP-PORTAL-E2E-16,001-J,G2,P0,重复询盘幂等、转交失败有状态,真实记录+重试,PASS
+AP-PORTAL-E2E-17,001-K,G3,P0,AICourse 真实登录及业务授权,真实 staging trace,BLOCKED
+AP-PORTAL-E2E-18,001-K,G3,P0,DeepTutor 真实登录及业务授权,真实 staging trace,BLOCKED
+AP-PORTAL-E2E-19,001-K,G3,P0,历史入口可用、用户映射不串租户,登录及历史数据对照,BLOCKED
+AP-PORTAL-E2E-20,001-K,G3,P0,两产品退出/冻结访问验证,撤销和 API 结果,BLOCKED
+AP-PORTAL-E2E-21,001-N,G4,P0,原有产品 smoke、迁移测试,CI + 恢复日志,FAIL
+AP-PORTAL-E2E-22,001-N,G4,P0,secret/漏洞扫描、cookie/CSRF 安全,安全报告,FAIL
+AP-PORTAL-E2E-23,001-N,G4,P0,性能、审计、监控与回滚演练,负载与恢复记录,FAIL
+AP-PORTAL-E2E-24,001-O,G4,P0,真实与模拟证据区分、门禁报告,报告+commit,FAIL
