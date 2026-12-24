@@ -1,0 +1,65 @@
+[
+  {
+    "subject_id": "user-alice",
+    "username": "alice",
+    "display_name": "Alice Chen",
+    "email": "alice@example.test",
+    "tenant_id": "demo-tenant-a",
+    "roles": ["learner"],
+    "entitlements": ["aicourse.access"],
+    "organizations": [{"organization_id": "org-a", "name": "知行集团"}]
+  },
+  {
+    "subject_id": "user-bob",
+    "username": "bob",
+    "display_name": "Bob Li",
+    "email": "bob@example.test",
+    "tenant_id": "demo-tenant-b",
+    "roles": ["learner"],
+    "entitlements": ["deeptutor.access"],
+    "organizations": [{"organization_id": "org-b", "name": "知行教育"}]
+  },
+  {
+    "subject_id": "user-editor",
+    "username": "editor",
+    "display_name": "Site Editor",
+    "email": "editor@example.test",
+    "tenant_id": "demo-tenant-a",
+    "roles": ["site_editor"],
+    "entitlements": [],
+    "organizations": [{"organization_id": "org-a", "name": "知行集团"}]
+  },
+  {
+    "subject_id": "user-reviewer",
+    "username": "reviewer",
+    "display_name": "Site Reviewer",
+    "email": "reviewer@example.test",
+    "tenant_id": "demo-tenant-a",
+    "roles": ["site_reviewer"],
+    "entitlements": [],
+    "organizations": [{"organization_id": "org-a", "name": "知行集团"}]
+  },
+  {
+    "subject_id": "user-operator",
+    "username": "operator",
+    "display_name": "Lead Operator",
+    "email": "operator@example.test",
+    "tenant_id": "demo-tenant-a",
+    "roles": ["operator"],
+    "entitlements": [],
+    "organizations": [{"organization_id": "org-a", "name": "知行集团"}]
+  },
+  {
+    "subject_id": "user-tenant-admin",
+    "username": "tenantadmin",
+    "display_name": "Tenant Admin",
+    "email": "tenantadmin@example.test",
+    "tenant_id": "demo-tenant-a",
+    "roles": ["tenant_admin"],
+    "entitlements": ["aicourse.access", "deeptutor.access"],
+    "organizations": [
+      {"organization_id": "org-a", "name": "知行集团"},
+      {"organization_id": "org-a-lab", "name": "知行实验室"}
+    ]
+  }
+]

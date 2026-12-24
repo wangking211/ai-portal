@@ -4,8 +4,9 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 
-from .config import ROOT, Settings
+from .config import Settings
 from .passwords import hash_password
+from .paths import resource_dir
 
 
 def _now() -> str:
@@ -13,7 +14,9 @@ def _now() -> str:
 
 
 def seed_identity(conn: sqlite3.Connection, settings: Settings) -> None:
-    users = json.loads((ROOT / "fixtures" / "users.json").read_text(encoding="utf-8"))
+    if not settings.demo_seed:
+        return
+    users = json.loads((resource_dir("fixtures") / "users.json").read_text(encoding="utf-8"))
     password_hash = hash_password(settings.demo_password)
     for user in users:
         conn.execute(
@@ -37,11 +40,17 @@ def seed_identity(conn: sqlite3.Connection, settings: Settings) -> None:
     conn.commit()
 
 
-def seed_portal(conn: sqlite3.Connection) -> None:
-    sites = json.loads((ROOT / "fixtures" / "sites.json").read_text(encoding="utf-8"))
-    pages = json.loads((ROOT / "fixtures" / "pages.json").read_text(encoding="utf-8"))
+def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> None:
+    if settings is not None and not settings.demo_seed:
+        return
+    sites = json.loads((resource_dir("fixtures") / "sites.json").read_text(encoding="utf-8"))
+    pages = json.loads((resource_dir("fixtures") / "pages.json").read_text(encoding="utf-8"))
     extra_hosts = {
-        "corporate": [("127.0.0.1", "public"), ("localhost", "public")],
+        "corporate": [
+            ("127.0.0.1", "public"),
+            ("localhost", "public"),
+            ("testserver", "public"),
+        ],
         "education": [],
     }
     surfaces = {
@@ -50,8 +59,15 @@ def seed_portal(conn: sqlite3.Connection) -> None:
     }
     for site in sites:
         conn.execute(
-            "INSERT OR IGNORE INTO sites (site_id, tenant_id, slug, status, locale, theme) VALUES (?, ?, ?, 'active', ?, ?)",
-            (site["siteId"], site["tenantId"], site["siteId"], site["locale"], site["theme"]),
+            "INSERT OR IGNORE INTO sites (site_id, tenant_id, slug, status, locale, theme, canonical_base) VALUES (?, ?, ?, 'active', ?, ?, ?)",
+            (
+                site["siteId"],
+                site["tenantId"],
+                site["siteId"],
+                site["locale"],
+                site["theme"],
+                site.get("canonicalBase"),
+            ),
         )
         for host in site["hosts"]:
             conn.execute(
@@ -63,6 +79,7 @@ def seed_portal(conn: sqlite3.Connection) -> None:
                 "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 0, ?)",
                 (host, site["siteId"], _now(), surface),
             )
+        brand = "知习行" if site["siteId"] == "corporate" else "知习行教育"
         config = {
             "siteId": site["siteId"],
             "tenantId": site["tenantId"],
@@ -71,7 +88,7 @@ def seed_portal(conn: sqlite3.Connection) -> None:
             "theme": site["theme"],
             "navigation": site["navigation"],
             "revision": site["revision"],
-            "brand": "知行" if site["siteId"] == "corporate" else "知行教育",
+            "brand": brand,
             "icp": "备案信息待配置",
         }
         conn.execute(

@@ -32,7 +32,7 @@ ai-portal = "ai_portal.portal_app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ai_portal = ["templates/*.html", "static/*"]
+ai_portal = ["templates/*.html", "static/*", "migrations/*.sql", "fixtures/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

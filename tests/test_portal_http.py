@@ -25,8 +25,8 @@ def test_two_hosts_same_build_different_content(settings):
     education = client.get("/", headers={"Host": "edu.example.test"})
     assert corporate.status_code == 200
     assert education.status_code == 200
-    assert "知行" in corporate.text
-    assert "知行教育" in education.text
+    assert "知习行" in corporate.text
+    assert "知习行教育" in education.text
     assert "大中专" in education.text
     assert corporate.text != education.text
 

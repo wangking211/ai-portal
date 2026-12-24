@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from .hosts import ALLOWED_BLOCK_TYPES, HostBinding
+from .content_schema import normalize_route, validate_blocks, validate_locale, validate_seo
+from .hosts import HostBinding
 
 
 def utcnow() -> str:
@@ -21,7 +23,7 @@ class PortalStore:
     def binding_for_host(self, host: str) -> HostBinding | None:
         row = self.conn.execute(
             """
-            SELECT d.host, d.site_id, d.surface, s.tenant_id, s.locale, s.theme, s.status
+            SELECT d.host, d.site_id, d.surface, s.tenant_id, s.locale, s.theme, s.status, s.canonical_base
             FROM site_domains d
             JOIN sites s ON s.site_id = d.site_id
             WHERE d.host = ? AND s.status = 'active'
@@ -37,6 +39,7 @@ class PortalStore:
             tenant_id=row["tenant_id"],
             locale=row["locale"],
             theme=row["theme"],
+            canonical_base=row["canonical_base"],
         )
 
     def published_site(self, site_id: str, locale: str) -> dict[str, Any] | None:
@@ -106,86 +109,135 @@ class PortalStore:
             },
         }
 
-    def save_draft(self, site_id: str, locale: str, route: str, seo: dict, blocks: list) -> int:
-        for block in blocks:
-            if block.get("type") not in ALLOWED_BLOCK_TYPES:
-                raise ValueError(f"unsupported block type: {block.get('type')}")
-        published = self.published_site(site_id, locale)
-        current_draft = self.conn.execute(
-            "SELECT MAX(version) AS version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'draft'",
+    def list_revisions(self, site_id: str, locale: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            """
+            SELECT version, state, published_at, reviewer
+            FROM site_revisions WHERE site_id = ? AND locale = ?
+            ORDER BY version DESC
+            """,
             (site_id, locale),
-        ).fetchone()
-        if current_draft and current_draft["version"]:
-            version = int(current_draft["version"])
-        else:
-            version = int((published or {}).get("revision") or 0) + 1
-            base = published or {"theme": "brand", "navigation": [], "brand": site_id, "tenantId": ""}
-            config = {
-                "siteId": site_id,
-                "tenantId": base.get("tenantId"),
-                "locale": locale,
-                "theme": base.get("theme"),
-                "navigation": base.get("navigation"),
-                "revision": version,
-                "brand": base.get("brand"),
-            }
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def save_draft(
+        self,
+        site_id: str,
+        locale: str,
+        route: str,
+        seo: dict,
+        blocks: list,
+        *,
+        expected_version: int | None = None,
+    ) -> int:
+        locale = validate_locale(locale)
+        route = normalize_route(route)
+        seo = validate_seo(seo)
+        blocks = validate_blocks(blocks)
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            current_draft = self.conn.execute(
+                "SELECT MAX(version) AS version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'draft'",
+                (site_id, locale),
+            ).fetchone()
+            if current_draft and current_draft["version"]:
+                version = int(current_draft["version"])
+                if expected_version is not None and expected_version != version:
+                    raise RuntimeError("revision conflict")
+            else:
+                max_row = self.conn.execute(
+                    "SELECT MAX(version) AS version FROM site_revisions WHERE site_id = ? AND locale = ?",
+                    (site_id, locale),
+                ).fetchone()
+                version = int(max_row["version"] or 0) + 1
+                published = self.published_site(site_id, locale)
+                base = published or {"theme": "brand", "navigation": [], "brand": site_id, "tenantId": ""}
+                config = {
+                    "siteId": site_id,
+                    "tenantId": base.get("tenantId"),
+                    "locale": locale,
+                    "theme": base.get("theme"),
+                    "navigation": base.get("navigation"),
+                    "revision": version,
+                    "brand": base.get("brand"),
+                    "icp": base.get("icp"),
+                }
+                self.conn.execute(
+                    """
+                    INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at)
+                    VALUES (?, ?, 'draft', ?, ?, NULL)
+                    """,
+                    (site_id, version, locale, json.dumps(config, ensure_ascii=False)),
+                )
+                if published:
+                    for existing_route, page in published["pages"].items():
+                        self.conn.execute(
+                            """
+                            INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks)
+                            VALUES (?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                site_id,
+                                existing_route,
+                                version,
+                                locale,
+                                json.dumps(page["seo"], ensure_ascii=False),
+                                json.dumps(page["blocks"], ensure_ascii=False),
+                            ),
+                        )
             self.conn.execute(
                 """
-                INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at)
-                VALUES (?, ?, 'draft', ?, ?, NULL)
+                INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (site_id, version, locale, json.dumps(config, ensure_ascii=False)),
+                (site_id, route, version, locale, json.dumps(seo, ensure_ascii=False), json.dumps(blocks, ensure_ascii=False)),
             )
-            if published:
-                for existing_route, page in published["pages"].items():
-                    self.conn.execute(
-                        """
-                        INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            site_id,
-                            existing_route,
-                            version,
-                            locale,
-                            json.dumps(page["seo"], ensure_ascii=False),
-                            json.dumps(page["blocks"], ensure_ascii=False),
-                        ),
-                    )
-        self.conn.execute(
-            """
-            INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (site_id, route, version, locale, json.dumps(seo, ensure_ascii=False), json.dumps(blocks, ensure_ascii=False)),
-        )
-        self.conn.commit()
-        return version
+            self.conn.commit()
+            return version
+        except Exception:
+            self.conn.rollback()
+            raise
 
-    def publish(self, site_id: str, locale: str, revision: int) -> None:
-        row = self.conn.execute(
-            "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
-            (site_id, locale, revision),
-        ).fetchone()
-        if not row:
-            raise KeyError("revision not found")
-        pointer = self.conn.execute(
-            "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
-            (site_id, locale),
-        ).fetchone()
-        if pointer and int(pointer["version"]) > revision:
-            raise RuntimeError("revision conflict")
-        with self.conn:
+    def publish(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None, reviewer: str | None = None) -> None:
+        locale = validate_locale(locale)
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute(
+                "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
+                (site_id, locale, revision),
+            ).fetchone()
+            if not row:
+                raise KeyError("revision not found")
+            if row["state"] != "draft":
+                raise RuntimeError("revision is not a draft")
+            pointer = self.conn.execute(
+                "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
+                (site_id, locale),
+            ).fetchone()
+            current = int(pointer["version"]) if pointer else 0
+            if expected_pointer is not None and expected_pointer != current:
+                raise RuntimeError("revision conflict")
+            if pointer and current > revision:
+                raise RuntimeError("revision conflict")
             self.conn.execute(
-                "UPDATE site_revisions SET state = 'published', published_at = ? WHERE site_id = ? AND locale = ? AND version = ?",
-                (utcnow(), site_id, locale, revision),
+                """
+                UPDATE site_revisions
+                SET state = 'published', published_at = ?, reviewer = ?
+                WHERE site_id = ? AND locale = ? AND version = ? AND state = 'draft'
+                """,
+                (utcnow(), reviewer, site_id, locale, revision),
             )
             self.conn.execute(
                 "INSERT OR REPLACE INTO published_pointers (site_id, locale, version) VALUES (?, ?, ?)",
                 (site_id, locale, revision),
             )
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
 
     def rollback(self, site_id: str, locale: str, revision: int) -> None:
+        locale = validate_locale(locale)
         row = self.conn.execute(
             """
             SELECT 1 FROM site_revisions
@@ -201,14 +253,82 @@ class PortalStore:
                 (site_id, locale, revision),
             )
 
-    def create_session(self, *, subject_id: str, tenant_id: str, organization_id: str, id_token: str | None) -> str:
+    def create_site(self, *, site_id: str, tenant_id: str, locale: str, theme: str, host: str, brand: str) -> None:
+        locale = validate_locale(locale)
+        existing = self.conn.execute("SELECT 1 FROM site_domains WHERE host = ?", (host,)).fetchone()
+        if existing:
+            raise RuntimeError("duplicate host")
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO sites (site_id, tenant_id, slug, status, locale, theme) VALUES (?, ?, ?, 'active', ?, ?)",
+                (site_id, tenant_id, site_id, locale, theme),
+            )
+            self.conn.execute(
+                "INSERT INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 1, 'public')",
+                (host, site_id, utcnow()),
+            )
+            config = {
+                "siteId": site_id,
+                "tenantId": tenant_id,
+                "locale": locale,
+                "theme": theme,
+                "navigation": [{"label": "首页", "path": "/"}],
+                "revision": 1,
+                "brand": brand,
+                "icp": "备案信息待配置",
+            }
+            self.conn.execute(
+                """
+                INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at)
+                VALUES (?, 1, 'published', ?, ?, ?)
+                """,
+                (site_id, locale, json.dumps(config, ensure_ascii=False), utcnow()),
+            )
+            self.conn.execute(
+                "INSERT INTO published_pointers (site_id, locale, version) VALUES (?, ?, 1)",
+                (site_id, locale),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO page_revisions (site_id, route, revision, locale, seo, blocks)
+                VALUES (?, '/', 1, ?, ?, ?)
+                """,
+                (
+                    site_id,
+                    locale,
+                    json.dumps({"title": brand, "description": brand}, ensure_ascii=False),
+                    json.dumps([{"type": "hero", "kicker": brand, "title": brand, "body": "新站点已创建，内容待编辑发布。"}], ensure_ascii=False),
+                ),
+            )
+
+    def create_session(
+        self,
+        *,
+        subject_id: str,
+        tenant_id: str,
+        organization_id: str,
+        id_token: str | None,
+        issuer: str | None = None,
+        sid: str | None = None,
+    ) -> str:
         session_id = uuid.uuid4().hex
         self.conn.execute(
             """
-            INSERT INTO portal_sessions (session_id, subject_id, tenant_id, organization_id, id_token, expires_at, revoked)
-            VALUES (?, ?, ?, ?, ?, ?, 0)
+            INSERT INTO portal_sessions (
+              session_id, subject_id, tenant_id, organization_id, id_token, expires_at, revoked, csrf_token, issuer, sid
+            ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
             """,
-            (session_id, subject_id, tenant_id, organization_id, id_token, int(time.time()) + 8 * 3600),
+            (
+                session_id,
+                subject_id,
+                tenant_id,
+                organization_id,
+                id_token,
+                int(time.time()) + 8 * 3600,
+                secrets.token_urlsafe(24),
+                issuer,
+                sid,
+            ),
         )
         self.conn.commit()
         return session_id
@@ -216,16 +336,19 @@ class PortalStore:
     def get_session(self, session_id: str | None) -> sqlite3.Row | None:
         if not session_id:
             return None
-        row = self.conn.execute(
+        return self.conn.execute(
             "SELECT * FROM portal_sessions WHERE session_id = ? AND revoked = 0 AND expires_at > ?",
             (session_id, int(time.time())),
         ).fetchone()
-        return row
 
     def revoke_session(self, session_id: str | None) -> None:
         if not session_id:
             return
         self.conn.execute("UPDATE portal_sessions SET revoked = 1 WHERE session_id = ?", (session_id,))
+        self.conn.commit()
+
+    def revoke_subject_sessions(self, subject_id: str) -> None:
+        self.conn.execute("UPDATE portal_sessions SET revoked = 1 WHERE subject_id = ?", (subject_id,))
         self.conn.commit()
 
     def switch_organization(self, session_id: str, organization_id: str) -> None:
@@ -238,18 +361,60 @@ class PortalStore:
     def save_login_state(self, **kwargs: Any) -> None:
         self.conn.execute(
             """
-            INSERT INTO oidc_login_states (state, nonce, code_verifier, client_id, redirect_uri, return_to, expires_at)
-            VALUES (:state, :nonce, :code_verifier, :client_id, :redirect_uri, :return_to, :expires_at)
+            INSERT INTO oidc_login_states (
+              state, nonce, code_verifier, client_id, redirect_uri, return_to, expires_at, host, surface, browser_id
+            ) VALUES (
+              :state, :nonce, :code_verifier, :client_id, :redirect_uri, :return_to, :expires_at, :host, :surface, :browser_id
+            )
             """,
             kwargs,
         )
         self.conn.commit()
 
-    def pop_login_state(self, state: str) -> sqlite3.Row | None:
-        row = self.conn.execute("SELECT * FROM oidc_login_states WHERE state = ?", (state,)).fetchone()
-        if row:
-            self.conn.execute("DELETE FROM oidc_login_states WHERE state = ?", (state,))
+    def consume_login_state(self, state: str, *, browser_id: str | None, host: str, client_id: str) -> sqlite3.Row | None:
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute("SELECT * FROM oidc_login_states WHERE state = ?", (state,)).fetchone()
+            if row:
+                self.conn.execute("DELETE FROM oidc_login_states WHERE state = ?", (state,))
             self.conn.commit()
-        if row and row["expires_at"] < int(time.time()):
+        except Exception:
+            self.conn.rollback()
+            raise
+        if not row:
+            return None
+        if row["expires_at"] < int(time.time()):
+            return None
+        if row["client_id"] != client_id:
+            return None
+        if row["host"] and row["host"] != host:
+            return None
+        if row["browser_id"] and browser_id and row["browser_id"] != browser_id:
+            return None
+        if row["browser_id"] and not browser_id:
             return None
         return row
+
+    def pop_login_state(self, state: str) -> sqlite3.Row | None:
+        return self.consume_login_state(state, browser_id=None, host="", client_id="")
+
+    def record_launch(self, subject_id: str, organization_id: str, product_id: str) -> None:
+        self.conn.execute(
+            """
+            INSERT OR REPLACE INTO recent_launches (subject_id, organization_id, product_id, launched_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (subject_id, organization_id, product_id, utcnow()),
+        )
+        self.conn.commit()
+
+    def recent_launches(self, subject_id: str, organization_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            """
+            SELECT product_id, launched_at FROM recent_launches
+            WHERE subject_id = ? AND organization_id = ?
+            ORDER BY launched_at DESC LIMIT 8
+            """,
+            (subject_id, organization_id),
+        ).fetchall()
+        return [dict(row) for row in rows]

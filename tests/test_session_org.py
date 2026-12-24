@@ -6,6 +6,11 @@ from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
 import json
 
 
+def _csrf(app, session_id: str) -> str:
+    row = app.state.store.get_session(session_id)
+    return row["csrf_token"]
+
+
 def _login_session(settings, username: str) -> tuple:
     create_auth_app(settings)
     app = create_portal_app(settings)
@@ -24,17 +29,18 @@ def _login_session(settings, username: str) -> tuple:
 def test_org_switch_rejects_foreign_org(settings):
     app, session_id, orgs = _login_session(settings, "alice")
     client = TestClient(app)
+    token = _csrf(app, session_id)
     denied = client.post(
         "/api/org/switch",
         cookies={SESSION_COOKIE: session_id},
-        data={"organization_id": "org-b"},
+        data={"organization_id": "org-b", "csrf_token": token},
         follow_redirects=False,
     )
     assert denied.status_code == 403
     allowed = client.post(
         "/api/org/switch",
         cookies={SESSION_COOKIE: session_id},
-        data={"organization_id": orgs[0]["organization_id"]},
+        data={"organization_id": orgs[0]["organization_id"], "csrf_token": token},
         follow_redirects=False,
     )
     assert allowed.status_code == 302
@@ -45,7 +51,11 @@ def test_logout_revokes_local_session(settings):
     client = TestClient(app, follow_redirects=False)
     me = client.get("/api/me", cookies={SESSION_COOKIE: session_id})
     assert me.status_code == 200
-    logout = client.post("/auth/logout", cookies={SESSION_COOKIE: session_id})
+    logout = client.post(
+        "/auth/logout",
+        cookies={SESSION_COOKIE: session_id},
+        data={"csrf_token": _csrf(app, session_id)},
+    )
     assert logout.status_code == 302
     after = client.get("/api/me", cookies={SESSION_COOKIE: session_id})
     assert after.status_code == 401
@@ -59,6 +69,7 @@ def test_rollback_restores_previous_published_revision(settings):
     draft = client.post(
         "/api/admin/sites/corporate/draft",
         cookies={SESSION_COOKIE: editor_session},
+        headers={"X-CSRF-Token": _csrf(app, editor_session)},
         json={
             "route": "/",
             "seo": {"title": "回滚测试", "description": "回滚"},
@@ -69,6 +80,7 @@ def test_rollback_restores_previous_published_revision(settings):
     published = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer_session},
+        headers={"X-CSRF-Token": _csrf(app, reviewer_session)},
         json={"revision": revision},
     )
     assert published.status_code == 200
@@ -76,6 +88,7 @@ def test_rollback_restores_previous_published_revision(settings):
     rolled = client.post(
         "/api/admin/sites/corporate/rollback",
         cookies={SESSION_COOKIE: reviewer_session},
+        headers={"X-CSRF-Token": _csrf(app, reviewer_session)},
         json={"revision": 1},
     )
     assert rolled.status_code == 200

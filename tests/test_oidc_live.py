@@ -89,9 +89,13 @@ def _login_rp(issuer: str, portal: str, client_id: str, redirect_uri: str, usern
         login_url = first.headers["location"]
         login_page = client.get(login_url if login_url.startswith("http") else issuer + login_url)
         assert login_page.status_code == 200
+        html = login_page.text
+        marker = 'name="csrf_token" value="'
+        start = html.index(marker) + len(marker)
+        csrf = html[start : html.index('"', start)]
         posted = client.post(
             login_url if login_url.startswith("http") else issuer + login_url,
-            data={"username": username, "password": "PortalDemo!23"},
+            data={"username": username, "password": "PortalDemo!23", "csrf_token": csrf},
         )
         assert posted.status_code in {302, 303}
         nxt = posted.headers["location"]
@@ -146,7 +150,14 @@ def test_second_rp_same_sub_without_password(live_stack):
         # Reuse IdP session cookie from first login by logging in again within same helper is hard;
         # perform a dedicated login then second authorize on the same client.
         login = client.get(f"{issuer}/login")
-        posted = client.post(f"{issuer}/login", data={"username": "alice", "password": "PortalDemo!23"})
+        html = login.text
+        marker = 'name="csrf_token" value="'
+        start = html.index(marker) + len(marker)
+        csrf = html[start : html.index('"', start)]
+        posted = client.post(
+            f"{issuer}/login",
+            data={"username": "alice", "password": "PortalDemo!23", "csrf_token": csrf},
+        )
         assert posted.status_code in {302, 303}
         authorized = client.get(url)
         assert authorized.status_code in {302, 303}

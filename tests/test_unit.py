@@ -19,6 +19,28 @@ def test_unknown_forwarded_host_is_ignored_without_trusted_proxy():
     assert host == "www.example.test"
 
 
+def test_loopback_can_forward_host_in_dev():
+    host = resolve_request_host(
+        host_header="127.0.0.1",
+        forwarded_host="edu.example.test",
+        trusted_proxy=False,
+        client_ip="127.0.0.1",
+        allow_internal_forwarded=True,
+    )
+    assert host == "edu.example.test"
+
+
+def test_untrusted_proxy_cidr_cannot_forward_host():
+    host = resolve_request_host(
+        host_header="www.example.test",
+        forwarded_host="edu.example.test",
+        trusted_proxy=True,
+        client_ip="8.8.8.8",
+        trusted_cidrs=("10.0.0.0/8",),
+    )
+    assert host == "www.example.test"
+
+
 def test_normalize_host_strips_port():
     assert normalize_host("WWW.EXAMPLE.TEST:8080") == "www.example.test"
 

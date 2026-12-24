@@ -1,0 +1,33 @@
+case,task,gate,priority,scenario,evidence_required,status
+AP-PORTAL-002-E2E-01,002-A,R0,P0,重新核对实际 git HEAD，原18测试及24验收逐项重跑,测试日志、commit,FAIL
+AP-PORTAL-002-E2E-02,002-A,R0,P0,Portal 独立 CI push/PR、锁文件及 wheel/build smoke,CI URL、制品,FAIL
+AP-PORTAL-002-E2E-03,002-B,R1,P0,Portal 使用独立业务DB，不能访问 identity DB或密码哈希,架构测试、DB权限,PASS
+AP-PORTAL-002-E2E-04,002-B,R1,P0,目录不可用 fail closed；停用/组织撤销权限更新,API负向证据,PASS
+AP-PORTAL-002-E2E-05,002-C,R1,P0,staging/prod 禁默认密码/demo seed/测试RP/HTTP/不安全cookie,启动拒绝测试,PASS
+AP-PORTAL-002-E2E-06,002-C,R1,P0,各 RP 独立密钥，JWKS轮换与旧token窗口,密钥轮换报告,FAIL
+AP-PORTAL-002-E2E-07,002-D,R1,P0,跨两个不同 origin 的测试 RP，一次密码登录,真实浏览器trace,NOT RUN
+AP-PORTAL-002-E2E-08,002-D,R1,P0,state浏览器绑定、nonce/aud/issuer/过期/回放与回跳安全拒绝,负向测试,PASS
+AP-PORTAL-002-E2E-09,002-D,R1,P0,安全 login/CSRF/限流及无账号枚举,集成测试,PASS
+AP-PORTAL-002-E2E-10,002-D,R1,P0,IdP与多个测试RP退出/冻结后按规定时限拒绝,真实浏览器+API结果,FAIL
+AP-PORTAL-002-E2E-11,002-E,R1,P0,全路由未知Host/错surface/非信任proxy拒绝,路由安全矩阵,PASS
+AP-PORTAL-002-E2E-12,002-E,R1,P0,workspace/admin独立callback和host-only session,浏览器cookie证据,NOT RUN
+AP-PORTAL-002-E2E-13,002-E,R1,P0,跨tenant/organization/site直接API权限拒绝,角色和资源负向测试,PASS
+AP-PORTAL-002-E2E-14,002-E,R1,P0,所有cookie写操作CSRF；关闭权限时fail closed,安全测试,PASS
+AP-PORTAL-002-E2E-15,002-F,R1,P0,"版本并发与rollback后再建draft,发布CAS",事务测试,PASS
+AP-PORTAL-002-E2E-16,002-F,R1,P0,lead 幂等与 outbox 原子，重启/并发不重复丢失,DB对照与失败测试,PASS
+AP-PORTAL-002-E2E-17,002-G,R2,P0,Next同一构建两站桌面/移动真实域名，身份边界无复制,截图、build hash,FAIL
+AP-PORTAL-002-E2E-18,002-G,R2,P0,新增第三业务站配置，不需复制源码，域名验证/主题/locale,站点测试,PASS
+AP-PORTAL-002-E2E-19,002-G,R2,P0,SEO canonical/sitemap/robots与缓存跨站隔离,浏览器与HTTP,PASS
+AP-PORTAL-002-E2E-20,002-H,R2,P0,CMS创建、编辑、预览、审核、发布、历史和回滚，可操作UI,角色E2E,FAIL
+AP-PORTAL-002-E2E-21,002-H,R2,P0,非法组件、URI、route、未授权草稿/多语言发布拒绝,负向测试,PASS
+AP-PORTAL-002-E2E-22,002-I,R2,P0,集团和教育站业务介绍，无虚假上线/案例及退款承诺,内容审核+移动E2E,FAIL
+AP-PORTAL-002-E2E-23,002-J,R2,P0,应用按组织/权益过滤，可信launch，未接入显式状态,真实API与浏览器,PASS
+AP-PORTAL-002-E2E-24,002-K,R3,P0,AICourse公开课程与班型发布/下架同步（不得展示draft）,真实目录API,BLOCKED
+AP-PORTAL-002-E2E-25,002-K,R3,P0,真实咨询移交AICourse，回执、失败重试、重复请求、退订,业务外部ID和数据库对照,BLOCKED
+AP-PORTAL-002-E2E-26,002-L,R3,P0,平台registry/manifest/authority/CI pin checkout，既有边界回归,独立平台CI,BLOCKED
+AP-PORTAL-002-E2E-27,002-M,R3,P0,AICourse真实授权课程/业务API；同issuer-sub、租户映射,真实staging trace,BLOCKED
+AP-PORTAL-002-E2E-28,002-M,R3,P0,DeepTutor真实学习空间/业务API，同一IdP免重复密码,真实staging trace,BLOCKED
+AP-PORTAL-002-E2E-29,002-M,R3,P0,两端真实退出/冻结/撤权与旧登录回滚,真实API+浏览器,BLOCKED
+AP-PORTAL-002-E2E-30,002-N,R4,P0,staging TLS/readiness/安全扫描/secret防泄露,部署及扫描报告,BLOCKED
+AP-PORTAL-002-E2E-31,002-N,R4,P0,数据库迁移、备份恢复、缓存/压力、日志和回滚,演练记录,NOT RUN
+AP-PORTAL-002-E2E-32,002-O,R4,P1,有授权的MindOS数字员工任务及真实回执、人工接管,真实任务记录或BLOCKED,BLOCKED

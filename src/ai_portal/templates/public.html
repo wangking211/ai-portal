@@ -34,13 +34,14 @@
             <h1>{{ block.title }}</h1>
             <p>{{ block.body }}</p>
           </section>
-        {% elif block.type in ["cards", "product_matrix"] %}
+        {% elif block.type in ["cards", "product_matrix", "solutions", "course_catalog", "program_path", "faq"] %}
           <section>
             {% if block.title %}<h2>{{ block.title }}</h2>{% endif %}
             <div class="grid">
               {% for item in block["items"] %}
                 <article class="tile">
                   <h3>{{ item.title or item.name }}</h3>
+                  {% if item.status %}<p class="muted">{{ item.status }}</p>{% endif %}
                   <p>{{ item.body or item.summary }}</p>
                 </article>
               {% endfor %}

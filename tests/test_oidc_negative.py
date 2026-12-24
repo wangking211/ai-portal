@@ -2,7 +2,13 @@ from ai_portal.auth_app import create_auth_app
 
 
 def _login(client):
-    response = client.post("/login", data={"username": "alice", "password": "PortalDemo!23"})
+    page = client.get("/login")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    marker = 'name="csrf_token" value="'
+    start = html.index(marker) + len(marker)
+    csrf = html[start : html.index('"', start)]
+    response = client.post("/login", data={"username": "alice", "password": "PortalDemo!23", "csrf_token": csrf})
     assert response.status_code in {302, 303}
 
 

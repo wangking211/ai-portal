@@ -3,19 +3,69 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from .config import ROOT
+from .paths import resource_dir
 
 
 def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, check_same_thread=False)
+    conn = sqlite3.connect(path, check_same_thread=False, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 
-def apply_migrations(conn: sqlite3.Connection) -> None:
-    sql = (ROOT / "migrations" / "001_init.sql").read_text(encoding="utf-8")
-    conn.executescript(sql)
+def apply_migrations(conn: sqlite3.Connection, *, kind: str) -> None:
+    if kind not in {"identity", "portal"}:
+        raise ValueError("migration kind must be identity or portal")
+    migration_dir = resource_dir("migrations")
+    files = sorted(migration_dir.glob(f"*_{kind}.sql"))
+    if not files:
+        raise FileNotFoundError(f"no {kind} migrations in {migration_dir}")
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (filename TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+    )
+    applied = {row["filename"] for row in conn.execute("SELECT filename FROM schema_migrations")}
+    for path in files:
+        if path.name in applied:
+            continue
+        conn.executescript(path.read_text(encoding="utf-8"))
+        conn.execute("INSERT INTO schema_migrations (filename) VALUES (?)", (path.name,))
+        conn.commit()
+    _ensure_portal_columns(conn, kind)
+
+
+def _ensure_portal_columns(conn: sqlite3.Connection, kind: str) -> None:
+    if kind != "portal":
+        return
+    extras = {
+        "oidc_login_states": {
+            "host": "TEXT",
+            "surface": "TEXT",
+            "browser_id": "TEXT",
+        },
+        "portal_sessions": {
+            "csrf_token": "TEXT",
+            "issuer": "TEXT",
+            "sid": "TEXT",
+        },
+        "leads": {
+            "payload_hash": "TEXT",
+            "consent_withdrawn_at": "TEXT",
+        },
+        "handoff_attempts": {
+            "attempt_id": "TEXT",
+        },
+        "sites": {
+            "canonical_base": "TEXT",
+        },
+    }
+    for table, columns in extras.items():
+        existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if not existing:
+            continue
+        for column, decl in columns.items():
+            if column not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
     conn.commit()

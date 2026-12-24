@@ -17,8 +17,9 @@ from joserfc.jwk import KeySet
 
 from .audit import write_audit
 from .config import Settings, load_settings
+from .crypto import ensure_text_secret
 from .db import apply_migrations, connect
-from .keys import load_keyset, public_jwks
+from .keys import load_keyset, public_jwks, rotate_jwks
 from .passwords import verify_password
 from .seed import seed_identity
 
@@ -28,7 +29,7 @@ LOGIN_PAGE = """
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>登录 · 知行身份</title>
+  <title>登录 · 知习行身份</title>
   <style>
     :root { color-scheme: light; }
     body { margin: 0; font-family: "Segoe UI", "PingFang SC", sans-serif; background: #102027; color: #f4f7f6; }
@@ -43,10 +44,11 @@ LOGIN_PAGE = """
 </head>
 <body>
   <main>
-    <h1>知行统一身份</h1>
+    <h1>知习行统一身份</h1>
     <p>这是独立认证入口。产品不会在此收集第二套密码。</p>
     {% if error %}<p class="err">{{ error }}</p>{% endif %}
     <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="username">用户名</label>
       <input id="username" name="username" autocomplete="username" required>
       <label for="password">密码</label>
@@ -214,9 +216,10 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     settings = settings or load_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     conn = connect(settings.identity_db)
-    apply_migrations(conn)
+    apply_migrations(conn, kind="identity")
     seed_identity(conn, settings)
-    keyset = load_keyset(settings.jwks_path)
+    directory_token = settings.directory_token or ensure_text_secret(settings.directory_token_path)
+    login_hits: dict[str, list[float]] = {}
 
     secret_path = settings.session_secret_path
     if not secret_path.exists():
@@ -253,7 +256,7 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
         conn.commit()
 
     def resolve_jwks() -> KeySet:
-        return keyset
+        return load_keyset(settings.jwks_path)
 
     server = AuthorizationServer(app, query_client, save_token, resolve_jwks)
 
@@ -424,15 +427,36 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     def jwks():
         return public_jwks(settings.jwks_path)
 
+    def _login_csrf() -> str:
+        token = session.get("login_csrf")
+        if not token:
+            token = secrets.token_urlsafe(24)
+            session["login_csrf"] = token
+        return token
+
+    def _rate_limited(bucket: str) -> bool:
+        now = time.time()
+        hits = [item for item in login_hits.get(bucket, []) if now - item < 60]
+        login_hits[bucket] = hits
+        return len(hits) >= 8
+
     @app.route("/login", methods=["GET", "POST"])
     def login():
         error = None
+        csrf_token = _login_csrf()
         if request.method == "POST":
+            posted = request.form.get("csrf_token") or ""
+            if not posted or not secrets.compare_digest(posted, csrf_token):
+                return render_template_string(LOGIN_PAGE, error="请求无效，请重试", csrf_token=_login_csrf()), 400
             username = (request.form.get("username") or "").strip()
             password = request.form.get("password") or ""
+            bucket = f"{request.remote_addr}:{username.lower()}"
+            if _rate_limited(bucket):
+                return render_template_string(LOGIN_PAGE, error="尝试过多，请稍后再试", csrf_token=csrf_token), 429
+            login_hits.setdefault(bucket, []).append(time.time())
             row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
             if not row or row["status"] != "active" or not verify_password(password, row["password_hash"]):
-                write_audit(conn, actor=username, tenant_id=None, resource="auth", action="login_failed")
+                write_audit(conn, actor=None, tenant_id=None, resource="auth", action="login_failed")
                 error = "用户名或密码不正确"
             else:
                 sid = secrets.token_urlsafe(32)
@@ -452,10 +476,11 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                     action="login",
                 )
                 nxt = request.args.get("next") or "/"
-                if not nxt.startswith("/"):
+                if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
                     nxt = "/"
+                session["login_csrf"] = secrets.token_urlsafe(24)
                 return redirect(nxt)
-        return render_template_string(LOGIN_PAGE, error=error)
+        return render_template_string(LOGIN_PAGE, error=error, csrf_token=csrf_token)
 
     @app.route("/oauth/authorize", methods=["GET", "POST"])
     def authorize():
@@ -506,11 +531,55 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
             "organizations": user.organizations,
         }
 
+    def _directory_auth() -> bool:
+        header = request.headers.get("Authorization") or ""
+        if not header.startswith("Bearer "):
+            return False
+        return secrets.compare_digest(header[7:], directory_token)
+
+    @app.get("/internal/directory/health")
+    def directory_health():
+        if not _directory_auth():
+            return {"error": "unauthorized"}, 401
+        return {"status": "ok"}
+
+    @app.get("/internal/directory/users/<subject_id>")
+    def directory_user(subject_id: str):
+        if not _directory_auth():
+            return {"error": "unauthorized"}, 401
+        row = conn.execute("SELECT * FROM users WHERE subject_id = ?", (subject_id,)).fetchone()
+        if not row:
+            return {"error": "not_found"}, 404
+        return {
+            "issuer": settings.auth_issuer,
+            "sub": row["subject_id"],
+            "subjectId": row["subject_id"],
+            "username": row["username"],
+            "displayName": row["display_name"],
+            "tenantId": row["tenant_id"],
+            "status": row["status"],
+            "roles": json.loads(row["roles"]),
+            "entitlements": json.loads(row["entitlements"]),
+            "organizations": json.loads(row["organizations"]),
+            "membershipVersion": row["status"],
+            "checkedAt": int(time.time()),
+        }
+
+    @app.post("/internal/keys/rotate")
+    def rotate_keys():
+        if not _directory_auth():
+            return {"error": "unauthorized"}, 401
+        data = rotate_jwks(settings.jwks_path)
+        return {"activeKid": data.get("active_kid"), "kids": [item.get("kid") for item in data.get("keys") or []]}
+
     @app.route("/oauth/logout", methods=["GET", "POST"])
     def logout():
         sid = session.get("sid")
         if sid:
+            row = conn.execute("SELECT subject_id FROM auth_sessions WHERE session_id = ?", (sid,)).fetchone()
             conn.execute("DELETE FROM auth_sessions WHERE session_id = ?", (sid,))
+            if row:
+                conn.execute("UPDATE oauth_tokens SET revoked = 1 WHERE subject_id = ?", (row["subject_id"],))
             conn.commit()
         session.clear()
         redirect_uri = request.values.get("post_logout_redirect_uri")
@@ -523,20 +592,24 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     app.extensions["oauth_server"] = server
     app.extensions["settings"] = settings
     app.extensions["db"] = conn
+    app.extensions["directory_token"] = directory_token
     return app
 
 
 def _build_clients(settings: Settings) -> dict[str, Client]:
     portal = settings.portal_public_base
-    secret = "local-dev-client-secret"
+    secret = settings.client_secret or "local-dev-client-secret"
     common_logout = [f"{portal}/", f"{portal}/workspace", f"{portal}/admin"]
-    specs = [
-        ("portal-bff", [f"{portal}/auth/callback"], common_logout),
-        ("rp-alpha", [f"{portal}/rp/alpha/callback"], [f"{portal}/rp/alpha"]),
-        ("rp-beta", [f"{portal}/rp/beta/callback"], [f"{portal}/rp/beta"]),
-        ("aicourse-local", [f"{portal}/rp/aicourse/callback"], [f"{portal}/rp/aicourse"]),
-        ("deeptutor-local", [f"{portal}/rp/deeptutor/callback"], [f"{portal}/rp/deeptutor"]),
-    ]
+    specs = [("portal-bff", [f"{portal}/auth/callback"], common_logout)]
+    if settings.local_rp_enabled:
+        specs.extend(
+            [
+                ("rp-alpha", [f"{portal}/rp/alpha/callback"], [f"{portal}/rp/alpha"]),
+                ("rp-beta", [f"{portal}/rp/beta/callback"], [f"{portal}/rp/beta"]),
+                ("aicourse-local", [f"{portal}/rp/aicourse/callback"], [f"{portal}/rp/aicourse"]),
+                ("deeptutor-local", [f"{portal}/rp/deeptutor/callback"], [f"{portal}/rp/deeptutor"]),
+            ]
+        )
     clients = {}
     for client_id, redirects, logouts in specs:
         clients[client_id] = Client(

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>运营后台 · 知行</title>
+  <title>运营后台 · 知习行</title>
   <link rel="stylesheet" href="/static/portal.css">
 </head>
 <body>
@@ -12,20 +12,24 @@
       <a class="brand" href="/admin">运营后台</a>
       <nav class="nav">
         <span>{{ me.displayName }} · {{ me.roles | join(", ") }}</span>
-        <form method="post" action="/auth/logout"><button type="submit">退出</button></form>
+        <form method="post" action="/auth/logout">
+          <input type="hidden" name="csrf_token" value="{{ me.csrfToken }}">
+          <button type="submit">退出</button>
+        </form>
       </nav>
     </header>
     <main>
       <h1>站点与线索</h1>
-      <p class="muted">编辑员可存草稿，审核员发布。服务端按角色拒绝越权操作。</p>
+      <p class="muted">编辑员可存草稿，审核员发布。完整编辑请使用管理端 CMS。服务端按角色拒绝越权操作。</p>
       <table class="table">
-        <thead><tr><th>站点</th><th>租户</th><th>已发布版本</th></tr></thead>
+        <thead><tr><th>站点</th><th>租户</th><th>已发布版本</th><th>预览</th></tr></thead>
         <tbody>
           {% for site in sites %}
             <tr>
               <td>{{ site.site_id }}</td>
               <td>{{ site.tenant_id }}</td>
               <td>{{ site.version }}</td>
+              <td><a href="/preview/">预览草稿</a></td>
             </tr>
           {% endfor %}
         </tbody>
