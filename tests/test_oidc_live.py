@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
-from werkzeug.serving import make_server
+import uvicorn
 
 from ai_portal.auth_app import create_auth_app
 from ai_portal.clients import load_client_secret
@@ -43,13 +43,12 @@ def live_stack(tmp_path, monkeypatch):
     auth_app = create_auth_app(settings)
     portal_app = create_portal_app(settings)
 
-    auth_server = make_server("127.0.0.1", auth_port, auth_app)
-    auth_thread = threading.Thread(target=auth_server.serve_forever, daemon=True)
+    auth_config = uvicorn.Config(auth_app, host="127.0.0.1", port=auth_port, log_level="error", access_log=False)
+    auth_server = uvicorn.Server(auth_config)
+    auth_thread = threading.Thread(target=auth_server.run, daemon=True)
     auth_thread.start()
 
-    import uvicorn
-
-    config = uvicorn.Config(portal_app, host="127.0.0.1", port=portal_port, log_level="warning")
+    config = uvicorn.Config(portal_app, host="127.0.0.1", port=portal_port, log_level="warning", access_log=False)
     portal_server = uvicorn.Server(config)
     portal_thread = threading.Thread(target=portal_server.run, daemon=True)
     portal_thread.start()
@@ -71,7 +70,9 @@ def live_stack(tmp_path, monkeypatch):
         "portal": f"http://127.0.0.1:{portal_port}",
     }
     portal_server.should_exit = True
-    auth_server.shutdown()
+    auth_server.should_exit = True
+    portal_thread.join(timeout=10)
+    auth_thread.join(timeout=10)
 
 
 def _login_rp(issuer: str, portal: str, client_id: str, redirect_uri: str, settings, username: str = "alice") -> dict:

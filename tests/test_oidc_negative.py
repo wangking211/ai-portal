@@ -1,10 +1,12 @@
+from fastapi.testclient import TestClient
+
 from ai_portal.auth_app import create_auth_app
 
 
 def _login(client):
     page = client.get("/login")
     assert page.status_code == 200
-    html = page.get_data(as_text=True)
+    html = page.text
     marker = 'name="csrf_token" value="'
     start = html.index(marker) + len(marker)
     csrf = html[start : html.index('"', start)]
@@ -14,12 +16,12 @@ def _login(client):
 
 def test_authorize_rejects_missing_pkce_plain_method_and_bad_redirect(settings):
     app = create_auth_app(settings)
-    client = app.test_client()
+    client = TestClient(app, base_url="http://testserver", follow_redirects=False)
     _login(client)
     redirect_uri = "http://127.0.0.1:8080/rp/alpha/callback"
     missing = client.get(
         "/oauth/authorize",
-        query_string={
+        params={
             "response_type": "code",
             "client_id": "rp-alpha",
             "redirect_uri": redirect_uri,
@@ -31,7 +33,7 @@ def test_authorize_rejects_missing_pkce_plain_method_and_bad_redirect(settings):
     assert missing.status_code >= 400 or "error=" in (missing.headers.get("Location") or "")
     plain = client.get(
         "/oauth/authorize",
-        query_string={
+        params={
             "response_type": "code",
             "client_id": "rp-alpha",
             "redirect_uri": redirect_uri,
@@ -45,7 +47,7 @@ def test_authorize_rejects_missing_pkce_plain_method_and_bad_redirect(settings):
     assert plain.status_code >= 400 or "error=" in (plain.headers.get("Location") or "")
     bad_redirect = client.get(
         "/oauth/authorize",
-        query_string={
+        params={
             "response_type": "code",
             "client_id": "rp-alpha",
             "redirect_uri": "http://evil.example/callback",
@@ -60,7 +62,7 @@ def test_authorize_rejects_missing_pkce_plain_method_and_bad_redirect(settings):
     assert "evil.example" not in location
     missing_nonce = client.get(
         "/oauth/authorize",
-        query_string={
+        params={
             "response_type": "code",
             "client_id": "rp-alpha",
             "redirect_uri": redirect_uri,

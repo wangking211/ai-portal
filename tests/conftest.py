@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from werkzeug.serving import make_server
+import uvicorn
 
 from ai_portal.auth_app import create_auth_app
 from ai_portal.config import Settings, load_settings
@@ -37,10 +37,11 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     monkeypatch.setenv("LOCAL_RP_ENABLED", "true")
     loaded = load_settings()
     auth_app = create_auth_app(loaded)
-    server = make_server("127.0.0.1", auth_port, auth_app)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    config = uvicorn.Config(auth_app, host="127.0.0.1", port=auth_port, log_level="error", access_log=False)
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
-    deadline = time.time() + 8
+    deadline = time.time() + 10
     while time.time() < deadline:
         try:
             if httpx.get(f"http://127.0.0.1:{auth_port}/health", timeout=0.4).status_code == 200:
@@ -48,7 +49,9 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
         except Exception:
             time.sleep(0.05)
     else:
-        server.shutdown()
+        server.should_exit = True
+        thread.join(timeout=5)
         raise RuntimeError("auth server did not start")
     yield loaded
-    server.shutdown()
+    server.should_exit = True
+    thread.join(timeout=10)

@@ -1,6 +1,6 @@
 # AI Portal / 知习行
 
-多站点公开站、工作台入口和运营后台。登录由独立 Auth 进程提供 OIDC authorization code + PKCE。Portal 不访问身份库或密码哈希。
+多站点公开站、工作台入口和运营后台。登录由独立 Auth 进程提供 OIDC authorization code + PKCE。Portal 与 Auth 均使用 FastAPI + Uvicorn；Portal 不访问身份库或密码哈希。
 
 ## 本地启动
 

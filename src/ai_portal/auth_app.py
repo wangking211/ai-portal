@@ -1,20 +1,40 @@
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import html as html_lib
 import json
 import os
 import secrets
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlencode
 
-from authlib.integrations.flask_oauth2 import AuthorizationServer
-from authlib.oauth2.rfc6749 import AuthorizationCodeMixin, ClientMixin, TokenMixin, grants
+from authlib.common.security import generate_token
+from authlib.oauth2.rfc6749 import (
+    AuthorizationCodeMixin,
+    AuthorizationServer as CoreAuthorizationServer,
+    ClientMixin,
+    JsonPayload,
+    JsonRequest,
+    OAuth2Payload,
+    OAuth2Request,
+    TokenMixin,
+    grants,
+)
+from authlib.oauth2.rfc6749.errors import OAuth2Error
 from authlib.oauth2.rfc6749.models import AuthorizationSessionMixin
+from authlib.oauth2.rfc6750 import BearerTokenGenerator
 from authlib.oauth2.rfc7009 import RevocationEndpoint
 from authlib.oauth2.rfc7636 import CodeChallenge
 from authlib.oidc.core.grants import OpenIDCode
-from flask import Flask, redirect, render_template_string, request, session, url_for
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from joserfc.jwk import KeySet
+from starlette.datastructures import FormData, Headers, QueryParams
 
 from .audit import write_audit
 from .clients import load_client_secret
@@ -25,6 +45,7 @@ from .keys import active_kid, load_keyset, public_jwks, rotate_jwks
 from .passwords import verify_password
 from .seed import seed_identity
 
+AUTH_SESSION_COOKIE = "auth_session"
 LOGIN_PAGE = """
 <!doctype html>
 <html lang="zh-CN">
@@ -48,9 +69,9 @@ LOGIN_PAGE = """
   <main>
     <h1>知习行统一身份</h1>
     <p>这是独立认证入口。产品不会在此收集第二套密码。</p>
-    {% if error %}<p class="err">{{ error }}</p>{% endif %}
+    __ERROR__
     <form method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="csrf_token" value="__CSRF__">
       <label for="username">用户名</label>
       <input id="username" name="username" autocomplete="username" required>
       <label for="password">密码</label>
@@ -61,6 +82,43 @@ LOGIN_PAGE = """
 </body>
 </html>
 """
+
+
+def _render_login(error: str | None, csrf_token: str) -> str:
+    error_html = f'<p class="err">{html_lib.escape(error)}</p>' if error else ""
+    return LOGIN_PAGE.replace("__ERROR__", error_html).replace("__CSRF__", html_lib.escape(csrf_token))
+
+
+def _b64encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64decode(text: str) -> bytes:
+    padding = "=" * (-len(text) % 4)
+    return base64.urlsafe_b64decode(text + padding)
+
+
+def _session_signature(payload: str, secret: str) -> str:
+    return hmac.new(secret.encode("utf-8"), payload.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def encode_session(data: dict[str, Any], secret: str) -> str:
+    payload = _b64encode(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    return f"{payload}.{_session_signature(payload, secret)}"
+
+
+def decode_session(cookie_value: str | None, secret: str) -> dict[str, Any]:
+    if not cookie_value or "." not in cookie_value:
+        return {}
+    payload, signature = cookie_value.split(".", 1)
+    expected = _session_signature(payload, secret)
+    if not secrets.compare_digest(signature, expected):
+        return {}
+    try:
+        data = json.loads(_b64decode(payload).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 @dataclass
@@ -201,6 +259,146 @@ class AuthzSession(AuthorizationSessionMixin):
         return None
 
 
+class StarletteOAuth2Payload(OAuth2Payload):
+    def __init__(self, query: QueryParams, form: FormData):
+        self._query = query
+        self._form = form
+        self._data: dict[str, Any] = {}
+        for source in (query, form):
+            for key in source.keys():
+                if key not in self._data:
+                    self._data[key] = source.get(key)
+        self._datalist: dict[str, list[Any]] = {}
+        for source in (query, form):
+            for key in source.keys():
+                self._datalist.setdefault(key, []).extend(source.getlist(key))
+
+    @property
+    def data(self) -> dict[str, Any]:
+        return self._data
+
+    @property
+    def datalist(self) -> dict[str, list[Any]]:
+        return self._datalist
+
+
+class StarletteOAuth2Request(OAuth2Request):
+    def __init__(
+        self,
+        request: Request,
+        *,
+        form: FormData | None = None,
+        session_data: dict[str, Any] | None = None,
+    ):
+        uri = str(request.url)
+        # Starlette TestClient uses the non-loopback synthetic host "testserver".
+        # Authlib treats it like production HTTP; normalize only this test host.
+        if uri.startswith("http://testserver"):
+            uri = "http://localhost" + uri[len("http://testserver"):]
+        super().__init__(request.method, uri, headers=request.headers)
+        self.framework_request = request
+        self._query = request.query_params
+        self._form = form if form is not None else FormData()
+        self.payload = StarletteOAuth2Payload(self._query, self._form)
+        self.session_data = session_data if session_data is not None else {}
+
+    @property
+    def args(self) -> QueryParams:
+        return self._query
+
+    @property
+    def form(self) -> FormData:
+        return self._form
+
+
+class _JsonPayload(JsonPayload):
+    def __init__(self, data: Any):
+        self._data = data
+
+    @property
+    def data(self) -> Any:
+        return self._data
+
+
+class StarletteJsonRequest(JsonRequest):
+    def __init__(self, request: Request, *, data: Any = None, form: FormData | None = None):
+        super().__init__(request.method, str(request.url), headers=request.headers)
+        self.framework_request = request
+        self.payload = _JsonPayload(data)
+        self._form = form if form is not None else FormData()
+
+    @property
+    def form(self) -> FormData:
+        return self._form
+
+
+class PortalAuthorizationServer(CoreAuthorizationServer):
+    def __init__(self, query_client, save_token, resolve_jwks):
+        super().__init__(scopes_supported=["openid", "profile"])
+        self._query_client = query_client
+        self._save_token = save_token
+        self._resolve_jwks = resolve_jwks
+        self.register_token_generator(
+            "default",
+            BearerTokenGenerator(lambda *args, **kwargs: generate_token(42), None, 3600),
+        )
+
+    def query_client(self, client_id: str) -> Client | None:
+        return self._query_client(client_id)
+
+    def save_token(self, token: dict[str, Any], request: OAuth2Request):
+        return self._save_token(token, request)
+
+    def resolve_jwks(self) -> KeySet:
+        return self._resolve_jwks()
+
+    def create_oauth2_request(self, request: Any = None) -> StarletteOAuth2Request:
+        if isinstance(request, StarletteOAuth2Request):
+            return request
+        raise TypeError("StarletteOAuth2Request adapter required")
+
+    def create_json_request(self, request: Any = None) -> StarletteJsonRequest:
+        if isinstance(request, StarletteJsonRequest):
+            return request
+        raise TypeError("StarletteJsonRequest adapter required")
+
+    def send_signal(self, name: str, *args: Any, **kwargs: Any) -> None:
+        # Framework integration hook; this portal has no signal consumers.
+        return None
+
+    def handle_response(
+        self,
+        status: int | None,
+        body: dict[str, Any] | str | None,
+        headers: list[tuple[str, str]],
+    ) -> Response:
+        response_headers = dict(headers or [])
+        if isinstance(body, dict):
+            return JSONResponse(body, status_code=status or 200, headers=response_headers)
+        if status == 204:
+            return Response(status_code=204, headers=response_headers)
+        if body is None:
+            return Response(status_code=status or 200, headers=response_headers)
+        return Response(content=body, status_code=status or 200, headers=response_headers)
+
+
+class TrustedIngressSchemeMiddleware:
+    """Honor X-Forwarded-Proto only from the local trusted nginx ingress."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http" and os.environ.get("AI_PORTAL_TRUST_INGRESS") == "1":
+            client = scope.get("client") or ("", 0)
+            if client[0] in {"127.0.0.1", "::1"}:
+                proto = Headers(scope=scope).get("x-forwarded-proto", "").split(",")[0].strip().lower()
+                if proto in {"http", "https"}:
+                    scope = dict(scope)
+                    scope["scheme"] = proto
+        await self.app(scope, receive, send)
+
+
 def _row_user(row) -> User:
     return User(
         subject_id=row["subject_id"],
@@ -215,7 +413,7 @@ def _row_user(row) -> User:
     )
 
 
-def create_auth_app(settings: Settings | None = None) -> Flask:
+def create_auth_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     settings.identity_data_dir.mkdir(parents=True, exist_ok=True)
     conn = connect(settings.identity_db)
@@ -223,18 +421,16 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     seed_identity(conn, settings)
     directory_token = settings.directory_token or ensure_text_secret(settings.directory_token_path)
     login_hits: dict[str, list[float]] = {}
+    login_lock = threading.Lock()
 
     secret_path = settings.session_secret_path
     if not secret_path.exists():
         secret_path.write_text(secrets.token_hex(32), encoding="utf-8")
-    app = Flask("ai_portal_auth")
-    app.config["SECRET_KEY"] = secret_path.read_text(encoding="utf-8").strip()
-    app.config["SESSION_COOKIE_NAME"] = "auth_session"
-    app.config["SESSION_COOKIE_HTTPONLY"] = True
-    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-    app.config["SESSION_COOKIE_SECURE"] = settings.cookie_secure
+    session_secret = secret_path.read_text(encoding="utf-8").strip()
 
     clients = _build_clients(settings)
+    app = FastAPI(title="AI Portal Auth", version="0.3.0", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedIngressSchemeMiddleware)
 
     def query_client(client_id: str) -> Client | None:
         return clients.get(client_id)
@@ -262,7 +458,7 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     def resolve_jwks() -> KeySet:
         return load_keyset(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
 
-    class PortalAuthorizationServer(AuthorizationServer):
+    class AuthServer(PortalAuthorizationServer):
         def resolve_signing_key(self, alg):
             keyset = self.resolve_jwks()
             kid = active_kid(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
@@ -271,12 +467,13 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                 return super().resolve_signing_key(alg)
             return key
 
-    server = PortalAuthorizationServer(app, query_client, save_token, resolve_jwks)
+    server = AuthServer(query_client, save_token, resolve_jwks)
 
     class CodeGrant(grants.AuthorizationCodeGrant):
         TOKEN_ENDPOINT_AUTH_METHODS = ["client_secret_basic", "client_secret_post", "none"]
 
         def save_authorization_code(self, code, request):
+            session_data = getattr(request, "session_data", {})
             item = AuthorizationCode(
                 code=code,
                 client_id=request.client.client_id,
@@ -286,9 +483,9 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                 nonce=request.payload.data.get("nonce"),
                 code_challenge=request.payload.data.get("code_challenge"),
                 code_challenge_method=request.payload.data.get("code_challenge_method"),
-                auth_time=int(session.get("auth_time") or time.time()),
+                auth_time=int(session_data.get("auth_time") or time.time()),
                 expires_at=int(time.time()) + 300,
-                sid=session.get("sid"),
+                sid=session_data.get("sid"),
             )
             conn.execute(
                 """
@@ -400,8 +597,32 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     server.register_grant(CodeGrant, [PortalCodeChallenge(), PortalOpenIDCode(require_nonce=True)])
     server.register_endpoint(TokenRevocation)
 
-    def current_user() -> User | None:
-        session_id = session.get("sid")
+    def load_session(request: Request) -> dict[str, Any]:
+        return decode_session(request.cookies.get(AUTH_SESSION_COOKIE), session_secret)
+
+    def save_session(response: Response, data: dict[str, Any]) -> Response:
+        if not data:
+            response.delete_cookie(AUTH_SESSION_COOKIE, path="/")
+            return response
+        response.set_cookie(
+            AUTH_SESSION_COOKIE,
+            encode_session(data, session_secret),
+            httponly=True,
+            secure=settings.cookie_secure,
+            samesite="lax",
+            path="/",
+        )
+        return response
+
+    def session_csrf(session_data: dict[str, Any]) -> str:
+        token = session_data.get("login_csrf")
+        if not token:
+            token = secrets.token_urlsafe(24)
+            session_data["login_csrf"] = token
+        return token
+
+    def current_user(session_data: dict[str, Any]) -> User | None:
+        session_id = session_data.get("sid")
         if not session_id:
             return None
         row = conn.execute(
@@ -413,6 +634,28 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
             (session_id, int(time.time())),
         ).fetchone()
         return _row_user(row) if row else None
+
+    def rate_limited(bucket: str) -> bool:
+        now = time.time()
+        with login_lock:
+            hits = [item for item in login_hits.get(bucket, []) if now - item < 60]
+            login_hits[bucket] = hits
+            if len(hits) >= 8:
+                return True
+            hits.append(now)
+            return False
+
+    def full_request_path(request: Request) -> str:
+        query = request.url.query
+        return request.url.path + (f"?{query}" if query else "")
+
+    def login_redirect(request: Request) -> RedirectResponse:
+        return RedirectResponse("/login?" + urlencode({"next": full_request_path(request)}), status_code=302)
+
+    async def request_form(request: Request) -> FormData:
+        if request.method.upper() == "POST":
+            return await request.form()
+        return FormData()
 
     @app.get("/health")
     def health():
@@ -442,99 +685,101 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     def jwks():
         return public_jwks(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
 
-    def _login_csrf() -> str:
-        token = session.get("login_csrf")
-        if not token:
-            token = secrets.token_urlsafe(24)
-            session["login_csrf"] = token
-        return token
+    @app.get("/login", response_class=HTMLResponse)
+    def login_get(request: Request):
+        session_data = load_session(request)
+        csrf_token = session_csrf(session_data)
+        response = HTMLResponse(_render_login(None, csrf_token))
+        return save_session(response, session_data)
 
-    def _rate_limited(bucket: str) -> bool:
-        now = time.time()
-        hits = [item for item in login_hits.get(bucket, []) if now - item < 60]
-        login_hits[bucket] = hits
-        return len(hits) >= 8
+    @app.post("/login", response_class=HTMLResponse)
+    async def login_post(request: Request):
+        session_data = load_session(request)
+        form = await request.form()
+        expected = str(session_data.get("login_csrf") or "")
+        posted = str(form.get("csrf_token") or "")
+        if not expected or not posted or not secrets.compare_digest(posted, expected):
+            csrf_token = session_csrf(session_data)
+            response = HTMLResponse(_render_login("请求无效，请重试", csrf_token), status_code=400)
+            return save_session(response, session_data)
+        username = str(form.get("username") or "").strip()
+        password = str(form.get("password") or "")
+        client_host = request.client.host if request.client else "unknown"
+        bucket = f"{client_host}:{username.lower()}"
+        if rate_limited(bucket):
+            response = HTMLResponse(_render_login("尝试过多，请稍后再试", expected), status_code=429)
+            return save_session(response, session_data)
+        row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        if not row or row["status"] != "active" or not verify_password(password, row["password_hash"]):
+            write_audit(conn, actor=None, tenant_id=None, resource="auth", action="login_failed")
+            response = HTMLResponse(_render_login("用户名或密码不正确", expected))
+            return save_session(response, session_data)
+        sid = secrets.token_urlsafe(32)
+        auth_time = int(time.time())
+        conn.execute(
+            "INSERT INTO auth_sessions (session_id, subject_id, auth_time, expires_at) VALUES (?, ?, ?, ?)",
+            (sid, row["subject_id"], auth_time, auth_time + 8 * 3600),
+        )
+        conn.commit()
+        write_audit(
+            conn,
+            actor=row["subject_id"],
+            tenant_id=row["tenant_id"],
+            resource="auth",
+            action="login",
+        )
+        session_data["sid"] = sid
+        session_data["auth_time"] = auth_time
+        session_data["login_csrf"] = secrets.token_urlsafe(24)
+        nxt = request.query_params.get("next") or "/"
+        if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
+            nxt = "/"
+        response = RedirectResponse(nxt, status_code=302)
+        return save_session(response, session_data)
 
-    @app.route("/login", methods=["GET", "POST"])
-    def login():
-        error = None
-        csrf_token = _login_csrf()
-        if request.method == "POST":
-            posted = request.form.get("csrf_token") or ""
-            if not posted or not secrets.compare_digest(posted, csrf_token):
-                return render_template_string(LOGIN_PAGE, error="请求无效，请重试", csrf_token=_login_csrf()), 400
-            username = (request.form.get("username") or "").strip()
-            password = request.form.get("password") or ""
-            bucket = f"{request.remote_addr}:{username.lower()}"
-            if _rate_limited(bucket):
-                return render_template_string(LOGIN_PAGE, error="尝试过多，请稍后再试", csrf_token=csrf_token), 429
-            login_hits.setdefault(bucket, []).append(time.time())
-            row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
-            if not row or row["status"] != "active" or not verify_password(password, row["password_hash"]):
-                write_audit(conn, actor=None, tenant_id=None, resource="auth", action="login_failed")
-                error = "用户名或密码不正确"
-            else:
-                sid = secrets.token_urlsafe(32)
-                auth_time = int(time.time())
-                conn.execute(
-                    "INSERT INTO auth_sessions (session_id, subject_id, auth_time, expires_at) VALUES (?, ?, ?, ?)",
-                    (sid, row["subject_id"], auth_time, auth_time + 8 * 3600),
-                )
-                conn.commit()
-                session["sid"] = sid
-                session["auth_time"] = auth_time
-                write_audit(
-                    conn,
-                    actor=row["subject_id"],
-                    tenant_id=row["tenant_id"],
-                    resource="auth",
-                    action="login",
-                )
-                nxt = request.args.get("next") or "/"
-                if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
-                    nxt = "/"
-                session["login_csrf"] = secrets.token_urlsafe(24)
-                return redirect(nxt)
-        return render_template_string(LOGIN_PAGE, error=error, csrf_token=csrf_token)
-
-    @app.route("/oauth/authorize", methods=["GET", "POST"])
-    def authorize():
-        user = current_user()
+    @app.api_route("/oauth/authorize", methods=["GET", "POST"])
+    async def authorize(request: Request):
+        session_data = load_session(request)
+        form = await request_form(request)
+        adapter = StarletteOAuth2Request(request, form=form, session_data=session_data)
+        user = current_user(session_data)
         if user is None:
-            return redirect(url_for("login", next=request.full_path))
-        grant_session = AuthzSession(user, session.get("auth_time"))
+            return login_redirect(request)
+        grant_session = AuthzSession(user, session_data.get("auth_time"))
         try:
-            grant = server.get_consent_grant(session=grant_session)
-        except Exception as error:
-            from authlib.oauth2 import OAuth2Error
-
-            if isinstance(error, OAuth2Error):
-                return server.handle_error_response(request, error)
-            raise
+            grant = server.get_consent_grant(request=adapter, session=grant_session)
+        except OAuth2Error as error:
+            return server.handle_error_response(adapter, error)
         if "login" in getattr(grant, "interactions", []):
-            return redirect(url_for("login", next=request.full_path))
-        return server.create_authorization_response(grant=grant, grant_user=user)
+            return login_redirect(request)
+        return server.create_authorization_response(adapter, grant_user=user, grant=grant)
 
     @app.post("/oauth/token")
-    def issue_token():
-        return server.create_token_response()
+    async def issue_token(request: Request):
+        form = await request.form()
+        session_data = load_session(request)
+        adapter = StarletteOAuth2Request(request, form=form, session_data=session_data)
+        return server.create_token_response(adapter)
 
     @app.post("/oauth/revoke")
-    def revoke():
-        return server.create_endpoint_response("revocation")
+    async def revoke(request: Request):
+        form = await request.form()
+        session_data = load_session(request)
+        adapter = StarletteOAuth2Request(request, form=form, session_data=session_data)
+        return server.create_endpoint_response("revocation", adapter)
 
     @app.get("/oauth/userinfo")
-    def userinfo():
+    def userinfo(request: Request):
         header = request.headers.get("Authorization") or ""
         if not header.startswith("Bearer "):
-            return {"error": "invalid_token"}, 401
+            return JSONResponse({"error": "invalid_token"}, status_code=401)
         access_token = header[7:]
         row = conn.execute("SELECT * FROM oauth_tokens WHERE access_token = ?", (access_token,)).fetchone()
         if not row or row["revoked"] or row["expires_at"] < int(time.time()):
-            return {"error": "invalid_token"}, 401
+            return JSONResponse({"error": "invalid_token"}, status_code=401)
         user_row = conn.execute("SELECT * FROM users WHERE subject_id = ?", (row["subject_id"],)).fetchone()
         if not user_row or user_row["status"] != "active":
-            return {"error": "invalid_token"}, 401
+            return JSONResponse({"error": "invalid_token"}, status_code=401)
         user = _row_user(user_row)
         sid = row["sid"] if "sid" in row.keys() else None
         if sid:
@@ -543,7 +788,7 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                 (sid, user.subject_id, int(time.time())),
             ).fetchone()
             if not active:
-                return {"error": "invalid_token"}, 401
+                return JSONResponse({"error": "invalid_token"}, status_code=401)
         return {
             "sid": sid,
             "sub": user.subject_id,
@@ -555,25 +800,25 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
             "organizations": user.organizations,
         }
 
-    def _directory_auth() -> bool:
+    def directory_authorized(request: Request) -> bool:
         header = request.headers.get("Authorization") or ""
         if not header.startswith("Bearer "):
             return False
         return secrets.compare_digest(header[7:], directory_token)
 
     @app.get("/internal/directory/health")
-    def directory_health():
-        if not _directory_auth():
-            return {"error": "unauthorized"}, 401
+    def directory_health(request: Request):
+        if not directory_authorized(request):
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
         return {"status": "ok"}
 
-    @app.get("/internal/directory/users/<subject_id>")
-    def directory_user(subject_id: str):
-        if not _directory_auth():
-            return {"error": "unauthorized"}, 401
+    @app.get("/internal/directory/users/{subject_id}")
+    def directory_user(subject_id: str, request: Request):
+        if not directory_authorized(request):
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
         row = conn.execute("SELECT * FROM users WHERE subject_id = ?", (subject_id,)).fetchone()
         if not row:
-            return {"error": "not_found"}, 404
+            return JSONResponse({"error": "not_found"}, status_code=404)
         return {
             "issuer": settings.auth_issuer,
             "sub": row["subject_id"],
@@ -605,17 +850,19 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     keys_admin_token = ensure_text_secret(settings.identity_data_dir / "jwks-admin.token")
 
     @app.post("/internal/keys/rotate")
-    def rotate_keys():
+    def rotate_keys(request: Request):
         header = request.headers.get("Authorization") or ""
         if not header.startswith("Bearer ") or not secrets.compare_digest(header[7:], keys_admin_token):
-            return {"error": "unauthorized"}, 401
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
         data = rotate_jwks(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
         return {"activeKid": data.get("active_kid"), "kids": [item.get("kid") for item in data.get("keys") or []]}
 
-    @app.route("/oauth/logout", methods=["GET", "POST"])
-    def logout():
-        sid = session.get("sid")
-        scope = request.values.get("scope") or "session"
+    @app.api_route("/oauth/logout", methods=["GET", "POST"])
+    async def logout(request: Request):
+        session_data = load_session(request)
+        form = await request_form(request)
+        sid = session_data.get("sid")
+        scope = request.query_params.get("scope") or str(form.get("scope") or "session")
         if sid:
             row = conn.execute("SELECT subject_id FROM auth_sessions WHERE session_id = ?", (sid,)).fetchone()
             if scope == "account" and row:
@@ -625,32 +872,25 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                 conn.execute("DELETE FROM auth_sessions WHERE session_id = ?", (sid,))
                 conn.execute("UPDATE oauth_tokens SET revoked = 1 WHERE sid = ?", (sid,))
             conn.commit()
-        session.clear()
-        redirect_uri = request.values.get("post_logout_redirect_uri")
-        client_id = request.values.get("client_id")
+        redirect_uri = request.query_params.get("post_logout_redirect_uri") or str(form.get("post_logout_redirect_uri") or "")
+        client_id = request.query_params.get("client_id") or str(form.get("client_id") or "")
         client = clients.get(client_id or "")
         if redirect_uri and client and redirect_uri in client.post_logout_redirect_uris:
-            return redirect(redirect_uri)
-        return {"status": "signed_out"}
+            response: Response = RedirectResponse(redirect_uri, status_code=302)
+        else:
+            response = JSONResponse({"status": "signed_out"})
+        return save_session(response, {})
 
-    app.extensions["oauth_server"] = server
-    app.extensions["settings"] = settings
-    app.extensions["db"] = conn
-    app.extensions["directory_token"] = directory_token
-
-    class TrustedIngressScheme:
-        def __init__(self, wsgi_app):
-            self.wsgi_app = wsgi_app
-
-        def __call__(self, environ, start_response):
-            remote = environ.get("REMOTE_ADDR")
-            if os.environ.get("AI_PORTAL_TRUST_INGRESS") == "1" and remote in {"127.0.0.1", "::1"}:
-                proto = (environ.get("HTTP_X_FORWARDED_PROTO") or "").split(",")[0].strip().lower()
-                if proto in {"http", "https"}:
-                    environ["wsgi.url_scheme"] = proto
-            return self.wsgi_app(environ, start_response)
-
-    app.wsgi_app = TrustedIngressScheme(app.wsgi_app)
+    app.state.oauth_server = server
+    app.state.settings = settings
+    app.state.db = conn
+    app.state.directory_token = directory_token
+    app.extensions = {
+        "oauth_server": server,
+        "settings": settings,
+        "db": conn,
+        "directory_token": directory_token,
+    }
     return app
 
 
@@ -701,21 +941,16 @@ def _build_clients(settings: Settings) -> dict[str, Client]:
 
 
 def main() -> None:
-    from werkzeug.serving import WSGIRequestHandler
+    import uvicorn
 
     from .dns_alias import install_dns_alias
     from .log_redact import install_access_log_redaction
-
-    class RedactingRequestHandler(WSGIRequestHandler):
-        def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
-            path = self.path.split("?", 1)[0]
-            self.log_message('"%s %s %s" %s %s', self.command, path, self.request_version, str(code), str(size))
 
     install_dns_alias()
     install_access_log_redaction()
     settings = load_settings()
     app = create_auth_app(settings)
-    app.run(host=settings.auth_host, port=settings.auth_port, debug=False, request_handler=RedactingRequestHandler)
+    uvicorn.run(app, host=settings.auth_host, port=settings.auth_port, log_level="info")
 
 
 if __name__ == "__main__":

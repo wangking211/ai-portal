@@ -23,4 +23,3 @@ class AccessLogRedactFilter(logging.Filter):
 
 def install_access_log_redaction() -> None:
     logging.getLogger("uvicorn.access").addFilter(AccessLogRedactFilter())
-    logging.getLogger("werkzeug").addFilter(AccessLogRedactFilter())

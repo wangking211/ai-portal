@@ -2,8 +2,8 @@
 
 Local development runs two processes:
 
-- Auth (`ai-portal-auth`) on `:8100`
-- Portal (`ai-portal`) on `:8080`
+- Auth (`ai-portal-auth`, FastAPI/Uvicorn) on `:8100`
+- Portal (`ai-portal`, FastAPI/Uvicorn) on `:8080`
 
 Production still needs DNS, TLS, reverse-proxy Host allowlist, secret manager, and a single `auth.zxixing.com` issuer. Those steps are not executed in this repository revision.
 
