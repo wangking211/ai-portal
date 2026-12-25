@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 const API_BASE = process.env.PORTAL_API_BASE || "http://127.0.0.1:8080";
 const MAX_BODY_BYTES = 256 * 1024;
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const MAX_MEDIA_UPLOAD_BYTES = 6 * 1024 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 8000;
@@ -94,7 +95,8 @@ export async function proxyToPortal(request: NextRequest, path: string) {
     return new Response(JSON.stringify({ detail: "proxy path rejected" }), { status: 404 });
   }
   const mediaUpload = request.method === "POST" && /^\/api\/admin\/sites\/[a-z0-9-]+\/media$/.test(path);
-  const maxBodyBytes = mediaUpload ? MAX_MEDIA_UPLOAD_BYTES : MAX_BODY_BYTES;
+  const importRequest = request.method === "POST" && /^\/api\/admin\/sites\/[a-z0-9-]+\/imports\/(validate|draft)$/.test(path);
+  const maxBodyBytes = mediaUpload ? MAX_MEDIA_UPLOAD_BYTES : importRequest ? MAX_IMPORT_BYTES : MAX_BODY_BYTES;
   const declared = request.headers.get("content-length");
   if (declared && Number(declared) > maxBodyBytes) {
     return new Response(JSON.stringify({ detail: "request body too large" }), { status: 413 });

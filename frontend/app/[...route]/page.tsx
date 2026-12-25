@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
-import { fetchPublicSite, requestHost } from "@/lib/api";
+import { fetchPublicPage } from "@/lib/api";
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next"]);
@@ -16,12 +16,6 @@ function normalizePath(segments: string[]): string | null {
   return `/${segments.join("/")}`;
 }
 
-function publicOrigin(site: { canonical?: string }, host: string): string {
-  return site.canonical
-    ? new URL(site.canonical).origin
-    : `${process.env.AI_PORTAL_CANONICAL_SCHEME || "http"}://${host}`;
-}
-
 export async function generateMetadata({
   params,
   searchParams,
@@ -33,27 +27,20 @@ export async function generateMetadata({
   const { locale } = await searchParams;
   const path = normalizePath(route);
   if (!path) return { title: "未找到" };
-  const site = await fetchPublicSite(locale);
-  const host = await requestHost();
-  if (!site || !site.pages[path]) return { title: "未找到" };
-  const page = site.pages[path];
-  const origin = publicOrigin(site, host);
-  const canonical = `${origin}${path}`;
-  const languages: Record<string, string> = {};
-  for (const item of site.availableLocales || [site.locale]) {
-    languages[item] = item === site.locale ? canonical : `${canonical}?locale=${encodeURIComponent(item)}`;
-  }
-  const isProduction = process.env.APP_ENV === "production";
+  const payload = await fetchPublicPage(path, locale);
+  if (!payload) return { title: "未找到" };
+  const page = payload.page;
+  const isProduction = payload.robots === "index,follow";
   return {
     title: page.seo.title,
     description: page.seo.description,
-    alternates: { canonical, languages },
+    alternates: { canonical: payload.canonical, languages: payload.languages },
     openGraph: {
       title: page.seo.title,
       description: page.seo.description,
-      url: canonical,
-      siteName: site.brand,
-      locale: site.locale,
+      url: payload.canonical,
+      siteName: payload.site.brand,
+      locale: payload.locale,
       type: "website",
     },
     robots: isProduction ? { index: true, follow: true } : { index: false, follow: false },
@@ -71,9 +58,9 @@ export default async function PublicRoute({
   const { locale } = await searchParams;
   const path = normalizePath(route);
   if (!path) notFound();
-  const site = await fetchPublicSite(locale);
-  if (!site || !site.pages[path]) notFound();
-  const page = site.pages[path];
+  const payload = await fetchPublicPage(path, locale);
+  if (!payload) notFound();
+  const page = payload.page;
   const crumbs = path === "/" ? null : (
     <nav className="site-crumbs" aria-label="面包屑">
       <div className="site-wrap">
@@ -84,9 +71,9 @@ export default async function PublicRoute({
     </nav>
   );
   return (
-    <SiteChrome site={site} currentPath={path}>
+    <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath={path}>
       {crumbs}
-      <Blocks blocks={page.blocks} media={site.media} />
+      <Blocks blocks={page.blocks} media={payload.media} />
     </SiteChrome>
   );
 }

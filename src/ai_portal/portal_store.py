@@ -64,6 +64,13 @@ class PortalStore:
             canonical_base=row["canonical_base"],
         )
 
+    def published_revision(self, site_id: str, locale: str) -> int | None:
+        pointer = self.conn.execute(
+            "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
+            (site_id, locale),
+        ).fetchone()
+        return int(pointer["version"]) if pointer else None
+
     def published_site(self, site_id: str, locale: str) -> dict[str, Any] | None:
         pointer = self.conn.execute(
             "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
@@ -611,6 +618,12 @@ class PortalStore:
             raise ValueError("invalid assetId")
         if not isinstance(storage_path, str) or not storage_path or ".." in storage_path or Path(storage_path).is_absolute():
             raise ValueError("invalid media storage path")
+        existing = self.conn.execute(
+            "SELECT sha256, approval_state FROM media_assets WHERE site_id = ? AND asset_id = ?",
+            (site_id, asset_id),
+        ).fetchone()
+        if existing and existing["sha256"] != sha256 and existing["approval_state"] == "approved":
+            raise ValueError("approved media asset is immutable")
         with self.conn:
             self.conn.execute(
                 """

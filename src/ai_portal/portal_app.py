@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -22,7 +23,7 @@ from .clients import load_client_secret
 from .config import Settings, load_settings
 from .content_schema import ID_RE, SCHEMA_V2, iter_block_references, normalize_route, validate_locale
 from .crypto import contact_hmac, ensure_fernet, ensure_text_secret, payload_hash
-from .db import apply_migrations, connect
+from .db import apply_migrations, thread_connection
 from .directory import DirectoryClient, DirectoryUnavailable
 from .hosts import SINGLE_HOSTS, normalize_host, resolve_request_host, surface_allows
 from .media_upload import MAX_UPLOAD_BYTES, MediaRejected, inspect_image, sha256_hex, store_blob
@@ -68,7 +69,7 @@ SECURITY_HEADERS = {
 def create_portal_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    conn = connect(settings.portal_db)
+    conn = thread_connection(settings.portal_db)
     apply_migrations(conn, kind="portal")
     seed_portal(conn, settings)
     store = PortalStore(conn)
@@ -85,9 +86,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="AI Portal", version="0.2.0")
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
-    # Portal shares one SQLite connection across FastAPI's worker threads. Serialize requests
-    # (except the deliberate /api/test/* stall fixtures) to avoid cross-thread cursor misuse.
-    db_request_lock = asyncio.Lock()
     app.state.settings = settings
     app.state.store = store
     app.state.db = conn
@@ -335,6 +333,27 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             base = settings.portal_public_base
         return f"{base.rstrip('/')}{route}"
 
+    published_cache: dict[tuple[str, str, int], dict[str, Any]] = {}
+    published_cache_lock = threading.Lock()
+
+    def cached_published_site(site_id: str, locale: str) -> dict[str, Any] | None:
+        version = store.published_revision(site_id, locale)
+        if version is None:
+            return None
+        key = (site_id, locale, version)
+        with published_cache_lock:
+            cached = published_cache.get(key)
+        if cached is not None:
+            return cached
+        payload = store.published_site(site_id, locale)
+        if payload is None:
+            return None
+        with published_cache_lock:
+            if len(published_cache) >= 64:
+                published_cache.pop(next(iter(published_cache)))
+            published_cache[key] = payload
+        return payload
+
     def referenced_media_ids(pages: dict[str, Any]) -> set[str]:
         found: set[str] = set()
         for page in pages.values():
@@ -457,11 +476,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             ):
                 return JSONResponse({"detail": "unknown host"}, status_code=404)
             request.state.binding = binding
-        if path.startswith("/api/test/"):
-            response = await call_next(request)
-        else:
-            async with db_request_lock:
-                response = await call_next(request)
+        response = await call_next(request)
         for key, value in SECURITY_HEADERS.items():
             response.headers.setdefault(key, value)
         if (
@@ -511,21 +526,24 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if binding.surface != "public" and not (settings.dev_single_host and binding.host in SINGLE_HOSTS):
             raise HTTPException(status_code=404, detail="unknown host")
         chosen = _public_locale(binding, locale)
-        site = store.published_site(binding.site_id, chosen)
+        site = cached_published_site(binding.site_id, chosen)
         if not site:
             raise HTTPException(status_code=404, detail="unpublished")
         locales = [
             item
             for item in ("zh-CN", "en-US")
-            if store.published_site(binding.site_id, item)
+            if cached_published_site(binding.site_id, item)
         ]
         payload = site_payload(site)
         payload.update({"availableLocales": locales, "canonical": canonical_for(binding, "/")})
         cache = "public, max-age=60" if settings.app_env == "production" else "no-store"
         etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}"'
+        headers = {"Cache-Control": cache, "ETag": etag}
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=headers)
         if request.method == "HEAD":
-            return Response(status_code=200, headers={"Cache-Control": cache, "ETag": etag})
-        return JSONResponse(payload, headers={"Cache-Control": cache, "ETag": etag})
+            return Response(status_code=200, headers=headers)
+        return JSONResponse(payload, headers=headers)
 
     @app.api_route("/api/public/pages", methods=["GET", "HEAD"])
     def public_page_payload(request: Request, route: str = "/", locale: str | None = None):
@@ -537,7 +555,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="invalid route") from exc
         chosen = _public_locale(binding, locale)
-        site = store.published_site(binding.site_id, chosen)
+        site = cached_published_site(binding.site_id, chosen)
         if not site or normalized not in site["pages"]:
             raise HTTPException(status_code=404, detail="page not found")
         page = site["pages"][normalized]
@@ -546,7 +564,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         languages = {
             item: (root_canonical if item == binding.locale else f"{root_canonical}?locale={item}")
             for item in ("zh-CN", "en-US")
-            if store.published_site(binding.site_id, item)
+            if cached_published_site(binding.site_id, item)
         }
         payload = {
             "siteId": binding.site_id,
@@ -569,9 +587,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "robots": "index,follow" if settings.app_env == "production" else "noindex,nofollow",
         }
         etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-{normalized.strip("/") or "home"}"'
+        headers = {"Cache-Control": cache, "ETag": etag}
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=headers)
         if request.method == "HEAD":
-            return Response(status_code=200, headers={"Cache-Control": cache, "ETag": etag})
-        return JSONResponse(payload, headers={"Cache-Control": cache, "ETag": etag})
+            return Response(status_code=200, headers=headers)
+        return JSONResponse(payload, headers=headers)
 
     @app.get("/media/{asset_id}")
     def public_media(request: Request, asset_id: str):
@@ -597,13 +618,27 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="media not found") from exc
         if not target.is_file():
             raise HTTPException(status_code=404, detail="media not found")
+        fingerprint = str(row["sha256"])[:12]
+        versioned = request.query_params.get("v") == fingerprint
+        etag = f'"media-{row["sha256"]}"'
+        if preview:
+            cache_control = "private, no-store"
+        elif settings.app_env == "production" and versioned:
+            cache_control = "public, max-age=31536000, immutable"
+        elif settings.app_env == "production":
+            cache_control = "public, max-age=300"
+        else:
+            cache_control = "no-store"
         headers = {
             "X-Content-Type-Options": "nosniff",
             "Content-Disposition": f"inline; filename=\"{asset_id}{target.suffix}\"",
-            "Cache-Control": "private, no-store" if preview else ("public, max-age=300" if settings.app_env == "production" else "no-store"),
+            "Cache-Control": cache_control,
+            "ETag": etag,
         }
         if preview or settings.app_env != "production":
             headers["X-Robots-Tag"] = "noindex, nofollow"
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=headers)
         return FileResponse(target, media_type=row["mime"], headers=headers)
 
     @app.get("/", response_class=HTMLResponse)
@@ -619,23 +654,25 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     def sitemap(request: Request, locale: str | None = None):
         binding = binding_or_404(request)
         chosen = _public_locale(binding, locale)
-        site = store.published_site(binding.site_id, chosen)
+        site = cached_published_site(binding.site_id, chosen)
         if not site:
             raise HTTPException(status_code=404, detail="unpublished")
+        published_locales = [
+            alt for alt in ("zh-CN", "en-US") if cached_published_site(binding.site_id, alt)
+        ]
         urls = []
         for route in site["pages"]:
             loc = canonical_for(binding, route)
             if chosen != binding.locale:
                 loc = f"{loc}?locale={chosen}"
             alts = []
-            for alt in ("zh-CN", "en-US"):
-                if store.published_site(binding.site_id, alt):
-                    href = canonical_for(binding, route)
-                    if alt != binding.locale:
-                        href = f"{href}?locale={alt}"
-                    alts.append(
-                        f'<xhtml:link rel="alternate" hreflang="{alt}" href="{escape(href)}"/>'
-                    )
+            for alt in published_locales:
+                href = canonical_for(binding, route)
+                if alt != binding.locale:
+                    href = f"{href}?locale={alt}"
+                alts.append(
+                    f'<xhtml:link rel="alternate" hreflang="{alt}" href="{escape(href)}"/>'
+                )
             urls.append(f"<url><loc>{escape(loc)}</loc>{''.join(alts)}</url>")
         body = (
             '<?xml version="1.0" encoding="UTF-8"?>'
@@ -665,7 +702,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             session, user = require_perm(request, "site.draft")
             require_site_permission(binding.site_id, user, session)
             chosen = _public_locale(binding, locale)
-            site = store.draft_site(binding.site_id, chosen) or store.published_site(binding.site_id, chosen)
+            site = store.draft_site(binding.site_id, chosen) or cached_published_site(binding.site_id, chosen)
         else:
             if binding.surface != "public" and route not in {"/workspace", "/admin"}:
                 if binding.surface in {"workspace", "admin"} and not (
@@ -673,7 +710,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 ):
                     raise HTTPException(status_code=404, detail="not a public surface")
             chosen = _public_locale(binding, locale)
-            site = store.published_site(binding.site_id, chosen)
+            site = cached_published_site(binding.site_id, chosen)
         if not site or route not in site["pages"]:
             raise HTTPException(status_code=404, detail="page not found")
         page = site["pages"][route]

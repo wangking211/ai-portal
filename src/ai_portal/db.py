@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 from .paths import resource_dir
@@ -11,9 +12,84 @@ def connect(path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA busy_timeout = 5000")
+    conn.execute("PRAGMA journal_mode = WAL")
     return conn
+
+
+class ThreadLocalConnection:
+    """SQLite connection-per-thread proxy.
+
+    FastAPI runs sync endpoints in a thread pool; a single shared sqlite3
+    connection is not safe for concurrent cursors/transactions. Each thread
+    lazily gets its own WAL connection, while callers keep the simple
+    ``conn.execute(...)`` / ``with conn:`` API.
+    """
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        self._local = threading.local()
+        self._connections: list[sqlite3.Connection] = []
+        self._lock = threading.Lock()
+
+    @property
+    def raw(self) -> sqlite3.Connection:
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = connect(self.path)
+            self._local.conn = conn
+            with self._lock:
+                self._connections.append(conn)
+        return conn
+
+    def execute(self, *args, **kwargs):
+        return self.raw.execute(*args, **kwargs)
+
+    def executemany(self, *args, **kwargs):
+        return self.raw.executemany(*args, **kwargs)
+
+    def executescript(self, *args, **kwargs):
+        return self.raw.executescript(*args, **kwargs)
+
+    def commit(self) -> None:
+        self.raw.commit()
+
+    def rollback(self) -> None:
+        self.raw.rollback()
+
+    def close(self) -> None:
+        conn = getattr(self._local, "conn", None)
+        if conn is not None:
+            try:
+                conn.close()
+            finally:
+                self._local.conn = None
+
+    def close_all(self) -> None:
+        with self._lock:
+            connections = list(self._connections)
+            self._connections.clear()
+        for conn in connections:
+            try:
+                conn.close()
+            except sqlite3.Error:
+                pass
+
+    def __enter__(self):
+        self.raw.__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return self.raw.__exit__(exc_type, exc, tb)
+
+    def __getattr__(self, name: str):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self.raw, name)
+
+
+def thread_connection(path: Path) -> ThreadLocalConnection:
+    return ThreadLocalConnection(path)
 
 
 def apply_migrations(conn: sqlite3.Connection, *, kind: str) -> None:

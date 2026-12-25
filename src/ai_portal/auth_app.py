@@ -7,7 +7,6 @@ import html as html_lib
 import json
 import os
 import secrets
-import threading
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -40,7 +39,7 @@ from .audit import write_audit
 from .clients import load_client_secret
 from .config import Settings, load_settings
 from .crypto import ensure_text_secret
-from .db import apply_migrations, connect
+from .db import apply_migrations, thread_connection
 from .keys import active_kid, load_keyset, public_jwks, rotate_jwks
 from .passwords import verify_password
 from .seed import seed_identity
@@ -390,12 +389,13 @@ class TrustedIngressSchemeMiddleware:
 
     async def __call__(self, scope, receive, send):
         if scope.get("type") == "http" and os.environ.get("AI_PORTAL_TRUST_INGRESS") == "1":
-            client = scope.get("client") or ("", 0)
-            if client[0] in {"127.0.0.1", "::1"}:
-                proto = Headers(scope=scope).get("x-forwarded-proto", "").split(",")[0].strip().lower()
-                if proto in {"http", "https"}:
-                    scope = dict(scope)
-                    scope["scheme"] = proto
+            # The ingress flag is enabled only when Uvicorn is bound to loopback
+            # behind the trusted nginx ingress. Uvicorn proxy headers may already
+            # have rewritten scope["client"] to the upstream Web server address.
+            proto = Headers(scope=scope).get("x-forwarded-proto", "").split(",")[0].strip().lower()
+            if proto in {"http", "https"}:
+                scope = dict(scope)
+                scope["scheme"] = proto
         await self.app(scope, receive, send)
 
 
@@ -416,12 +416,10 @@ def _row_user(row) -> User:
 def create_auth_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     settings.identity_data_dir.mkdir(parents=True, exist_ok=True)
-    conn = connect(settings.identity_db)
+    conn = thread_connection(settings.identity_db)
     apply_migrations(conn, kind="identity")
     seed_identity(conn, settings)
     directory_token = settings.directory_token or ensure_text_secret(settings.directory_token_path)
-    login_hits: dict[str, list[float]] = {}
-    login_lock = threading.Lock()
 
     secret_path = settings.session_secret_path
     if not secret_path.exists():
@@ -637,13 +635,17 @@ def create_auth_app(settings: Settings | None = None) -> FastAPI:
 
     def rate_limited(bucket: str) -> bool:
         now = time.time()
-        with login_lock:
-            hits = [item for item in login_hits.get(bucket, []) if now - item < 60]
-            login_hits[bucket] = hits
-            if len(hits) >= 8:
-                return True
-            hits.append(now)
-            return False
+        conn.execute("DELETE FROM login_attempts WHERE occurred_at < ?", (now - 60,))
+        hits = conn.execute(
+            "SELECT COUNT(*) AS n FROM login_attempts WHERE bucket = ? AND occurred_at >= ?",
+            (bucket, now - 60),
+        ).fetchone()["n"]
+        if int(hits) >= 8:
+            conn.commit()
+            return True
+        conn.execute("INSERT INTO login_attempts (bucket, occurred_at) VALUES (?, ?)", (bucket, now))
+        conn.commit()
+        return False
 
     def full_request_path(request: Request) -> str:
         query = request.url.query
@@ -706,14 +708,20 @@ def create_auth_app(settings: Settings | None = None) -> FastAPI:
         password = str(form.get("password") or "")
         client_host = request.client.host if request.client else "unknown"
         bucket = f"{client_host}:{username.lower()}"
-        if rate_limited(bucket):
+        rate_row = conn.execute(
+            "SELECT COUNT(*) AS n FROM login_attempts WHERE bucket = ? AND occurred_at >= ?",
+            (bucket, time.time() - 60),
+        ).fetchone()
+        if int(rate_row["n"]) >= 8:
             response = HTMLResponse(_render_login("尝试过多，请稍后再试", expected), status_code=429)
             return save_session(response, session_data)
         row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
         if not row or row["status"] != "active" or not verify_password(password, row["password_hash"]):
+            rate_limited(bucket)
             write_audit(conn, actor=None, tenant_id=None, resource="auth", action="login_failed")
             response = HTMLResponse(_render_login("用户名或密码不正确", expected))
             return save_session(response, session_data)
+        rate_limited(bucket)
         sid = secrets.token_urlsafe(32)
         auth_time = int(time.time())
         conn.execute(

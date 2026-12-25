@@ -31,19 +31,28 @@ export async function GET(request: NextRequest, context: { params: Promise<{ ass
   } catch {
     return new Response("media unavailable", { status: 502 });
   }
-  if (!upstream.ok) {
+  if (!upstream.ok && upstream.status !== 304) {
     return new Response(upstream.status === 404 ? "not found" : "media unavailable", {
       status: upstream.status,
       headers: { "Cache-Control": "no-store" },
     });
   }
-  const body = await upstream.arrayBuffer();
   const responseHeaders = new Headers();
   responseHeaders.set("Content-Type", upstream.headers.get("content-type") || "application/octet-stream");
   responseHeaders.set("Cache-Control", upstream.headers.get("cache-control") || "no-store");
   responseHeaders.set("X-Content-Type-Options", "nosniff");
   responseHeaders.set("Content-Disposition", upstream.headers.get("content-disposition") || `inline; filename="${assetId}"`);
+  for (const key of ["content-length", "etag", "last-modified"]) {
+    const value = upstream.headers.get(key);
+    if (value) responseHeaders.set(key, value);
+  }
   const robots = upstream.headers.get("x-robots-tag");
   if (robots) responseHeaders.set("X-Robots-Tag", robots);
-  return new Response(body, { status: 200, headers: responseHeaders });
+  if (upstream.status === 304 || request.method === "HEAD") {
+    return new Response(null, { status: upstream.status, headers: responseHeaders });
+  }
+  // Stream the binary response instead of buffering multi-megabyte images in the Next server.
+  return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }
+
+export const HEAD = GET;
