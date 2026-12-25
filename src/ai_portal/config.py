@@ -10,6 +10,10 @@ ROOT = REPO_ROOT
 ENVIRONMENTS = {"development", "test", "staging", "production"}
 WEAK_CLIENT_SECRETS = {"", "local-dev-client-secret", "changeme", "secret"}
 WEAK_PASSWORDS = {"", "PortalDemo!23", "password", "changeme"}
+TOKEN_TTL_SECONDS = 3600
+CLOCK_SKEW_SECONDS = 120
+JWKS_OVERLAP_SECONDS = TOKEN_TTL_SECONDS + CLOCK_SKEW_SECONDS
+REVOCATION_SLA_SECONDS = 60
 
 
 def _env(name: str, default: str) -> str:
@@ -24,16 +28,23 @@ def _flag(name: str, default: bool) -> bool:
     return raw.lower() in {"1", "true", "yes", "on"}
 
 
+def _split_csv(name: str) -> tuple[str, ...]:
+    return tuple(item.strip() for item in _env(name, "").split(",") if item.strip())
+
+
 @dataclass(frozen=True)
 class Settings:
     app_env: str
     data_dir: Path
+    identity_data_dir: Path
     auth_issuer: str
     auth_host: str
     auth_port: int
     portal_host: str
     portal_port: int
     portal_public_base: str
+    frontend_port: int
+    frontend_origins: tuple[str, ...]
     canonical_scheme: str
     trusted_proxy: bool
     trusted_proxy_cidrs: tuple[str, ...]
@@ -42,11 +53,16 @@ class Settings:
     demo_password: str
     demo_seed: bool
     local_rp_enabled: bool
+    independent_rp_enabled: bool
     dev_single_host: bool
     jinja_fallback: bool
     directory_token: str
+    proxy_token: str
     client_secret: str
     hmac_secret: str
+    token_ttl_seconds: int
+    jwks_overlap_seconds: int
+    revocation_sla_seconds: int
 
     @property
     def is_dev_like(self) -> bool:
@@ -54,7 +70,7 @@ class Settings:
 
     @property
     def identity_db(self) -> Path:
-        return self.data_dir / "identity.sqlite"
+        return self.identity_data_dir / "identity.sqlite"
 
     @property
     def portal_db(self) -> Path:
@@ -62,19 +78,41 @@ class Settings:
 
     @property
     def jwks_path(self) -> Path:
-        return self.data_dir / "jwks.json"
+        return self.identity_data_dir / "jwks.json"
 
     @property
     def session_secret_path(self) -> Path:
-        return self.data_dir / "session.secret"
+        return self.identity_data_dir / "session.secret"
 
     @property
     def directory_token_path(self) -> Path:
-        return self.data_dir / "directory.token"
+        return self.identity_data_dir / "directory.token"
+
+    @property
+    def proxy_token_path(self) -> Path:
+        return self.data_dir / "proxy.token"
 
     @property
     def hmac_secret_path(self) -> Path:
         return self.data_dir / "lead.hmac"
+
+
+def _default_frontend_origins(frontend_port: int, dev_like: bool) -> tuple[str, ...]:
+    if not dev_like:
+        return ()
+    hosts = (
+        "127.0.0.1",
+        "localhost",
+        "www.example.test",
+        "edu.example.test",
+        "app.example.test",
+        "admin.example.test",
+        "www.portal.test",
+        "edu.portal.test",
+        "app.portal.test",
+        "admin.portal.test",
+    )
+    return tuple(f"http://{host}:{frontend_port}" for host in hosts)
 
 
 def load_settings() -> Settings:
@@ -83,43 +121,54 @@ def load_settings() -> Settings:
         raise RuntimeError(f"unsupported APP_ENV: {app_env}")
     dev_like = app_env in {"development", "test"}
     data_dir = Path(_env("AI_PORTAL_DATA", str(ROOT / "data"))).resolve()
+    identity_data_dir = Path(_env("AI_PORTAL_IDENTITY_DATA", str(data_dir))).resolve()
     auth_host = _env("AI_PORTAL_AUTH_HOST", "127.0.0.1")
     auth_port = int(_env("AI_PORTAL_AUTH_PORT", "8100"))
     portal_host = _env("AI_PORTAL_HOST", "127.0.0.1")
     portal_port = int(_env("AI_PORTAL_PORT", "8080"))
+    frontend_port = int(_env("AI_PORTAL_FRONTEND_PORT", "3010"))
     issuer = _env("AI_PORTAL_AUTH_ISSUER", f"http://{auth_host}:{auth_port}")
     public_base = _env("AI_PORTAL_PUBLIC_BASE", f"http://{portal_host}:{portal_port}")
     demo_seed = _flag("DEMO_SEED", _flag("AI_PORTAL_DEMO_SEED", dev_like))
     local_rp = _flag("LOCAL_RP_ENABLED", _flag("AI_PORTAL_LOCAL_RP_ENABLED", dev_like))
+    independent_rp = _flag("INDEPENDENT_RP_ENABLED", _flag("AI_PORTAL_INDEPENDENT_RP_ENABLED", dev_like))
     cookie_secure = _flag("AI_PORTAL_COOKIE_SECURE", not dev_like)
-    demo_password = _env("AI_PORTAL_DEMO_PASSWORD", "PortalDemo!23" if dev_like else "")
-    client_secret = _env("AI_PORTAL_CLIENT_SECRET", "local-dev-client-secret" if dev_like else "")
+    demo_password = _env("AI_PORTAL_DEMO_PASSWORD", "PortalDemo!23" if dev_like and demo_seed else "")
+    client_secret = _env("AI_PORTAL_CLIENT_SECRET", "")
     directory_token = _env("AI_PORTAL_DIRECTORY_TOKEN", "")
+    proxy_token = _env("AI_PORTAL_PROXY_TOKEN", "")
     hmac_secret = _env("AI_PORTAL_HMAC_SECRET", "")
+    frontend_origins = _split_csv("AI_PORTAL_FRONTEND_ORIGINS") or _default_frontend_origins(frontend_port, dev_like)
     settings = Settings(
         app_env=app_env,
         data_dir=data_dir,
+        identity_data_dir=identity_data_dir,
         auth_issuer=issuer.rstrip("/"),
         auth_host=auth_host,
         auth_port=auth_port,
         portal_host=portal_host,
         portal_port=portal_port,
         portal_public_base=public_base.rstrip("/"),
+        frontend_port=frontend_port,
+        frontend_origins=frontend_origins,
         canonical_scheme=_env("AI_PORTAL_CANONICAL_SCHEME", "https" if not dev_like else "http"),
         trusted_proxy=_flag("AI_PORTAL_TRUSTED_PROXY", False),
-        trusted_proxy_cidrs=tuple(
-            item.strip() for item in _env("AI_PORTAL_TRUSTED_PROXY_CIDRS", "").split(",") if item.strip()
-        ),
+        trusted_proxy_cidrs=_split_csv("AI_PORTAL_TRUSTED_PROXY_CIDRS"),
         sso_enabled=_flag("PORTAL_SSO_ENABLED", True),
         cookie_secure=cookie_secure,
         demo_password=demo_password,
         demo_seed=demo_seed,
         local_rp_enabled=local_rp,
+        independent_rp_enabled=independent_rp,
         dev_single_host=_flag("AI_PORTAL_DEV_SINGLE_HOST", dev_like),
-        jinja_fallback=_flag("AI_PORTAL_JINJA_FALLBACK", True),
+        jinja_fallback=_flag("AI_PORTAL_JINJA_FALLBACK", dev_like),
         directory_token=directory_token,
+        proxy_token=proxy_token,
         client_secret=client_secret,
         hmac_secret=hmac_secret,
+        token_ttl_seconds=int(_env("AI_PORTAL_TOKEN_TTL", str(TOKEN_TTL_SECONDS))),
+        jwks_overlap_seconds=int(_env("AI_PORTAL_JWKS_OVERLAP", str(JWKS_OVERLAP_SECONDS))),
+        revocation_sla_seconds=int(_env("AI_PORTAL_REVOCATION_SLA", str(REVOCATION_SLA_SECONDS))),
     )
     _assert_safe_boot(settings)
     return settings
@@ -133,22 +182,32 @@ def _assert_safe_boot(settings: Settings) -> None:
         problems.append("DEMO_SEED must be false")
     if settings.local_rp_enabled:
         problems.append("LOCAL_RP_ENABLED must be false")
+    if settings.independent_rp_enabled:
+        problems.append("INDEPENDENT_RP_ENABLED must be false")
     if settings.dev_single_host:
         problems.append("AI_PORTAL_DEV_SINGLE_HOST must be false")
+    if settings.jinja_fallback:
+        problems.append("AI_PORTAL_JINJA_FALLBACK must be false")
     if not settings.cookie_secure:
         problems.append("AI_PORTAL_COOKIE_SECURE must be true")
     if settings.auth_issuer.startswith("http://"):
         problems.append("issuer must use https")
     if settings.portal_public_base.startswith("http://"):
         problems.append("public base must use https")
-    if settings.demo_password in WEAK_PASSWORDS:
+    if settings.demo_seed and settings.demo_password in WEAK_PASSWORDS:
         problems.append("demo password is not allowed")
-    if settings.client_secret in WEAK_CLIENT_SECRETS:
-        problems.append("client secret is missing or weak")
+    if settings.client_secret and settings.client_secret in WEAK_CLIENT_SECRETS:
+        problems.append("shared client secret is not allowed")
     if not settings.directory_token:
         problems.append("AI_PORTAL_DIRECTORY_TOKEN is required")
+    if not settings.proxy_token:
+        problems.append("AI_PORTAL_PROXY_TOKEN is required")
+    if settings.directory_token and settings.proxy_token and settings.directory_token == settings.proxy_token:
+        problems.append("directory and proxy tokens must differ")
     if not settings.hmac_secret:
         problems.append("AI_PORTAL_HMAC_SECRET is required")
+    if settings.identity_data_dir == settings.data_dir:
+        problems.append("AI_PORTAL_IDENTITY_DATA must be a separate directory")
     if settings.trusted_proxy and not settings.trusted_proxy_cidrs:
         problems.append("trusted proxy requires AI_PORTAL_TRUSTED_PROXY_CIDRS")
     if problems:

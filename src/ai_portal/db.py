@@ -30,7 +30,12 @@ def apply_migrations(conn: sqlite3.Connection, *, kind: str) -> None:
     for path in files:
         if path.name in applied:
             continue
-        conn.executescript(path.read_text(encoding="utf-8"))
+        sql = path.read_text(encoding="utf-8")
+        try:
+            conn.executescript(sql)
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc).lower():
+                raise
         conn.execute("INSERT INTO schema_migrations (filename) VALUES (?)", (path.name,))
         conn.commit()
     _ensure_portal_columns(conn, kind)
@@ -59,6 +64,9 @@ def _ensure_portal_columns(conn: sqlite3.Connection, kind: str) -> None:
         },
         "sites": {
             "canonical_base": "TEXT",
+        },
+        "site_revisions": {
+            "review_note": "TEXT",
         },
     }
     for table, columns in extras.items():

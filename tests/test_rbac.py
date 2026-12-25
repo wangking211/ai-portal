@@ -57,6 +57,13 @@ def test_editor_cannot_publish_and_cross_tenant_denied(settings):
     )
     assert editor_publish.status_code == 403
 
+    submitted = client.post(
+        "/api/admin/sites/corporate/submit",
+        cookies={SESSION_COOKIE: editor},
+        headers={"X-CSRF-Token": _csrf(app, editor)},
+        json={"revision": revision},
+    )
+    assert submitted.status_code == 200
     published = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer},

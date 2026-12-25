@@ -88,11 +88,33 @@ class PortalStore:
             (site_id, locale),
         ).fetchone()
         if not row:
+            reviewing = self.conn.execute(
+                """
+                SELECT * FROM site_revisions
+                WHERE site_id = ? AND locale = ? AND state = 'in_review'
+                ORDER BY version DESC LIMIT 1
+                """,
+                (site_id, locale),
+            ).fetchone()
+            if reviewing:
+                return self.revision_site(site_id, locale, int(reviewing["version"]))
             published = self.published_site(site_id, locale)
             return published
+        return self.revision_site(site_id, locale, int(row["version"]))
+
+    def revision_site(self, site_id: str, locale: str, revision: int) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            """
+            SELECT * FROM site_revisions
+            WHERE site_id = ? AND locale = ? AND version = ?
+            """,
+            (site_id, locale, revision),
+        ).fetchone()
+        if not row:
+            return None
         pages = self.conn.execute(
             "SELECT route, seo, blocks FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ?",
-            (site_id, locale, row["version"]),
+            (site_id, locale, revision),
         ).fetchall()
         config = json.loads(row["configuration"])
         return {
@@ -102,7 +124,8 @@ class PortalStore:
             "navigation": config.get("navigation") or [],
             "brand": config.get("brand"),
             "revision": row["version"],
-            "state": "draft",
+            "state": row["state"],
+            "reviewNote": row["review_note"] if "review_note" in row.keys() else None,
             "pages": {
                 page["route"]: {"seo": json.loads(page["seo"]), "blocks": json.loads(page["blocks"])}
                 for page in pages
@@ -112,7 +135,7 @@ class PortalStore:
     def list_revisions(self, site_id: str, locale: str) -> list[dict[str, Any]]:
         rows = self.conn.execute(
             """
-            SELECT version, state, published_at, reviewer
+            SELECT version, state, published_at, reviewer, review_note
             FROM site_revisions WHERE site_id = ? AND locale = ?
             ORDER BY version DESC
             """,
@@ -208,8 +231,8 @@ class PortalStore:
             ).fetchone()
             if not row:
                 raise KeyError("revision not found")
-            if row["state"] != "draft":
-                raise RuntimeError("revision is not a draft")
+            if row["state"] != "in_review":
+                raise RuntimeError("revision is not in review")
             pointer = self.conn.execute(
                 "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
                 (site_id, locale),
@@ -223,13 +246,62 @@ class PortalStore:
                 """
                 UPDATE site_revisions
                 SET state = 'published', published_at = ?, reviewer = ?
-                WHERE site_id = ? AND locale = ? AND version = ? AND state = 'draft'
+                WHERE site_id = ? AND locale = ? AND version = ? AND state = 'in_review'
                 """,
                 (utcnow(), reviewer, site_id, locale, revision),
             )
             self.conn.execute(
                 "INSERT OR REPLACE INTO published_pointers (site_id, locale, version) VALUES (?, ?, ?)",
                 (site_id, locale, revision),
+            )
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
+
+    def submit_for_review(self, site_id: str, locale: str, revision: int) -> None:
+        locale = validate_locale(locale)
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute(
+                "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
+                (site_id, locale, revision),
+            ).fetchone()
+            if not row:
+                raise KeyError("revision not found")
+            if row["state"] != "draft":
+                raise RuntimeError("revision is not a draft")
+            self.conn.execute(
+                "UPDATE site_revisions SET state = 'in_review', review_note = NULL WHERE site_id = ? AND locale = ? AND version = ?",
+                (site_id, locale, revision),
+            )
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
+
+    def reject_review(self, site_id: str, locale: str, revision: int, reason: str, reviewer: str | None = None) -> None:
+        locale = validate_locale(locale)
+        note = (reason or "").strip()
+        if not note:
+            raise ValueError("reject reason required")
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute(
+                "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
+                (site_id, locale, revision),
+            ).fetchone()
+            if not row:
+                raise KeyError("revision not found")
+            if row["state"] != "in_review":
+                raise RuntimeError("revision is not in review")
+            self.conn.execute(
+                """
+                UPDATE site_revisions
+                SET state = 'draft', review_note = ?, reviewer = ?
+                WHERE site_id = ? AND locale = ? AND version = ?
+                """,
+                (note, reviewer, site_id, locale, revision),
             )
             self.conn.commit()
         except Exception:

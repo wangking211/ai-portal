@@ -77,6 +77,13 @@ def test_rollback_restores_previous_published_revision(settings):
         },
     )
     revision = draft.json()["revision"]
+    submitted = client.post(
+        "/api/admin/sites/corporate/submit",
+        cookies={SESSION_COOKIE: editor_session},
+        headers={"X-CSRF-Token": _csrf(app, editor_session)},
+        json={"revision": revision},
+    )
+    assert submitted.status_code == 200
     published = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer_session},

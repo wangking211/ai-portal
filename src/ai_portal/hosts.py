@@ -27,6 +27,7 @@ ADMIN_PREFIXES = (
     "/api/csrf",
     "/auth",
     "/preview",
+    "/admin/preview",
 )
 RP_PREFIXES = ("/rp",)
 

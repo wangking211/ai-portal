@@ -16,6 +16,7 @@ from flask import Flask, redirect, render_template_string, request, session, url
 from joserfc.jwk import KeySet
 
 from .audit import write_audit
+from .clients import load_client_secret
 from .config import Settings, load_settings
 from .crypto import ensure_text_secret
 from .db import apply_migrations, connect
@@ -214,7 +215,7 @@ def _row_user(row) -> User:
 
 def create_auth_app(settings: Settings | None = None) -> Flask:
     settings = settings or load_settings()
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    settings.identity_data_dir.mkdir(parents=True, exist_ok=True)
     conn = connect(settings.identity_db)
     apply_migrations(conn, kind="identity")
     seed_identity(conn, settings)
@@ -425,7 +426,7 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
 
     @app.get("/oauth/jwks")
     def jwks():
-        return public_jwks(settings.jwks_path)
+        return public_jwks(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
 
     def _login_csrf() -> str:
         token = session.get("login_csrf")
@@ -562,6 +563,12 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
             "entitlements": json.loads(row["entitlements"]),
             "organizations": json.loads(row["organizations"]),
             "membershipVersion": row["status"],
+            "authSessionActive": bool(
+                conn.execute(
+                    "SELECT 1 FROM auth_sessions WHERE subject_id = ? AND expires_at > ?",
+                    (subject_id, int(time.time())),
+                ).fetchone()
+            ),
             "checkedAt": int(time.time()),
         }
 
@@ -569,7 +576,7 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     def rotate_keys():
         if not _directory_auth():
             return {"error": "unauthorized"}, 401
-        data = rotate_jwks(settings.jwks_path)
+        data = rotate_jwks(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
         return {"activeKid": data.get("active_kid"), "kids": [item.get("kid") for item in data.get("keys") or []]}
 
     @app.route("/oauth/logout", methods=["GET", "POST"])
@@ -596,11 +603,19 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     return app
 
 
+def _frontend_callbacks(settings: Settings) -> tuple[list[str], list[str]]:
+    redirects = [f"{origin}/auth/callback" for origin in settings.frontend_origins]
+    logouts = [f"{origin}/" for origin in settings.frontend_origins]
+    logouts.extend(f"{origin}/workspace" for origin in settings.frontend_origins)
+    logouts.extend(f"{origin}/admin" for origin in settings.frontend_origins)
+    return redirects, logouts
+
+
 def _build_clients(settings: Settings) -> dict[str, Client]:
     portal = settings.portal_public_base
-    secret = settings.client_secret or "local-dev-client-secret"
-    common_logout = [f"{portal}/", f"{portal}/workspace", f"{portal}/admin"]
-    specs = [("portal-bff", [f"{portal}/auth/callback"], common_logout)]
+    frontend_redirects, frontend_logouts = _frontend_callbacks(settings)
+    common_logout = [f"{portal}/", f"{portal}/workspace", f"{portal}/admin", *frontend_logouts]
+    specs = [("portal-bff", [f"{portal}/auth/callback", *frontend_redirects], common_logout)]
     if settings.local_rp_enabled:
         specs.extend(
             [
@@ -610,11 +625,20 @@ def _build_clients(settings: Settings) -> dict[str, Client]:
                 ("deeptutor-local", [f"{portal}/rp/deeptutor/callback"], [f"{portal}/rp/deeptutor"]),
             ]
         )
+    if settings.independent_rp_enabled:
+        course_base = "http://course.portal.test:8201"
+        tutor_base = "http://tutor.portal.test:8202"
+        specs.extend(
+            [
+                ("course-portal-test", [f"{course_base}/callback"], [f"{course_base}/"]),
+                ("tutor-portal-test", [f"{tutor_base}/callback"], [f"{tutor_base}/"]),
+            ]
+        )
     clients = {}
     for client_id, redirects, logouts in specs:
         clients[client_id] = Client(
             client_id=client_id,
-            client_secret=secret,
+            client_secret=load_client_secret(settings, client_id),
             redirect_uris=redirects,
             scope="openid profile",
             grant_types=["authorization_code"],

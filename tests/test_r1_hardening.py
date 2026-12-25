@@ -107,6 +107,13 @@ def test_rollback_then_new_draft_uses_monotonic_revision(settings):
     )
     revision = draft.json()["revision"]
     assert revision >= 2
+    submitted = client.post(
+        "/api/admin/sites/corporate/submit",
+        cookies={SESSION_COOKIE: editor},
+        headers={"X-CSRF-Token": editor_csrf},
+        json={"revision": revision},
+    )
+    assert submitted.status_code == 200
     published = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer},
@@ -133,6 +140,13 @@ def test_rollback_then_new_draft_uses_monotonic_revision(settings):
     )
     assert again.status_code == 200
     assert again.json()["revision"] > revision
+    resubmit = client.post(
+        "/api/admin/sites/corporate/submit",
+        cookies={SESSION_COOKIE: editor},
+        headers={"X-CSRF-Token": editor_csrf},
+        json={"revision": again.json()["revision"]},
+    )
+    assert resubmit.status_code == 200
     republish = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer},

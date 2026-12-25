@@ -27,6 +27,7 @@ test = ["pytest>=8.0", "httpx>=0.27"]
 [project.scripts]
 ai-portal-auth = "ai_portal.auth_app:main"
 ai-portal = "ai_portal.portal_app:main"
+ai-portal-rp = "ai_portal.local_rp_app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

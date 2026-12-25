@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 const API_BASE = process.env.PORTAL_API_BASE || "http://127.0.0.1:8080";
 
 function internalHeaders(host: string, extra: Record<string, string> = {}) {
-  const token = process.env.AI_PORTAL_DIRECTORY_TOKEN || process.env.PORTAL_INTERNAL_TOKEN || "";
+  const token = process.env.AI_PORTAL_PROXY_TOKEN || process.env.PORTAL_INTERNAL_TOKEN || "";
   return {
     "X-Portal-Site-Host": host,
     ...(token ? { "X-Portal-Internal-Token": token } : {}),
@@ -34,7 +34,7 @@ export type Block = {
 
 export async function requestHost(): Promise<string> {
   const incoming = await headers();
-  return (incoming.get("host") || "127.0.0.1").split(":")[0];
+  return incoming.get("host") || "127.0.0.1";
 }
 
 export async function fetchPublicSite(): Promise<SitePayload | null> {

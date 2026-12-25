@@ -1,0 +1,35 @@
+id,gate,priority,scenario,expected,evidence,status
+003-01,G0,P0,实际HEAD及001/002验收,保留旧证据逐项更新,commit及旧矩阵,PASS
+003-02,G0,P0,锁定依赖及两端构建,可复现且lint/typecheck/pytest/wheel/build通过,CI及hash,FAIL
+003-03,G0,P0,真实浏览器CI,生产构建启动并上传脱敏报告,CI及build id,NOT RUN
+003-04,G1,P0,不同origin测试RP一次登录,无重复密码且各自独立会话,浏览器trace,PASS
+003-05,G1,P0,workspace/admin独立callback,host-only cookie且不可跨用,脱敏cookie元数据,PASS
+003-06,G1,P0,错误nonce/state/aud/issuer及code重放,拒绝并审计,负向集成,PASS
+003-07,G1,P0,全局退出和冻结,所有RP按批准SLA拒绝,浏览器及API时间,FAIL
+003-08,G1,P0,独立client secret及JWKS轮换,旧有效token窗口正常及过期拒绝,轮换日志,FAIL
+003-09,G1,P0,身份目录失联与组织撤权,敏感操作fail closed且越权403,真实API测试,PASS
+003-10,G1,P0,伪Host/伪转发及跨站CSRF,拒绝请求且不泄密,真实入口负向,PASS
+003-11,G1,P0,代理多Set-Cookie及timeout,独立cookie保留且资源上限生效,浏览器API,FAIL
+003-12,G1,P0,非dev禁demo和不安全配置,拒绝启动且不要求无用demo密码,启动矩阵,PASS
+003-13,G1,P0,身份与Portal物理隔离,无文件和DB越权凭据不共用,运维及负向证据,PASS
+003-14,G2,P0,创建第三站,仅配置新增且未知host拒绝,站点配置和构建ID,PASS
+003-15,G2,P0,现有多块编辑和多语言,非目标块和页面不丢失,发布前后内容diff,PASS
+003-16,G2,P0,草稿预览,按site/locale/revision鉴权且no-store/noindex,角色浏览器证据,FAIL
+003-17,G2,P0,审核退回发布回滚,权限分级及审计历史完整,角色E2E,FAIL
+003-18,G2,P0,并发编辑和发布CAS,冲突可见且不覆盖,浏览器及DB,FAIL
+003-19,G2,P0,双站桌面移动同一build,真实host无横向溢出,截图与buildID,PASS
+003-20,G2,P0,跨站SEO和缓存隔离,canonical/sitemap/robots准确且发布及时,HTTP及浏览器,PASS
+003-21,G2,P0,内容和表单,真实状态与同意撤回且无夸大承诺,运营审核及E2E,FAIL
+003-22,G3a,P0,平台登记及pin,registry真实提交并全量CI通过,平台PR与CI,BLOCKED
+003-23,G3a,P0,快照来源验真,篡改/过期/非法host拒绝,签名或可信digest及负向,BLOCKED
+003-24,G3a,P0,工作台产品权限和launch,无权或未接入不启动,真实目录与浏览器,BLOCKED
+003-25,G3b,P0,AICourse发布目录,下架和私有课程不展示,实际API回执,BLOCKED
+003-26,G3b,P0,咨询移交及回执,持久幂等及重启/重试无重复,外部ID和DB对照,BLOCKED
+003-27,G3b,P0,撤回同意及死信,未发送取消或受权撤销且可接管,业务事件审计,BLOCKED
+003-28,G3b,P0,AICourse真实RP,同身份及授权课程且越权拒绝,staging浏览器/API,BLOCKED
+003-29,G3b,P0,DeepTutor真实RP,同身份及授权学习空间且越权拒绝,staging浏览器/API,BLOCKED
+003-30,G3b,P0,真产品撤权退出,时限及切组织符合批准策略,跨产品浏览器/API,BLOCKED
+003-31,G4,P0,staging TLS与扫描,无开放P0漏洞及秘密泄露,安全报告与配置,BLOCKED
+003-32,G4,P0,迁移备份恢复回滚,验证数据完整及可用,演练记录,BLOCKED
+003-33,G4,P0,负载和观测,按经批准目标测得延迟/吞吐/错误率,压测及监控报告,BLOCKED
+003-34,G5,P1,MindOS真实受权任务,可追踪回执和人工接管,业务记录及审计,BLOCKED

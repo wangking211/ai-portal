@@ -16,11 +16,12 @@ from fastapi.templating import Jinja2Templates
 
 from .audit import write_audit
 from .catalog import entitled_products, launch_allowed, product_by_id
+from .clients import load_client_secret
 from .config import Settings, load_settings
 from .crypto import contact_hmac, ensure_fernet, ensure_text_secret, payload_hash
 from .db import apply_migrations, connect
 from .directory import DirectoryClient, DirectoryUnavailable
-from .hosts import SINGLE_HOSTS, resolve_request_host, surface_allows
+from .hosts import SINGLE_HOSTS, normalize_host, resolve_request_host, surface_allows
 from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pkce_pair, verify_id_token
 from .portal_store import PortalStore
 from .sanitize import sanitize_contact, sanitize_text
@@ -28,6 +29,8 @@ from .seed import seed_portal
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 SESSION_COOKIE = "portal_session"
+WORKSPACE_COOKIE = "portal_workspace_session"
+ADMIN_COOKIE = "portal_admin_session"
 RP_COOKIE_PREFIX = "rp_session_"
 LOGIN_TXN_COOKIE = "oidc_txn"
 RATE_WINDOW = 60
@@ -70,9 +73,11 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     directory_token = settings.directory_token or (
         settings.directory_token_path.read_text(encoding="utf-8").strip() if settings.directory_token_path.exists() else ""
     )
+    proxy_token = settings.proxy_token or (
+        ensure_text_secret(settings.proxy_token_path) if settings.is_dev_like else ""
+    )
     directory = DirectoryClient(settings, directory_token)
     templates = Jinja2Templates(directory=str(PACKAGE_DIR / "templates"))
-    client_secret = settings.client_secret or "local-dev-client-secret"
 
     app = FastAPI(title="AI Portal", version="0.2.0")
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
@@ -84,11 +89,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     def request_host(request: Request) -> str:
         internal_host = request.headers.get("x-portal-site-host")
         internal_token = request.headers.get("x-portal-internal-token") or ""
-        expected = settings.directory_token or (
-            settings.directory_token_path.read_text(encoding="utf-8").strip()
-            if settings.directory_token_path.exists()
-            else ""
-        )
+        expected = proxy_token
         allow_internal = bool(
             settings.is_dev_like and expected and internal_token and secrets.compare_digest(internal_token, expected)
         )
@@ -131,18 +132,45 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "roles": payload["roles"],
             "entitlements": payload["entitlements"],
             "organizations": payload["organizations"],
+            "authSessionActive": payload.get("authSessionActive", True),
         }
 
-    def current_session(request: Request, cookie_name: str = SESSION_COOKIE):
-        return store.get_session(request.cookies.get(cookie_name))
+    def session_cookie_name(request: Request) -> str:
+        binding = getattr(request.state, "binding", None)
+        host = binding.host if binding else request_host(request)
+        single = settings.dev_single_host and host in SINGLE_HOSTS
+        if single or not binding:
+            return SESSION_COOKIE
+        if binding.surface == "workspace":
+            return WORKSPACE_COOKIE
+        if binding.surface == "admin":
+            return ADMIN_COOKIE
+        return SESSION_COOKIE
 
-    def require_session(request: Request, cookie_name: str = SESSION_COOKIE):
+    def public_origin(request: Request) -> str:
+        forwarded = request.headers.get("x-portal-site-host")
+        token = request.headers.get("x-portal-internal-token") or ""
+        if forwarded and proxy_token and token and secrets.compare_digest(token, proxy_token):
+            host = forwarded.split(",")[0].strip()
+            if ":" not in host:
+                host = f"{normalize_host(host)}:{settings.frontend_port}"
+            scheme = "https" if settings.cookie_secure else "http"
+            return f"{scheme}://{host}"
+        return settings.portal_public_base
+
+    def current_session(request: Request, cookie_name: str | None = None):
+        return store.get_session(request.cookies.get(cookie_name or session_cookie_name(request)))
+
+    def require_session(request: Request, cookie_name: str | None = None):
         session = current_session(request, cookie_name)
         if not session:
             raise HTTPException(status_code=401, detail="no valid session")
         user = identity_user(session["subject_id"])
         if not user:
             raise HTTPException(status_code=401, detail="account unavailable")
+        if session["issuer"] and user.get("authSessionActive") is False:
+            store.revoke_session(session["session_id"])
+            raise HTTPException(status_code=401, detail="identity session ended")
         if user["tenantId"] != session["tenant_id"]:
             raise HTTPException(status_code=403, detail="tenant mismatch")
         org_ids = {item["organization_id"] for item in user["organizations"]}
@@ -178,9 +206,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if not expected or not token or not secrets.compare_digest(str(token), str(expected)):
             raise HTTPException(status_code=403, detail="csrf rejected")
 
-    def set_session_cookie(response: Response, session_id: str) -> None:
+    def set_session_cookie(response: Response, session_id: str, request: Request | None = None) -> None:
+        cookie = session_cookie_name(request) if request is not None else SESSION_COOKIE
         response.set_cookie(
-            SESSION_COOKIE,
+            cookie,
             session_id,
             httponly=True,
             secure=settings.cookie_secure,
@@ -366,7 +395,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     def login(request: Request, return_to: str = "/workspace"):
         if not settings.sso_enabled:
             raise HTTPException(status_code=503, detail="sso disabled")
-        redirect_uri = f"{settings.portal_public_base}/auth/callback"
+        redirect_uri = f"{public_origin(request)}/auth/callback"
         return start_oidc(request, "portal-bff", redirect_uri, safe_return_to(return_to))
 
     @app.get("/auth/callback")
@@ -385,7 +414,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             token = exchange_code(
                 issuer=settings.auth_issuer,
                 client_id="portal-bff",
-                client_secret=client_secret,
+                client_secret=load_client_secret(settings, "portal-bff"),
                 redirect_uri=saved["redirect_uri"],
                 code=code,
                 verifier=saved["code_verifier"],
@@ -414,7 +443,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         )
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource="session", action="login")
         response = RedirectResponse(saved["return_to"], status_code=302)
-        set_session_cookie(response, session_id)
+        set_session_cookie(response, session_id, request)
         response.delete_cookie(LOGIN_TXN_COOKIE, path="/")
         return response
 
@@ -430,12 +459,14 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             expected = session["csrf_token"]
             if not expected or not token or not secrets.compare_digest(str(token), str(expected)):
                 raise HTTPException(status_code=403, detail="csrf rejected")
-        store.revoke_session(request.cookies.get(SESSION_COOKIE))
+        cookie = session_cookie_name(request)
+        store.revoke_session(request.cookies.get(cookie))
+        origin = public_origin(request)
         response = RedirectResponse(
-            f"{settings.auth_issuer}/oauth/logout?client_id=portal-bff&post_logout_redirect_uri={settings.portal_public_base}/",
+            f"{settings.auth_issuer}/oauth/logout?client_id=portal-bff&post_logout_redirect_uri={origin}/",
             status_code=302,
         )
-        response.delete_cookie(SESSION_COOKIE, path="/")
+        response.delete_cookie(cookie, path="/")
         return response
 
     @app.get("/api/csrf")
@@ -636,6 +667,83 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="draft")
         return {"revision": version, "state": "draft"}
+
+    @app.post("/api/admin/sites/{site_id}/submit")
+    async def submit_review(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
+        if not site:
+            raise HTTPException(status_code=404, detail="site not found")
+        if site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]:
+            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        payload = await request.json()
+        revision = int(payload.get("revision") or 0)
+        try:
+            store.submit_for_review(site_id, payload.get("locale") or site["locale"], revision)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="revision not found")
+        except RuntimeError:
+            raise HTTPException(status_code=409, detail="revision conflict")
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="submit")
+        return {"revision": revision, "state": "in_review"}
+
+    @app.post("/api/admin/sites/{site_id}/reject")
+    async def reject_review(request: Request, site_id: str):
+        session, user = require_perm(request, "site.publish")
+        require_csrf(request, session)
+        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
+        if not site or (site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]):
+            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        payload = await request.json()
+        try:
+            store.reject_review(
+                site_id,
+                payload.get("locale") or site["locale"],
+                int(payload.get("revision") or 0),
+                str(payload.get("reason") or ""),
+                reviewer=user["subjectId"],
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="revision not found")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError:
+            raise HTTPException(status_code=409, detail="revision conflict")
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="reject")
+        return {"revision": int(payload.get("revision") or 0), "state": "draft"}
+
+    @app.get("/api/admin/sites/{site_id}/preview")
+    def preview_revision(request: Request, site_id: str, locale: str | None = None, revision: int | None = None, route: str = "/"):
+        _session, user = require_session(request)
+        if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish")):
+            raise HTTPException(status_code=403, detail="forbidden")
+        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
+        if not site or (site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]):
+            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        chosen_locale = locale or site["locale"]
+        payload = (
+            store.revision_site(site_id, chosen_locale, revision)
+            if revision
+            else store.draft_site(site_id, chosen_locale)
+        )
+        if not payload:
+            raise HTTPException(status_code=404, detail="revision not found")
+        page = (payload.get("pages") or {}).get(route)
+        if not page:
+            raise HTTPException(status_code=404, detail="page not found")
+        return JSONResponse(
+            {
+                "siteId": site_id,
+                "locale": chosen_locale,
+                "revision": payload["revision"],
+                "state": payload.get("state"),
+                "route": route,
+                "page": page,
+                "brand": payload.get("brand"),
+            },
+            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"},
+        )
 
     @app.post("/api/admin/sites/{site_id}/publish")
     async def publish(request: Request, site_id: str):
@@ -852,7 +960,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             token = exchange_code(
                 issuer=settings.auth_issuer,
                 client_id=client_id,
-                client_secret=client_secret,
+                client_secret=load_client_secret(settings, client_id),
                 redirect_uri=saved["redirect_uri"],
                 code=code,
                 verifier=saved["code_verifier"],

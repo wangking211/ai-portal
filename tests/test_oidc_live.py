@@ -10,6 +10,7 @@ import pytest
 from werkzeug.serving import make_server
 
 from ai_portal.auth_app import create_auth_app
+from ai_portal.clients import load_client_secret
 from ai_portal.config import load_settings
 from ai_portal.oidc_rp import authorize_url, exchange_code, pkce_pair, verify_id_token
 from ai_portal.portal_app import create_portal_app
@@ -27,6 +28,7 @@ def _free_port() -> int:
 def live_stack(tmp_path, monkeypatch):
     auth_port = _free_port()
     portal_port = _free_port()
+    monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("AI_PORTAL_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("AI_PORTAL_AUTH_HOST", "127.0.0.1")
     monkeypatch.setenv("AI_PORTAL_AUTH_PORT", str(auth_port))
@@ -71,7 +73,7 @@ def live_stack(tmp_path, monkeypatch):
     auth_server.shutdown()
 
 
-def _login_rp(issuer: str, portal: str, client_id: str, redirect_uri: str, username: str = "alice") -> dict:
+def _login_rp(issuer: str, portal: str, client_id: str, redirect_uri: str, settings, username: str = "alice") -> dict:
     verifier, challenge = pkce_pair()
     state = "state-" + client_id
     nonce = "nonce-" + client_id
@@ -109,7 +111,7 @@ def _login_rp(issuer: str, portal: str, client_id: str, redirect_uri: str, usern
         token = exchange_code(
             issuer=issuer,
             client_id=client_id,
-            client_secret="local-dev-client-secret",
+            client_secret=load_client_secret(settings, client_id),
             redirect_uri=redirect_uri,
             code=code,
             verifier=verifier,
@@ -128,6 +130,7 @@ def test_discovery_and_pkce_login(live_stack):
         live_stack["portal"],
         "rp-alpha",
         f"{live_stack['portal']}/rp/alpha/callback",
+        live_stack["settings"],
     )
     assert result["claims"]["sub"] == "user-alice"
     assert result["claims"]["aud"] == "rp-alpha"
@@ -136,7 +139,7 @@ def test_discovery_and_pkce_login(live_stack):
 def test_second_rp_same_sub_without_password(live_stack):
     issuer = live_stack["auth"]
     portal = live_stack["portal"]
-    first = _login_rp(issuer, portal, "rp-alpha", f"{portal}/rp/alpha/callback")
+    first = _login_rp(issuer, portal, "rp-alpha", f"{portal}/rp/alpha/callback", live_stack["settings"])
     verifier, challenge = pkce_pair()
     url = authorize_url(
         issuer=issuer,
@@ -166,7 +169,7 @@ def test_second_rp_same_sub_without_password(live_stack):
         token = exchange_code(
             issuer=issuer,
             client_id="rp-beta",
-            client_secret="local-dev-client-secret",
+            client_secret=load_client_secret(live_stack["settings"], "rp-beta"),
             redirect_uri=f"{portal}/rp/beta/callback",
             code=code,
             verifier=verifier,

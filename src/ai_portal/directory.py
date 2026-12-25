@@ -30,10 +30,12 @@ class DirectoryClient:
         if response.status_code != 200:
             raise DirectoryUnavailable("directory unauthorized or unavailable")
 
-    def lookup(self, subject_id: str, *, max_age: float = 15.0) -> dict[str, Any] | None:
+    def lookup(self, subject_id: str, *, max_age: float | None = None) -> dict[str, Any] | None:
+        ttl = self.settings.revocation_sla_seconds if max_age is None else max_age
+        ttl = min(float(ttl), 60.0)
         cached = self._cache.get(subject_id)
         now = time.time()
-        if cached and now - cached[0] <= max_age:
+        if cached and now - cached[0] <= ttl:
             return cached[1]
         try:
             response = httpx.get(

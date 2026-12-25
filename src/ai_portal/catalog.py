@@ -2,13 +2,33 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 from .config import Settings
 from .paths import REPO_ROOT
+
+
+class CatalogUntrusted(RuntimeError):
+    pass
+
+
+def _canonical(payload: Any) -> str:
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def snapshot_digest(products: list[dict[str, Any]]) -> str:
+    return hashlib.sha256(_canonical(products).encode("utf-8")).hexdigest()
+
+
+def _parse_time(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
 def _local_products(settings: Settings) -> list[dict[str, Any]]:
@@ -51,22 +71,107 @@ def _local_products(settings: Settings) -> list[dict[str, Any]]:
     return products
 
 
+def _pending_products() -> list[dict[str, Any]]:
+    return [
+        {
+            "productId": "aicourse",
+            "displayName": "AICourse",
+            "launchUrl": None,
+            "oidcClientId": None,
+            "audience": "aicourse-api",
+            "entitlement": "aicourse.access",
+            "status": "pending-real-integration",
+            "integrationStatus": "pending",
+            "summary": "待接入。注册表快照未验证，不提供启动地址。",
+        },
+        {
+            "productId": "deeptutor",
+            "displayName": "DeepTutor",
+            "launchUrl": None,
+            "oidcClientId": None,
+            "audience": "deeptutor-api",
+            "entitlement": "deeptutor.access",
+            "status": "pending-real-integration",
+            "integrationStatus": "pending",
+            "summary": "待接入。注册表快照未验证，不提供启动地址。",
+        },
+        {
+            "productId": "reading-intelligence",
+            "displayName": "Reading Intelligence",
+            "launchUrl": None,
+            "oidcClientId": None,
+            "audience": None,
+            "entitlement": "ri.access",
+            "status": "pending-real-integration",
+            "integrationStatus": "pending",
+            "summary": "待接入。",
+        },
+    ]
+
+
+def verify_snapshot(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    products = payload.get("products")
+    if not isinstance(products, list) or not products:
+        raise CatalogUntrusted("snapshot products missing")
+    digest = str(payload.get("digest") or "")
+    if not digest or digest != snapshot_digest(products):
+        raise CatalogUntrusted("snapshot digest mismatch")
+    expires = _parse_time(payload.get("expiresAt"))
+    if expires and expires < datetime.now(timezone.utc):
+        raise CatalogUntrusted("snapshot expired")
+    source = str(payload.get("sourceCommit") or payload.get("source") or "")
+    if not source:
+        raise CatalogUntrusted("snapshot source missing")
+    for item in products:
+        url = item.get("launchUrl")
+        if not url:
+            continue
+        parsed = urlparse(str(url))
+        if parsed.username or parsed.password:
+            raise CatalogUntrusted("launch url must not contain userinfo")
+        if parsed.scheme not in {"https", "http"} or not parsed.hostname:
+            raise CatalogUntrusted("invalid launch url")
+        if parsed.hostname in {"127.0.0.1", "localhost"} and parsed.scheme != "http":
+            raise CatalogUntrusted("invalid local launch url")
+    return products
+
+
 def load_catalog(settings: Settings) -> list[dict[str, Any]]:
     snapshot = Path(settings.data_dir) / "registry-snapshot.json"
     platform = REPO_ROOT.parents[1] / "platform" / "product-registry" / "registry.json"
-    products = _local_products(settings)
+    products: list[dict[str, Any]]
     source = "local-fixture"
     registry_revision = "local-dev"
+    digest = None
     if snapshot.exists():
         payload = json.loads(snapshot.read_text(encoding="utf-8"))
-        registry_revision = str(payload.get("revision") or "snapshot")
-        source = "signed-snapshot"
-    elif platform.exists() and settings.is_dev_like:
-        source = "platform-registry-unpinned"
-        registry_revision = "unpinned-local-read"
+        try:
+            products = verify_snapshot(payload)
+            source = "verified-digest"
+            registry_revision = str(payload.get("revision") or "snapshot")
+            digest = payload.get("digest")
+        except CatalogUntrusted:
+            if not settings.is_dev_like:
+                products = _pending_products()
+                source = "unverified-fail-closed"
+                registry_revision = "rejected"
+            else:
+                products = _local_products(settings)
+                source = "unverified-snapshot-ignored"
+                registry_revision = str(payload.get("revision") or "unverified")
+    elif settings.is_dev_like:
+        products = _local_products(settings)
+        if platform.exists():
+            source = "platform-registry-unpinned"
+            registry_revision = "unpinned-local-read"
+    else:
+        products = _pending_products()
+        source = "unverified-fail-closed"
+        registry_revision = "missing"
     for item in products:
         item["registrySource"] = source
         item["registryRevision"] = registry_revision
+        item["registryDigest"] = digest
         item["allowedOrigin"] = None
         if item.get("launchUrl"):
             parsed = urlparse(item["launchUrl"])
@@ -86,7 +191,7 @@ def entitled_products(settings: Settings, entitlements: list[str]) -> list[dict[
     visible = []
     for item in load_catalog(settings):
         entitled = item["entitlement"] in allowed
-        launchable = bool(item.get("launchUrl")) and entitled
+        launchable = bool(item.get("launchUrl")) and entitled and launch_allowed(settings, item)
         if entitled or item["status"] == "pending-real-integration":
             visible.append({**item, "entitled": entitled, "launchable": launchable})
     return [item for item in visible if item["entitled"] or item["status"] == "pending-real-integration"]
@@ -97,12 +202,12 @@ def launch_allowed(settings: Settings, product: dict[str, Any]) -> bool:
     if not url:
         return False
     parsed = urlparse(url)
+    if parsed.username or parsed.password:
+        return False
     if not settings.is_dev_like:
-        if parsed.hostname in {"127.0.0.1", "localhost"} or parsed.scheme != "https":
+        if parsed.scheme != "https" or parsed.hostname in {"127.0.0.1", "localhost"}:
             return False
-    allowed_hosts = {"127.0.0.1", "localhost"} if settings.is_dev_like else set()
-    if parsed.hostname not in allowed_hosts and not settings.is_dev_like:
-        return False
-    if settings.is_dev_like and parsed.hostname not in allowed_hosts:
-        return False
-    return True
+        allowed_origin = product.get("allowedOrigin")
+        return bool(allowed_origin) and f"{parsed.scheme}://{parsed.netloc}" == allowed_origin
+    allowed_hosts = {"127.0.0.1", "localhost"}
+    return parsed.hostname in allowed_hosts

@@ -16,8 +16,10 @@ python scripts/run_local.py
 - Auth: http://127.0.0.1:8100
 - Portal API / Jinja fallback: http://127.0.0.1:8080
 - Next 前端: http://127.0.0.1:3010
+- 本地课程测试 RP: http://course.portal.test:8201
+- 本地学习测试 RP: http://tutor.portal.test:8202
 
-本机 `*.example.test` 默认不解析。HTTP 测试使用 `Host` 头。开发环境下，Next 通过带内部 token 的 `X-Portal-Site-Host` 把原始 Host 转给 FastAPI。未持有该 token 的 `X-Forwarded-Host` 仍被忽略。
+本机 `*.example.test` / `*.portal.test` 默认不解析。HTTP 测试使用 `Host` 头。浏览器用 Chromium `host-resolver-rules` 映射，不改全局 hosts。开发环境下，Next 通过带代理 token 的 `X-Portal-Site-Host` 把原始 Host 转给 FastAPI。未持有该 token 的 `X-Forwarded-Host` 仍被忽略。目录 token 与代理 token 分开存放。
 
 本地演示账号仅 development/test，禁止用于生产：
 

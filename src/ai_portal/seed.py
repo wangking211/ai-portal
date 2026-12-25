@@ -50,12 +50,17 @@ def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> N
             ("127.0.0.1", "public"),
             ("localhost", "public"),
             ("testserver", "public"),
+            ("www.portal.test", "public"),
         ],
-        "education": [],
+        "education": [
+            ("edu.portal.test", "public"),
+        ],
     }
     surfaces = {
         "app.example.test": ("corporate", "workspace"),
         "admin.example.test": ("corporate", "admin"),
+        "app.portal.test": ("corporate", "workspace"),
+        "admin.portal.test": ("corporate", "admin"),
     }
     for site in sites:
         conn.execute(
