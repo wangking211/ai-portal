@@ -46,7 +46,8 @@ def create_local_rp_app(kind: str) -> FastAPI:
         raise RuntimeError("independent test RP is only allowed in development/test")
     client_id = spec["client_id"]
     client_secret = load_client_secret(settings, client_id)
-    public_base = os.environ.get("AI_PORTAL_RP_PUBLIC_BASE", f"http://{spec['host']}:{spec['port']}")
+    default_base = settings.course_rp_base if kind == "course" else settings.tutor_rp_base
+    public_base = os.environ.get("AI_PORTAL_RP_PUBLIC_BASE", default_base)
     pending: dict[str, dict[str, Any]] = {}
     sessions: dict[str, dict[str, Any]] = {}
     app = FastAPI(title=spec["title"])
@@ -115,7 +116,14 @@ def create_local_rp_app(kind: str) -> FastAPI:
             challenge=challenge,
         )
         response = RedirectResponse(url, status_code=302)
-        response.set_cookie(spec["txn"], browser_id, httponly=True, samesite="lax", path="/")
+        response.set_cookie(
+            spec["txn"],
+            browser_id,
+            httponly=True,
+            secure=settings.cookie_secure,
+            samesite="lax",
+            path="/",
+        )
         return response
 
     @app.get("/callback")
@@ -159,7 +167,14 @@ def create_local_rp_app(kind: str) -> FastAPI:
             "clientId": client_id,
         }
         response = RedirectResponse("/", status_code=302)
-        response.set_cookie(spec["cookie"], session_id, httponly=True, samesite="lax", path="/")
+        response.set_cookie(
+            spec["cookie"],
+            session_id,
+            httponly=True,
+            secure=settings.cookie_secure,
+            samesite="lax",
+            path="/",
+        )
         response.delete_cookie(spec["txn"], path="/")
         return response
 
@@ -189,8 +204,10 @@ def create_local_rp_app(kind: str) -> FastAPI:
 def main() -> None:
     import uvicorn
 
+    from .dns_alias import install_dns_alias
     from .log_redact import install_access_log_redaction
 
+    install_dns_alias()
     install_access_log_redaction()
     kind = os.environ.get("AI_PORTAL_RP_KIND", "course")
     spec = RP_SPECS[kind]

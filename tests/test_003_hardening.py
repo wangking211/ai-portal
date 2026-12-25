@@ -94,6 +94,7 @@ def test_staging_boot_does_not_require_unused_demo_password(monkeypatch, tmp_pat
     monkeypatch.setenv("AI_PORTAL_PROXY_TOKEN", "proxy-token-value")
     monkeypatch.setenv("AI_PORTAL_HMAC_SECRET", "hmac-secret-value")
     monkeypatch.setenv("AI_PORTAL_REGISTRY_TRUSTED_DIGEST", "a" * 64)
+    monkeypatch.setenv("AI_PORTAL_STAGING_ACCESS_TOKEN", "staging-access-token")
     loaded = load_settings()
     assert loaded.demo_password == ""
     assert loaded.identity_data_dir != loaded.data_dir
@@ -115,6 +116,7 @@ def test_staging_refuses_shared_data_dir(monkeypatch, tmp_path):
     monkeypatch.setenv("AI_PORTAL_PROXY_TOKEN", "proxy-token-value")
     monkeypatch.setenv("AI_PORTAL_HMAC_SECRET", "hmac-secret-value")
     monkeypatch.setenv("AI_PORTAL_REGISTRY_TRUSTED_DIGEST", "a" * 64)
+    monkeypatch.setenv("AI_PORTAL_STAGING_ACCESS_TOKEN", "staging-access-token")
     with pytest.raises(RuntimeError, match="separate directory"):
         load_settings()
 

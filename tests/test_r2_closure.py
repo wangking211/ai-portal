@@ -238,6 +238,7 @@ def test_staging_requires_registry_pin(monkeypatch, tmp_path):
     monkeypatch.setenv("AI_PORTAL_DIRECTORY_TOKEN", "directory-token-value")
     monkeypatch.setenv("AI_PORTAL_PROXY_TOKEN", "proxy-token-value")
     monkeypatch.setenv("AI_PORTAL_HMAC_SECRET", "hmac-secret-value")
+    monkeypatch.setenv("AI_PORTAL_STAGING_ACCESS_TOKEN", "staging-access-token")
     with pytest.raises(RuntimeError, match="REGISTRY_TRUSTED_DIGEST"):
         load_settings()
 

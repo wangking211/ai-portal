@@ -92,7 +92,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         internal_token = request.headers.get("x-portal-internal-token") or ""
         expected = proxy_token
         allow_internal = bool(
-            settings.is_dev_like and expected and internal_token and secrets.compare_digest(internal_token, expected)
+            expected and internal_token and secrets.compare_digest(internal_token, expected)
         )
         return resolve_request_host(
             host_header=request.headers.get("host"),
@@ -158,9 +158,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if settings.cookie_secure:
             return "https"
         proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
-        if proto in {"http", "https"} and (
-            _trusted_internal(request) or (settings.trusted_proxy and settings.is_dev_like)
-        ):
+        if proto in {"http", "https"} and (_trusted_internal(request) or settings.trusted_proxy):
             return proto
         return "https" if settings.cookie_secure else "http"
 
@@ -169,7 +167,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if forwarded and _trusted_internal(request):
             host = forwarded.split(",")[0].strip().lower()
             hostname = normalize_host(host)
-            if ":" not in host and settings.is_dev_like and hostname not in SINGLE_HOSTS:
+            https_public = settings.canonical_scheme == "https" or settings.cookie_secure
+            if ":" not in host and settings.is_dev_like and hostname not in SINGLE_HOSTS and not https_public:
                 host = f"{hostname}:{settings.frontend_port}"
             elif ":" not in host:
                 host = hostname if hostname else host
@@ -278,8 +277,13 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 
     def request_site_authority(request: Request) -> str:
         internal_host = request.headers.get("x-portal-site-host")
-        if settings.is_dev_like and _trusted_internal(request) and internal_host:
-            return internal_host.split(",")[0].strip().lower()
+        if _trusted_internal(request) and internal_host:
+            host = internal_host.split(",")[0].strip().lower()
+            hostname = normalize_host(host)
+            https_public = settings.canonical_scheme == "https" or settings.cookie_secure
+            if ":" not in host and settings.is_dev_like and hostname not in SINGLE_HOSTS and not https_public:
+                host = f"{hostname}:{settings.frontend_port}"
+            return host
         return (request.headers.get("host") or "").split(",")[0].strip().lower()
 
     def expected_request_origin(request: Request) -> str:
@@ -373,6 +377,16 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def security_and_host(request: Request, call_next):
         path = request.url.path
+        if settings.app_env == "staging" and path not in {"/health", "/ready"}:
+            provided = request.headers.get("x-portal-staging-token") or request.cookies.get("portal_staging_access") or ""
+            expected_staging = settings.staging_access_token
+            if (
+                not expected_staging
+                or not provided
+                or len(provided) != len(expected_staging)
+                or not secrets.compare_digest(provided, expected_staging)
+            ):
+                return JSONResponse({"detail": "staging access required"}, status_code=401)
         if path not in {"/health", "/ready"} and not path.startswith("/static/"):
             host = request_host(request)
             binding = store.binding_for_host(host)
@@ -392,6 +406,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             response.headers.setdefault(key, value)
         if path.startswith("/api/") or path.startswith("/preview") or path.startswith("/admin") or path.startswith("/workspace"):
             response.headers["Cache-Control"] = "no-store"
+        if settings.app_env != "production":
+            response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
         return response
 
     @app.get("/health")
@@ -482,7 +498,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         binding_or_404(request)
         sitemap_url = canonical_for(store.binding_for_host(request_host(request)), "/sitemap.xml")
         disallow = "Disallow: /preview\nDisallow: /admin\nDisallow: /workspace\n"
-        index = "Disallow: /\n" if settings.is_dev_like else "Allow: /\n"
+        index = "Allow: /\n" if settings.app_env == "production" else "Disallow: /\n"
         return Response(
             content=f"User-agent: *\n{index}{disallow}Sitemap: {sitemap_url}\n",
             media_type="text/plain",
@@ -1315,8 +1331,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 def main() -> None:
     import uvicorn
 
+    from .dns_alias import install_dns_alias
     from .log_redact import install_access_log_redaction
 
+    install_dns_alias()
     install_access_log_redaction()
     settings = load_settings()
     uvicorn.run(create_portal_app(settings), host=settings.portal_host, port=settings.portal_port)

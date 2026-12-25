@@ -14,10 +14,11 @@ export async function generateMetadata({
   const host = await requestHost();
   if (!site || !site.pages["/"]) return { title: "未找到" };
   const page = site.pages["/"];
-  const canonical = `http://${host}/${locale && locale !== "zh-CN" ? `?locale=${locale}` : ""}`.replace(/\/\?/, "/?");
+  const origin = site.canonical ? new URL(site.canonical).origin : `${process.env.AI_PORTAL_CANONICAL_SCHEME || "http"}://${host}`;
+  const canonical = `${origin}/${locale && locale !== "zh-CN" ? `?locale=${locale}` : ""}`.replace(/\/\?/, "/?");
   const languages: Record<string, string> = {};
   for (const item of site.availableLocales || [site.locale]) {
-    languages[item] = item === "zh-CN" ? `http://${host}/` : `http://${host}/?locale=${item}`;
+    languages[item] = item === "zh-CN" ? `${origin}/` : `${origin}/?locale=${item}`;
   }
   return {
     title: page.seo.title,

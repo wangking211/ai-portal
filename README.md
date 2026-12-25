@@ -40,4 +40,8 @@ python scripts/run_local.py
 python -m pytest -q
 ```
 
+隔离 HTTPS 验收：`python scripts/e2e_tls/run.py`。使用本地测试 CA 与 TLS ingress，不改真实 DNS，不关闭证书校验。
+
+本地 staging 访问控制：`python scripts/run_e2e_staging.py`。这是 staging profile 的 HTTP 与浏览器门禁，不是已批准的 staging 部署。
+
 真实 AICourse / DeepTutor 接入、平台 registry pin、staging TLS 完成前，不得声称生产 SSO 已交付。

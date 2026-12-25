@@ -66,10 +66,12 @@ jobs:
           APP_ENV: test
         run: python scripts/run_e2e.py
       - name: Scan redacted evidence
+        id: scan
         if: always()
+        continue-on-error: true
         run: python scripts/scan_evidence.py
       - name: Upload redacted evidence
-        if: always()
+        if: steps.scan.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: portal-browser-e2e
@@ -79,5 +81,71 @@ jobs:
             evidence/003-surface-cookies.json
             evidence/003-run-meta.json
             evidence/003-*.png
+            evidence/scan-summary.json
             frontend/.next/BUILD_ID
           if-no-files-found: error
+      - name: Upload scan summary only
+        if: always() && steps.scan.outcome != 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-browser-scan-summary
+          path: evidence/scan-summary.json
+          if-no-files-found: error
+      - name: Fail if evidence scan failed
+        if: steps.scan.outcome != 'success'
+        run: exit 1
+
+  tls:
+    runs-on: ubuntu-latest
+    needs: [python, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          python -m pip install -r requirements.lock
+          python -m pip install -e ".[test]"
+          cd frontend && npm ci && npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y libnss3-tools
+      - name: Isolated HTTPS E2E
+        env:
+          APP_ENV: test
+          AI_PORTAL_TLS_PORT: "443"
+          AI_PORTAL_HTTP_PORT: "80"
+        run: |
+          sudo setcap 'cap_net_bind_service=+ep' "$(readlink -f "$(which python)")"
+          python scripts/e2e_tls/run.py
+      - name: Scan TLS evidence
+        id: scan
+        if: always()
+        continue-on-error: true
+        run: python scripts/scan_evidence.py --tls
+      - name: Upload redacted TLS evidence
+        if: steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-tls-e2e
+          path: |
+            evidence/003b-tls-results.json
+            evidence/003b-tls-cookies.json
+            evidence/003b-tls-run-meta.json
+            evidence/003b-tls-revoke.json
+            evidence/scan-summary.json
+          if-no-files-found: error
+      - name: Upload TLS scan summary only
+        if: always() && steps.scan.outcome != 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-tls-scan-summary
+          path: evidence/scan-summary.json
+          if-no-files-found: error
+      - name: Fail if TLS evidence scan failed
+        if: steps.scan.outcome != 'success'
+        run: exit 1

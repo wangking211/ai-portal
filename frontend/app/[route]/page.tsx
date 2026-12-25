@@ -20,7 +20,9 @@ export async function generateMetadata({
   return {
     title: site.pages[path].seo.title,
     description: site.pages[path].seo.description,
-    alternates: { canonical: `${site.canonical || `http://${host}`}${path === "/" ? "" : path}` },
+    alternates: {
+      canonical: `${site.canonical ? new URL(site.canonical).origin : `${process.env.AI_PORTAL_CANONICAL_SCHEME || "http"}://${host}`}${path === "/" ? "" : path}`,
+    },
   };
 }
 

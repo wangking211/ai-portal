@@ -120,7 +120,14 @@ export async function proxyToPortal(request: NextRequest, path: string) {
   if (origin) headers.set("Origin", origin);
   const referer = request.headers.get("referer");
   if (referer) headers.set("Referer", referer);
-  headers.set("X-Forwarded-Proto", request.nextUrl.protocol.replace(":", ""));
+  const trustIngress = process.env.AI_PORTAL_TRUST_INGRESS === "1";
+  const forwardedProto = (request.headers.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  const proto = trustIngress && (forwardedProto === "http" || forwardedProto === "https")
+    ? forwardedProto
+    : request.nextUrl.protocol.replace(":", "");
+  headers.set("X-Forwarded-Proto", proto);
+  const stagingToken = process.env.AI_PORTAL_STAGING_ACCESS_TOKEN || "";
+  if (stagingToken) headers.set("X-Portal-Staging-Token", stagingToken);
   const init: RequestInit = {
     method: request.method,
     headers,

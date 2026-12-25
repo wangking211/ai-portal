@@ -1,0 +1,17 @@
+id,phase,owner,task,dependency,evidence,status
+B00-01,00A,Portal,最新SHA三组CI已核对并更新R3矩阵,latest CI success,run job artifact hash,PARTIAL
+B00-02,00A,Portal,修复扫描失败仍上传风险,none,失败注入及安全摘要,PASS
+B00-03,00A,Portal/Deploy,真实隔离TLS和统一issuer网络,测试CA及入口配置,浏览器和服务端信任证明,PASS
+B00-04,00A,Portal,HTTPS cookie callback origin trusted proxy,00A TLS,真实浏览器及负向trace,PASS
+B00-05,00A,Portal/Security,撤权时限旧sid复测,批准SLA,最大值与事件时间,PARTIAL
+B00-06,00A,Portal,staging禁止索引与受限访问,staging profile,HTTP与浏览器,PASS
+B00-07,00A,Portal,72测试15场景及TLS全回归,前述,latest SHA全部CI,PARTIAL
+B00-08,00B,Identity owner,生产authority与目录归属ADR,owner decision,审批与能力核对,BLOCKED
+B00-09,00B,Portal/Identity,目录adapter与sid撤权契约,authority ADR,真实provider contract和负向,BLOCKED
+B00-10,00B,Platform,ai-portal及ai-course登记与pin,platform owner,canonical registry及完整CI,BLOCKED
+B00-11,00B,Platform/Portal,真实envelope发布与独立信任配置,registry PR,真实源SHA和验签或pin,BLOCKED
+B00-12,00C,AICourse,AC-AUTEL-R2-00B门禁恢复,AC owner,新SHA三组CI与安全证据,BLOCKED
+B00-13,00C,AICourse,公开课程及CRM durable receipt,AC baseline approved,真实API和DB证据,BLOCKED
+B00-14,00C,AICourse/DeepTutor,真实统一IdP登录与学习深链,identity and product owner,独立域真实浏览器,BLOCKED
+B00-15,00C,Portal,真实课程/lead/撤回与产品launch,前述,外部ID及真实E2E,BLOCKED
+B00-16,00C,Deploy/Business,试点staging部署及回滚验收,门禁全通过,Go/NoGo签字与演练,BLOCKED

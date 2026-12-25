@@ -9,7 +9,8 @@ from urllib.parse import urlencode
 
 import httpx
 import jwt
-from jwt import PyJWKClient
+
+from .http_opts import httpx_kwargs
 
 
 def pkce_pair() -> tuple[str, str]:
@@ -66,18 +67,25 @@ def exchange_code(
             "client_secret": client_secret,
             "code_verifier": verifier,
         },
-        timeout=10.0,
+        **httpx_kwargs(timeout=10.0),
     )
     response.raise_for_status()
     return response.json()
 
 
 def verify_id_token(*, issuer: str, client_id: str, id_token: str, nonce: str) -> dict[str, Any]:
-    jwk_client = PyJWKClient(f"{issuer}/oauth/jwks")
-    signing_key = jwk_client.get_signing_key_from_jwt(id_token)
+    header = jwt.get_unverified_header(id_token)
+    kid = header.get("kid")
+    response = httpx.get(f"{issuer}/oauth/jwks", **httpx_kwargs(timeout=10.0))
+    response.raise_for_status()
+    keys = response.json().get("keys") or []
+    matched = [item for item in keys if not kid or item.get("kid") == kid]
+    if not matched:
+        raise ValueError("jwks kid missing")
+    signing_key = jwt.PyJWK.from_dict(matched[0]).key
     claims = jwt.decode(
         id_token,
-        signing_key.key,
+        signing_key,
         algorithms=["RS256"],
         audience=client_id,
         issuer=issuer,
@@ -93,7 +101,7 @@ def fetch_userinfo(issuer: str, access_token: str) -> dict[str, Any]:
     response = httpx.get(
         f"{issuer}/oauth/userinfo",
         headers={"Authorization": f"Bearer {access_token}"},
-        timeout=10.0,
+        **httpx_kwargs(timeout=10.0),
     )
     response.raise_for_status()
     return response.json()

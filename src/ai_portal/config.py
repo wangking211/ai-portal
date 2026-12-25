@@ -14,6 +14,7 @@ TOKEN_TTL_SECONDS = 3600
 CLOCK_SKEW_SECONDS = 120
 JWKS_OVERLAP_SECONDS = TOKEN_TTL_SECONDS + CLOCK_SKEW_SECONDS
 REVOCATION_SLA_SECONDS = 60
+DIRECTORY_CACHE_TTL_SECONDS = 45
 
 
 def _env(name: str, default: str) -> str:
@@ -57,6 +58,8 @@ class Settings:
     dev_single_host: bool
     jinja_fallback: bool
     directory_token: str
+    directory_base: str
+    directory_cache_ttl_seconds: int
     proxy_token: str
     client_secret: str
     hmac_secret: str
@@ -65,6 +68,9 @@ class Settings:
     revocation_sla_seconds: int
     registry_trusted_digest: str
     registry_test_hmac_key: str
+    staging_access_token: str
+    course_rp_base: str
+    tutor_rp_base: str
 
     @property
     def is_dev_like(self) -> bool:
@@ -138,9 +144,14 @@ def load_settings() -> Settings:
     demo_password = _env("AI_PORTAL_DEMO_PASSWORD", "PortalDemo!23" if dev_like and demo_seed else "")
     client_secret = _env("AI_PORTAL_CLIENT_SECRET", "")
     directory_token = _env("AI_PORTAL_DIRECTORY_TOKEN", "")
+    directory_base = _env("AI_PORTAL_DIRECTORY_BASE", issuer).rstrip("/")
+    directory_cache_ttl_seconds = int(_env("AI_PORTAL_DIRECTORY_CACHE_TTL", str(DIRECTORY_CACHE_TTL_SECONDS)))
     proxy_token = _env("AI_PORTAL_PROXY_TOKEN", "")
     hmac_secret = _env("AI_PORTAL_HMAC_SECRET", "")
     frontend_origins = _split_csv("AI_PORTAL_FRONTEND_ORIGINS") or _default_frontend_origins(frontend_port, dev_like)
+    staging_access_token = _env("AI_PORTAL_STAGING_ACCESS_TOKEN", "")
+    course_rp_base = _env("AI_PORTAL_COURSE_RP_BASE", "http://course.portal.test:8201").rstrip("/")
+    tutor_rp_base = _env("AI_PORTAL_TUTOR_RP_BASE", "http://tutor.portal.test:8202").rstrip("/")
     settings = Settings(
         app_env=app_env,
         data_dir=data_dir,
@@ -165,6 +176,8 @@ def load_settings() -> Settings:
         dev_single_host=_flag("AI_PORTAL_DEV_SINGLE_HOST", dev_like),
         jinja_fallback=_flag("AI_PORTAL_JINJA_FALLBACK", dev_like),
         directory_token=directory_token,
+        directory_base=directory_base,
+        directory_cache_ttl_seconds=directory_cache_ttl_seconds,
         proxy_token=proxy_token,
         client_secret=client_secret,
         hmac_secret=hmac_secret,
@@ -173,9 +186,14 @@ def load_settings() -> Settings:
         revocation_sla_seconds=int(_env("AI_PORTAL_REVOCATION_SLA", str(REVOCATION_SLA_SECONDS))),
         registry_trusted_digest=_env("AI_PORTAL_REGISTRY_TRUSTED_DIGEST", ""),
         registry_test_hmac_key=_env("AI_PORTAL_REGISTRY_TEST_HMAC_KEY", ""),
+        staging_access_token=staging_access_token,
+        course_rp_base=course_rp_base,
+        tutor_rp_base=tutor_rp_base,
     )
     if settings.jwks_overlap_seconds < settings.token_ttl_seconds + CLOCK_SKEW_SECONDS:
         raise RuntimeError("JWKS overlap must cover token TTL and clock skew")
+    if settings.directory_cache_ttl_seconds <= 0 or settings.directory_cache_ttl_seconds > settings.revocation_sla_seconds:
+        raise RuntimeError("directory cache TTL must be positive and not exceed revocation SLA")
     _assert_safe_boot(settings)
     return settings
 
@@ -198,8 +216,12 @@ def _assert_safe_boot(settings: Settings) -> None:
         problems.append("AI_PORTAL_COOKIE_SECURE must be true")
     if settings.auth_issuer.startswith("http://"):
         problems.append("issuer must use https")
+    if settings.directory_base.startswith("http://"):
+        problems.append("directory base must use https")
     if settings.portal_public_base.startswith("http://"):
         problems.append("public base must use https")
+    if settings.app_env == "staging" and not settings.staging_access_token:
+        problems.append("AI_PORTAL_STAGING_ACCESS_TOKEN is required")
     if settings.demo_seed and settings.demo_password in WEAK_PASSWORDS:
         problems.append("demo password is not allowed")
     if settings.client_secret and settings.client_secret in WEAK_CLIENT_SECRETS:

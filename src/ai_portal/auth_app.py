@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import time
 from dataclasses import dataclass
@@ -636,6 +637,20 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     app.extensions["settings"] = settings
     app.extensions["db"] = conn
     app.extensions["directory_token"] = directory_token
+
+    class TrustedIngressScheme:
+        def __init__(self, wsgi_app):
+            self.wsgi_app = wsgi_app
+
+        def __call__(self, environ, start_response):
+            remote = environ.get("REMOTE_ADDR")
+            if os.environ.get("AI_PORTAL_TRUST_INGRESS") == "1" and remote in {"127.0.0.1", "::1"}:
+                proto = (environ.get("HTTP_X_FORWARDED_PROTO") or "").split(",")[0].strip().lower()
+                if proto in {"http", "https"}:
+                    environ["wsgi.url_scheme"] = proto
+            return self.wsgi_app(environ, start_response)
+
+    app.wsgi_app = TrustedIngressScheme(app.wsgi_app)
     return app
 
 
@@ -662,8 +677,8 @@ def _build_clients(settings: Settings) -> dict[str, Client]:
             ]
         )
     if settings.independent_rp_enabled:
-        course_base = "http://course.portal.test:8201"
-        tutor_base = "http://tutor.portal.test:8202"
+        course_base = settings.course_rp_base
+        tutor_base = settings.tutor_rp_base
         specs.extend(
             [
                 ("course-portal-test", [f"{course_base}/callback"], [f"{course_base}/"]),
@@ -688,6 +703,7 @@ def _build_clients(settings: Settings) -> dict[str, Client]:
 def main() -> None:
     from werkzeug.serving import WSGIRequestHandler
 
+    from .dns_alias import install_dns_alias
     from .log_redact import install_access_log_redaction
 
     class RedactingRequestHandler(WSGIRequestHandler):
@@ -695,6 +711,7 @@ def main() -> None:
             path = self.path.split("?", 1)[0]
             self.log_message('"%s %s %s" %s %s', self.command, path, self.request_version, str(code), str(size))
 
+    install_dns_alias()
     install_access_log_redaction()
     settings = load_settings()
     app = create_auth_app(settings)

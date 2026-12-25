@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from .config import Settings
+from .http_opts import httpx_kwargs
 
 
 class DirectoryUnavailable(RuntimeError):
@@ -33,17 +34,27 @@ def _valid_user(payload: Any, *, issuer: str, subject_id: str) -> dict[str, Any]
 
 
 class DirectoryClient:
+    """Authorization directory adapter. Fixture IdP still serves /internal/directory.
+
+    Canonical OIDC issuer and directory base are independent so a later mature
+    provider can keep issuer claims while directory lookup uses a separate URL.
+    Missing sid/activeSids fail closed; this adapter never invents session ids.
+    """
+
     def __init__(self, settings: Settings, token: str):
         self.settings = settings
         self.token = token
         self._cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
+    def _directory_base(self) -> str:
+        return self.settings.directory_base or self.settings.auth_issuer
+
     def ping(self) -> None:
         try:
             response = httpx.get(
-                f"{self.settings.auth_issuer}/internal/directory/health",
+                f"{self._directory_base()}/internal/directory/health",
                 headers={"Authorization": f"Bearer {self.token}"},
-                timeout=2.0,
+                **httpx_kwargs(timeout=2.0),
             )
         except httpx.HTTPError as exc:
             raise DirectoryUnavailable("directory unreachable") from exc
@@ -51,21 +62,25 @@ class DirectoryClient:
             raise DirectoryUnavailable("directory unauthorized or unavailable")
 
     def _cache_key(self, subject_id: str) -> str:
-        return f"{self.settings.auth_issuer}:{subject_id}"
+        return f"{self.settings.auth_issuer}:{self._directory_base()}:{subject_id}"
 
     def lookup(self, subject_id: str, *, max_age: float | None = None) -> dict[str, Any] | None:
-        ttl = self.settings.revocation_sla_seconds if max_age is None else max_age
-        ttl = min(float(ttl), 60.0)
+        ttl = self.settings.directory_cache_ttl_seconds if max_age is None else max_age
+        ttl = min(float(ttl), float(self.settings.directory_cache_ttl_seconds))
         now = time.monotonic()
-        self._cache = {key: value for key, value in self._cache.items() if now - value[0] <= 60.0}
+        self._cache = {
+            key: value
+            for key, value in self._cache.items()
+            if now - value[0] <= float(self.settings.directory_cache_ttl_seconds)
+        }
         cached = self._cache.get(self._cache_key(subject_id))
         if cached and ttl > 0 and now - cached[0] <= ttl:
             return cached[1]
         try:
             response = httpx.get(
-                f"{self.settings.auth_issuer}/internal/directory/users/{subject_id}",
+                f"{self._directory_base()}/internal/directory/users/{subject_id}",
                 headers={"Authorization": f"Bearer {self.token}"},
-                timeout=3.0,
+                **httpx_kwargs(timeout=3.0),
             )
         except httpx.HTTPError as exc:
             raise DirectoryUnavailable("directory unreachable") from exc

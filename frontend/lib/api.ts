@@ -4,9 +4,11 @@ const API_BASE = process.env.PORTAL_API_BASE || "http://127.0.0.1:8080";
 
 function internalHeaders(host: string, extra: Record<string, string> = {}) {
   const token = process.env.AI_PORTAL_PROXY_TOKEN || "";
+  const stagingToken = process.env.AI_PORTAL_STAGING_ACCESS_TOKEN || "";
   return {
     "X-Portal-Site-Host": host,
     ...(token ? { "X-Portal-Internal-Token": token } : {}),
+    ...(stagingToken ? { "X-Portal-Staging-Token": stagingToken } : {}),
     ...extra,
   };
 }
