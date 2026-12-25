@@ -20,6 +20,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ ass
   if (stagingToken) headers.set("X-Portal-Staging-Token", stagingToken);
   const cookie = request.headers.get("cookie");
   if (cookie) headers.set("Cookie", cookie);
+  const ifNoneMatch = request.headers.get("if-none-match");
+  if (ifNoneMatch) headers.set("If-None-Match", ifNoneMatch);
   let upstream: Response;
   try {
     upstream = await fetch(`${API_BASE}/media/${assetId}${request.nextUrl.search}`, {

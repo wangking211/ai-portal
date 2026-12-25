@@ -125,6 +125,8 @@ export async function proxyToPortal(request: NextRequest, path: string) {
   if (origin) headers.set("Origin", origin);
   const referer = request.headers.get("referer");
   if (referer) headers.set("Referer", referer);
+  const ifNoneMatch = request.headers.get("if-none-match");
+  if (ifNoneMatch) headers.set("If-None-Match", ifNoneMatch);
   const trustIngress = process.env.AI_PORTAL_TRUST_INGRESS === "1";
   const forwardedProto = (request.headers.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
   const proto = trustIngress && (forwardedProto === "http" || forwardedProto === "https")
