@@ -65,6 +65,9 @@ jobs:
         env:
           APP_ENV: test
         run: python scripts/run_e2e.py
+      - name: Scan redacted evidence
+        if: always()
+        run: python scripts/scan_evidence.py
       - name: Upload redacted evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,6 +77,7 @@ jobs:
             evidence/003-e2e-results.json
             evidence/003-rp-cookies.json
             evidence/003-surface-cookies.json
+            evidence/003-run-meta.json
             evidence/003-*.png
             frontend/.next/BUILD_ID
-          if-no-files-found: warn
+          if-no-files-found: error

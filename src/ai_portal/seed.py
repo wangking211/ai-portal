@@ -55,6 +55,9 @@ def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> N
         "education": [
             ("edu.portal.test", "public"),
         ],
+        "lab": [
+            ("lab.portal.test", "public"),
+        ],
     }
     surfaces = {
         "app.example.test": ("corporate", "workspace"),
@@ -64,7 +67,7 @@ def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> N
     }
     for site in sites:
         conn.execute(
-            "INSERT OR IGNORE INTO sites (site_id, tenant_id, slug, status, locale, theme, canonical_base) VALUES (?, ?, ?, 'active', ?, ?, ?)",
+            "INSERT OR IGNORE INTO sites (site_id, tenant_id, slug, status, locale, theme, canonical_base, organization_id) VALUES (?, ?, ?, 'active', ?, ?, ?, ?)",
             (
                 site["siteId"],
                 site["tenantId"],
@@ -72,8 +75,14 @@ def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> N
                 site["locale"],
                 site["theme"],
                 site.get("canonicalBase"),
+                site.get("organizationId"),
             ),
         )
+        if site.get("organizationId"):
+            conn.execute(
+                "UPDATE sites SET organization_id = ? WHERE site_id = ? AND (organization_id IS NULL OR organization_id = '')",
+                (site["organizationId"], site["siteId"]),
+            )
         for host in site["hosts"]:
             conn.execute(
                 "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 1, 'public')",
@@ -84,7 +93,7 @@ def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> N
                 "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 0, ?)",
                 (host, site["siteId"], _now(), surface),
             )
-        brand = "知习行" if site["siteId"] == "corporate" else "知习行教育"
+        brand = {"corporate": "知习行", "education": "知习行教育", "lab": "知行实验室"}.get(site["siteId"], site["siteId"])
         config = {
             "siteId": site["siteId"],
             "tenantId": site["tenantId"],

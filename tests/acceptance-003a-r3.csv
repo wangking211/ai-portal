@@ -1,0 +1,27 @@
+id,gate,priority,original,scenario,evidence,status
+R3-01,G0,P0,R2-02,最新SHA锁依赖及wheel/CI证据,run+hash+warning分类,PARTIAL
+R3-02,G0,P0,R2-03,浏览器非零自检及正常CI,已存在run及新增覆盖,PARTIAL
+R3-03,G0,P0,R2-04,真实生产build及成功失败进程清理,readiness+端口释放,PASS
+R3-04,G0,P0,R2-03,CI日志认证query/制品脱敏,无敏感字段扫描,PASS
+R3-05,G1,P0,R2-07,双浏览器RP state跨用与回放,真实浏览器负向,PASS
+R3-06,G1,P0,R2-07,TTL到期callback拒绝,真实测试时钟与状态,PASS
+R3-07,G1,P0,R2-09,全局退出后新登录不复活旧sid,双context页面/API,PASS
+R3-08,G1,P0,R2-11,同租户不同机构site列表过滤,真实API与UI,PASS
+R3-09,G1,P0,R2-11,直接ID跨site编辑审核预览拒绝,角色负向矩阵,PASS
+R3-10,G1,P0,R2-11,跨site线索审计移交及撤权,API和权限撤销负向,PASS
+R3-11,G1,P0,R2-14,两个进程JWKS rotate并发不丢key,真实子进程日志,PASS
+R3-12,G1,P0,R2-14,重启及统一overlap旧新token,真实验签元数据,PASS
+R3-13,G1,P0,R2-17,慢入站流超时且取消,真实代理限时响应,PASS
+R3-14,G1,P0,R2-17,慢上游headers后停滞及超限,真实代理504/502,PASS
+R3-15,G1,P0,R2-18,HEAD/204/304无body及header,真实代理响应,PASS
+R3-16,G1,P0,R2-18,完整origin/HTTPS回跳无dev端口,真实隔离入口验证,PARTIAL
+R3-17,G1,P0,R2-21,畸形JSON错误类型过期状态fail closed,负向catalog及受控状态,PASS
+R3-18,G2,P0,R2-24,中英文不同内容审核发布与rollback,独立pointer及浏览器,PASS
+R3-19,G2,P0,R2-31,不同站点及语言SEO/缓存,canonical+sitemap+robots+页面,PASS
+R3-20,G2,P0,R2-23,第三站准确品牌标题与同build,真实页面断言,PASS
+R3-21,G2,P0,R2-01至34,57项既有测试与8场景回归及新场景,最新CI及矩阵,PARTIAL
+R3-22,G3a,P0,R2-35/36,平台登记pin及真实可信发布,平台PR及可信envelope,BLOCKED
+R3-23,G3b,P0,R2-37,AC基线失败CI恢复与实际接口复核,新SHA与CI,BLOCKED
+R3-24,G3b,P0,R2-37,真实AC/DT SSO和课程/线索闭环,003B-R1真实证据,BLOCKED
+R3-25,G4,P0,R2-38,staging TLS/备份/安全/负载及恢复,真实演练,BLOCKED
+R3-26,G5,P1,R2-39,MindOS受权自动化,业务回执,BLOCKED

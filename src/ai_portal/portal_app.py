@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import secrets
 import time
@@ -10,12 +11,12 @@ from urllib.parse import urlparse
 from xml.sax.saxutils import escape
 
 from fastapi import FastAPI, Form, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .audit import write_audit
-from .catalog import entitled_products, launch_allowed, product_by_id
+from .catalog import entitled_products, launch_allowed, load_catalog, product_by_id
 from .clients import load_client_secret
 from .config import Settings, load_settings
 from .crypto import contact_hmac, ensure_fernet, ensure_text_secret, payload_hash
@@ -149,15 +150,30 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             return ADMIN_COOKIE
         return SESSION_COOKIE
 
+    def _trusted_internal(request: Request) -> bool:
+        token = request.headers.get("x-portal-internal-token") or ""
+        return bool(proxy_token and token and secrets.compare_digest(token, proxy_token))
+
+    def request_site_scheme(request: Request) -> str:
+        if settings.cookie_secure:
+            return "https"
+        proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+        if proto in {"http", "https"} and (
+            _trusted_internal(request) or (settings.trusted_proxy and settings.is_dev_like)
+        ):
+            return proto
+        return "https" if settings.cookie_secure else "http"
+
     def public_origin(request: Request) -> str:
         forwarded = request.headers.get("x-portal-site-host")
-        token = request.headers.get("x-portal-internal-token") or ""
-        if forwarded and proxy_token and token and secrets.compare_digest(token, proxy_token):
-            host = forwarded.split(",")[0].strip()
-            if ":" not in host:
-                host = f"{normalize_host(host)}:{settings.frontend_port}"
-            scheme = "https" if settings.cookie_secure else "http"
-            return f"{scheme}://{host}"
+        if forwarded and _trusted_internal(request):
+            host = forwarded.split(",")[0].strip().lower()
+            hostname = normalize_host(host)
+            if ":" not in host and settings.is_dev_like and hostname not in SINGLE_HOSTS:
+                host = f"{hostname}:{settings.frontend_port}"
+            elif ":" not in host:
+                host = hostname if hostname else host
+            return f"{request_site_scheme(request)}://{host}"
         return settings.portal_public_base
 
     def current_session(request: Request, cookie_name: str | None = None):
@@ -179,7 +195,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         single = settings.dev_single_host and host in SINGLE_HOSTS
         if not single and session_surface != binding.surface:
             raise HTTPException(status_code=403, detail="session surface mismatch")
-        user = identity_user(session["subject_id"], sid=session["sid"], fresh=request.method not in {"GET", "HEAD"})
+        admin_path = request.url.path.startswith("/admin") or request.url.path.startswith("/api/admin")
+        user = identity_user(
+            session["subject_id"],
+            sid=session["sid"],
+            fresh=admin_path or request.method not in {"GET", "HEAD"},
+        )
         if not user:
             raise HTTPException(status_code=401, detail="account unavailable")
         if user.get("authSessionActive") is False:
@@ -204,28 +225,78 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail="forbidden")
         return session, user
 
+    def _site_org(site) -> str:
+        if site is None:
+            return ""
+        return str(site["organization_id"] or "") if "organization_id" in site.keys() else ""
+
+    def site_in_scope(site, user: dict[str, Any], session) -> bool:
+        if not site:
+            return False
+        if "platform_admin" in user["roles"]:
+            return True
+        if site["tenant_id"] != user["tenantId"]:
+            return False
+        org = _site_org(site)
+        return bool(org) and org == session["organization_id"]
+
+    def accessible_sites(session, user: dict[str, Any]):
+        if "platform_admin" in user["roles"]:
+            rows = conn.execute("SELECT * FROM sites").fetchall()
+            write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource="sites", action="platform_admin_list")
+            return rows
+        rows = conn.execute("SELECT * FROM sites WHERE tenant_id = ?", (user["tenantId"],)).fetchall()
+        return [row for row in rows if site_in_scope(row, user, session)]
+
+    def require_site_permission(site_id: str, user: dict[str, Any], session):
+        if not site_id or "/" in site_id or ".." in site_id:
+            raise HTTPException(status_code=400, detail="invalid site")
+        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
+        if not site:
+            raise HTTPException(status_code=404, detail="site not found")
+        if "platform_admin" in user["roles"]:
+            write_audit(
+                conn,
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=site_id,
+                action="platform_admin_site_access",
+            )
+            return site
+        if not site_in_scope(site, user, session):
+            raise HTTPException(status_code=403, detail="site permission denied")
+        return site
+
+    def require_lead_permission(lead_id: str, user: dict[str, Any], session):
+        lead = conn.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
+        if not lead:
+            raise HTTPException(status_code=403, detail="no lead permission")
+        require_site_permission(lead["site_id"], user, session)
+        if lead["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]:
+            raise HTTPException(status_code=403, detail="no lead permission")
+        return lead
+
     def request_site_authority(request: Request) -> str:
         internal_host = request.headers.get("x-portal-site-host")
-        internal_token = request.headers.get("x-portal-internal-token") or ""
-        expected = proxy_token
-        if (
-            settings.is_dev_like
-            and expected
-            and internal_token
-            and secrets.compare_digest(internal_token, expected)
-            and internal_host
-        ):
+        if settings.is_dev_like and _trusted_internal(request) and internal_host:
             return internal_host.split(",")[0].strip().lower()
         return (request.headers.get("host") or "").split(",")[0].strip().lower()
 
+    def expected_request_origin(request: Request) -> str:
+        return f"{request_site_scheme(request)}://{request_site_authority(request)}"
+
+    def origin_allowed(request: Request, origin: str) -> bool:
+        parsed = urlparse(origin)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password:
+            return False
+        if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+            return False
+        return f"{parsed.scheme}://{parsed.netloc.lower()}" == expected_request_origin(request)
+
     def require_csrf(request: Request, session) -> None:
         origin = request.headers.get("origin")
-        if origin:
-            parsed = urlparse(origin)
-            expected_authority = request_site_authority(request)
-            origin_authority = (parsed.netloc or "").lower()
-            if origin_authority and origin_authority != expected_authority:
-                raise HTTPException(status_code=403, detail="origin rejected")
+        if origin and not origin_allowed(request, origin):
+            raise HTTPException(status_code=403, detail="origin rejected")
         token = request.headers.get("x-csrf-token") or request.headers.get("X-CSRF-Token")
         if not token:
             content_type = request.headers.get("content-type") or ""
@@ -332,40 +403,79 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         try:
             conn.execute("SELECT 1 FROM sites LIMIT 1").fetchone()
             directory.ping()
+            catalog = load_catalog(settings)
         except Exception:
             return JSONResponse({"status": "not_ready"}, status_code=503)
-        return {"status": "ready"}
+        sources = {item.get("registrySource") for item in catalog}
+        return {"status": "ready", "catalogSources": sorted(source for source in sources if source)}
 
-    @app.get("/api/public/site")
-    def public_site(request: Request):
+    def _public_locale(binding, locale: str | None) -> str:
+        if not locale:
+            return binding.locale
+        try:
+            from .content_schema import validate_locale
+
+            return validate_locale(locale)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.api_route("/api/public/site", methods=["GET", "HEAD"])
+    def public_site(request: Request, locale: str | None = None):
         binding = binding_or_404(request)
         if binding.surface != "public" and not (settings.dev_single_host and binding.host in SINGLE_HOSTS):
             raise HTTPException(status_code=404, detail="unknown host")
-        site = store.published_site(binding.site_id, binding.locale)
+        chosen = _public_locale(binding, locale)
+        site = store.published_site(binding.site_id, chosen)
         if not site:
             raise HTTPException(status_code=404, detail="unpublished")
-        return site
+        locales = [
+            item
+            for item in ("zh-CN", "en-US")
+            if store.published_site(binding.site_id, item)
+        ]
+        payload = {**site, "availableLocales": locales, "canonical": canonical_for(binding, "/")}
+        if request.method == "HEAD":
+            return Response(status_code=200, headers={"Cache-Control": "no-store"})
+        return payload
 
     @app.get("/", response_class=HTMLResponse)
-    def home(request: Request):
+    def home(request: Request, locale: str | None = None):
         binding = binding_or_404(request)
         if binding.surface == "workspace" and not (settings.dev_single_host and binding.host in SINGLE_HOSTS):
             return RedirectResponse("/workspace", status_code=302)
         if binding.surface == "admin" and not (settings.dev_single_host and binding.host in SINGLE_HOSTS):
             return RedirectResponse("/admin", status_code=302)
-        return render_public(request, "/")
+        return render_public(request, "/", locale=locale)
 
     @app.get("/sitemap.xml")
-    def sitemap(request: Request):
+    def sitemap(request: Request, locale: str | None = None):
         binding = binding_or_404(request)
-        site = store.published_site(binding.site_id, binding.locale)
+        chosen = _public_locale(binding, locale)
+        site = store.published_site(binding.site_id, chosen)
         if not site:
             raise HTTPException(status_code=404, detail="unpublished")
-        urls = "".join(
-            f"<url><loc>{escape(canonical_for(binding, route))}</loc></url>" for route in site["pages"]
+        urls = []
+        for route in site["pages"]:
+            loc = canonical_for(binding, route)
+            if chosen != binding.locale:
+                loc = f"{loc}?locale={chosen}"
+            alts = []
+            for alt in ("zh-CN", "en-US"):
+                if store.published_site(binding.site_id, alt):
+                    href = canonical_for(binding, route)
+                    if alt != binding.locale:
+                        href = f"{href}?locale={alt}"
+                    alts.append(
+                        f'<xhtml:link rel="alternate" hreflang="{alt}" href="{escape(href)}"/>'
+                    )
+            urls.append(f"<url><loc>{escape(loc)}</loc>{''.join(alts)}</url>")
+        body = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+            f"{''.join(urls)}</urlset>"
         )
-        body = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
-        return Response(content=body, media_type="application/xml")
+        return Response(content=body, media_type="application/xml", headers={"Cache-Control": "no-store"})
 
     @app.get("/robots.txt")
     def robots(request: Request):
@@ -376,24 +486,26 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         return Response(
             content=f"User-agent: *\n{index}{disallow}Sitemap: {sitemap_url}\n",
             media_type="text/plain",
+            headers={"Cache-Control": "no-store"},
         )
 
-    def render_public(request: Request, route: str, *, preview: bool = False):
+    def render_public(request: Request, route: str, *, preview: bool = False, locale: str | None = None):
         if not settings.jinja_fallback:
             raise HTTPException(status_code=404, detail="frontend served separately")
         binding = binding_or_404(request)
         if preview:
             session, user = require_perm(request, "site.draft")
-            if user["tenantId"] != binding.tenant_id and "platform_admin" not in user["roles"]:
-                raise HTTPException(status_code=403, detail="cross-tenant preview denied")
-            site = store.draft_site(binding.site_id, binding.locale) or store.published_site(binding.site_id, binding.locale)
+            require_site_permission(binding.site_id, user, session)
+            chosen = _public_locale(binding, locale)
+            site = store.draft_site(binding.site_id, chosen) or store.published_site(binding.site_id, chosen)
         else:
             if binding.surface != "public" and route not in {"/workspace", "/admin"}:
                 if binding.surface in {"workspace", "admin"} and not (
                     settings.dev_single_host and binding.host in SINGLE_HOSTS
                 ):
                     raise HTTPException(status_code=404, detail="not a public surface")
-            site = store.published_site(binding.site_id, binding.locale)
+            chosen = _public_locale(binding, locale)
+            site = store.published_site(binding.site_id, chosen)
         if not site or route not in site["pages"]:
             raise HTTPException(status_code=404, detail="page not found")
         page = site["pages"][route]
@@ -489,11 +601,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         session = current_session(request)
         if session:
             origin_header = request.headers.get("origin")
-            if origin_header:
-                parsed = urlparse(origin_header)
-                origin_authority = (parsed.netloc or "").lower()
-                if origin_authority and origin_authority != request_site_authority(request):
-                    raise HTTPException(status_code=403, detail="origin rejected")
+            if origin_header and not origin_allowed(request, origin_header):
+                raise HTTPException(status_code=403, detail="origin rejected")
             form = {}
             content_type = request.headers.get("content-type") or ""
             if "application/x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type:
@@ -609,21 +718,27 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise
         if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish", "lead.read", "audit.read")):
             raise HTTPException(status_code=403, detail="forbidden")
-        sites = conn.execute(
-            """
-            SELECT s.site_id, s.tenant_id, p.version
-            FROM sites s
-            JOIN published_pointers p ON p.site_id = s.site_id
-            WHERE s.tenant_id = ? OR ? = 1
-            """,
-            (user["tenantId"], 1 if "platform_admin" in user["roles"] else 0),
-        ).fetchall()
+        allowed_ids = {row["site_id"] for row in accessible_sites(session, user)}
+        sites = [
+            row
+            for row in conn.execute(
+                """
+                SELECT s.site_id, s.tenant_id, p.version
+                FROM sites s
+                JOIN published_pointers p ON p.site_id = s.site_id
+                """
+            ).fetchall()
+            if row["site_id"] in allowed_ids
+        ]
         leads = []
         if has_perm(user, "lead.read"):
-            leads = conn.execute(
-                "SELECT lead_id, site_id, status, source FROM leads WHERE tenant_id = ? ORDER BY created_at DESC",
-                (user["tenantId"],),
-            ).fetchall()
+            leads = [
+                row
+                for row in conn.execute(
+                    "SELECT lead_id, site_id, status, source FROM leads ORDER BY created_at DESC"
+                ).fetchall()
+                if row["site_id"] in allowed_ids
+            ]
         return templates.TemplateResponse(
             request,
             "admin.html",
@@ -635,11 +750,21 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         session, user = require_session(request)
         if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish", "lead.read", "audit.read")):
             raise HTTPException(status_code=403, detail="forbidden")
-        rows = conn.execute(
-            "SELECT site_id, tenant_id, locale, theme, status FROM sites WHERE tenant_id = ? OR ? = 1",
-            (user["tenantId"], 1 if "platform_admin" in user["roles"] else 0),
-        ).fetchall()
-        return {"sites": [dict(row) for row in rows], "csrfToken": session["csrf_token"]}
+        rows = accessible_sites(session, user)
+        return {
+            "sites": [
+                {
+                    "site_id": row["site_id"],
+                    "tenant_id": row["tenant_id"],
+                    "locale": row["locale"],
+                    "theme": row["theme"],
+                    "status": row["status"],
+                    "organization_id": _site_org(row),
+                }
+                for row in rows
+            ],
+            "csrfToken": session["csrf_token"],
+        }
 
     @app.post("/api/admin/sites")
     async def create_site(request: Request):
@@ -661,6 +786,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 theme=theme,
                 host=host,
                 brand=brand,
+                organization_id=session["organization_id"],
             )
         except RuntimeError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -669,20 +795,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="site_create")
         return {"siteId": site_id, "host": host}
 
-    def _admin_site(site_id: str, user: dict[str, Any]):
-        if not site_id or "/" in site_id or ".." in site_id:
-            raise HTTPException(status_code=400, detail="invalid site")
-        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site or (site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]):
-            raise HTTPException(status_code=403, detail="cross-tenant denied")
-        return site
-
     @app.get("/api/admin/sites/{site_id}/revisions")
     def site_revisions(request: Request, site_id: str, locale: str | None = None):
-        _session, user = require_session(request)
+        session, user = require_session(request)
         if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish")):
             raise HTTPException(status_code=403, detail="forbidden")
-        site = _admin_site(site_id, user)
+        site = require_site_permission(site_id, user, session)
         chosen = locale or site["locale"]
         try:
             from .content_schema import validate_locale
@@ -703,12 +821,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def save_draft(request: Request, site_id: str):
         session, user = require_perm(request, "site.draft")
         require_csrf(request, session)
-        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site:
-            raise HTTPException(status_code=404, detail="site not found")
-        if site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]:
-            raise HTTPException(status_code=403, detail="cross-tenant denied")
-        if "site_reviewer" in user["roles"] and "site_editor" not in user["roles"] and "tenant_admin" not in user["roles"]:
+        site = require_site_permission(site_id, user, session)
+        if "site_reviewer" in user["roles"] and "site_editor" not in user["roles"] and "tenant_admin" not in user["roles"] and "platform_admin" not in user["roles"]:
             raise HTTPException(status_code=403, detail="reviewer cannot edit drafts")
         payload = await request.json()
         try:
@@ -734,11 +848,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def submit_review(request: Request, site_id: str):
         session, user = require_perm(request, "site.draft")
         require_csrf(request, session)
-        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site:
-            raise HTTPException(status_code=404, detail="site not found")
-        if site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]:
-            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        site = require_site_permission(site_id, user, session)
         payload = await request.json()
         revision = int(payload.get("revision") or 0)
         try:
@@ -762,9 +872,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def reject_review(request: Request, site_id: str):
         session, user = require_perm(request, "site.publish")
         require_csrf(request, session)
-        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site or (site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]):
-            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        site = require_site_permission(site_id, user, session)
         payload = await request.json()
         try:
             store.reject_review(
@@ -785,12 +893,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/admin/sites/{site_id}/preview")
     def preview_revision(request: Request, site_id: str, locale: str | None = None, revision: int | None = None, route: str = "/"):
-        _session, user = require_session(request)
+        session, user = require_session(request)
         if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish")):
             raise HTTPException(status_code=403, detail="forbidden")
-        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site or (site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]):
-            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        site = require_site_permission(site_id, user, session)
         chosen_locale = locale or site["locale"]
         payload = (
             store.revision_site(site_id, chosen_locale, revision)
@@ -819,13 +925,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def publish(request: Request, site_id: str):
         session, user = require_perm(request, "site.publish")
         require_csrf(request, session)
-        if "site_editor" in user["roles"] and "site_reviewer" not in user["roles"] and "tenant_admin" not in user["roles"]:
+        if "site_editor" in user["roles"] and "site_reviewer" not in user["roles"] and "tenant_admin" not in user["roles"] and "platform_admin" not in user["roles"]:
             raise HTTPException(status_code=403, detail="editor cannot publish")
-        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site:
-            raise HTTPException(status_code=404, detail="site not found")
-        if site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]:
-            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        site = require_site_permission(site_id, user, session)
         payload = await request.json()
         revision = int(payload.get("revision") or 0)
         try:
@@ -849,9 +951,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def rollback(request: Request, site_id: str):
         session, user = require_perm(request, "site.rollback")
         require_csrf(request, session)
-        site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site or (site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]):
-            raise HTTPException(status_code=403, detail="cross-tenant denied")
+        site = require_site_permission(site_id, user, session)
         payload = await request.json()
         try:
             store.rollback(
@@ -1023,9 +1123,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def retry_handoff(request: Request, lead_id: str):
         session, user = require_perm(request, "lead.handoff")
         require_csrf(request, session)
-        lead = conn.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
-        if not lead or lead["tenant_id"] != user["tenantId"]:
-            raise HTTPException(status_code=403, detail="no lead permission")
+        lead = require_lead_permission(lead_id, user, session)
         if lead["status"] == "withdrawn" or (lead["consent_state"] if "consent_state" in lead.keys() else None) == "withdrawn":
             raise HTTPException(status_code=409, detail="consent withdrawn")
         idem = request.headers.get("Idempotency-Key")
@@ -1050,6 +1148,38 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         )
         conn.commit()
         return JSONResponse({"leadId": lead_id, "handoffStatus": "queued"}, status_code=202)
+
+    @app.get("/api/admin/leads")
+    def admin_leads(request: Request):
+        session, user = require_perm(request, "lead.read")
+        allowed_ids = {row["site_id"] for row in accessible_sites(session, user)}
+        rows = [
+            dict(row)
+            for row in conn.execute(
+                "SELECT lead_id, site_id, status, source, consent_state FROM leads ORDER BY created_at DESC"
+            ).fetchall()
+            if row["site_id"] in allowed_ids
+        ]
+        return {"leads": rows}
+
+    @app.get("/api/admin/audit")
+    def admin_audit(request: Request):
+        session, user = require_perm(request, "audit.read")
+        allowed_ids = {row["site_id"] for row in accessible_sites(session, user)}
+        lead_ids = {
+            row["lead_id"]
+            for row in conn.execute("SELECT lead_id, site_id FROM leads").fetchall()
+            if row["site_id"] in allowed_ids
+        }
+        rows = []
+        for row in conn.execute(
+            "SELECT event_id, actor, tenant_id, resource, action, occurred_at FROM audit_events ORDER BY occurred_at DESC LIMIT 200"
+        ).fetchall():
+            resource = row["resource"]
+            visible = resource in allowed_ids or resource in lead_ids or resource in {"session", "sites"}
+            if visible and (row["tenant_id"] in {None, user["tenantId"]} or "platform_admin" in user["roles"]):
+                rows.append(dict(row))
+        return {"events": rows}
 
     def rp_cookie(name: str) -> str:
         return f"{RP_COOKIE_PREFIX}{name}"
@@ -1153,12 +1283,31 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         response.delete_cookie(rp_cookie(rp_name), path="/")
         return response
 
+    if settings.is_dev_like:
+
+        @app.api_route("/api/test/empty", methods=["GET", "HEAD"])
+        def test_empty():
+            return Response(status_code=204)
+
+        @app.api_route("/api/test/not-modified", methods=["GET", "HEAD"])
+        def test_not_modified():
+            return Response(status_code=304, headers={"ETag": '"portal-test"'})
+
+        @app.get("/api/test/stall")
+        async def test_stall():
+            async def generate():
+                yield b""
+                await asyncio.sleep(12)
+                yield b'{"ok":true}'
+
+            return StreamingResponse(generate(), media_type="application/json")
+
     @app.get("/{route:path}", response_class=HTMLResponse)
-    def public_page(request: Request, route: str):
+    def public_page(request: Request, route: str, locale: str | None = None):
         path = "/" + route if route else "/"
         if path.startswith("/api/") or path.startswith("/auth/") or path.startswith("/rp/") or path.startswith("/static/"):
             raise HTTPException(status_code=404, detail="not found")
-        return render_public(request, path)
+        return render_public(request, path, locale=locale)
 
     return app
 
@@ -1166,6 +1315,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 def main() -> None:
     import uvicorn
 
+    from .log_redact import install_access_log_redaction
+
+    install_access_log_redaction()
     settings = load_settings()
     uvicorn.run(create_portal_app(settings), host=settings.portal_host, port=settings.portal_port)
 

@@ -77,6 +77,7 @@ def _ensure_portal_columns(conn: sqlite3.Connection, kind: str) -> None:
             },
             "sites": {
                 "canonical_base": "TEXT",
+                "organization_id": "TEXT",
             },
             "site_revisions": {
                 "review_note": "TEXT",

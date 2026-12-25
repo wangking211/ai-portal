@@ -11,7 +11,7 @@ from ai_portal.db import connect
 from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
 
 
-def bind_session(settings, username: str, *, host: str = "testserver", surface: str = "public"):
+def bind_session(settings, username: str, *, host: str = "testserver", surface: str = "public", organization_id: str | None = None):
     create_auth_app(settings)
     app = create_portal_app(settings)
     identity = connect(settings.identity_db)
@@ -27,7 +27,7 @@ def bind_session(settings, username: str, *, host: str = "testserver", surface: 
     session_id = app.state.store.create_session(
         subject_id=row["subject_id"],
         tenant_id=row["tenant_id"],
-        organization_id=orgs[0]["organization_id"],
+        organization_id=organization_id or orgs[0]["organization_id"],
         id_token=None,
         issuer=settings.auth_issuer,
         sid=sid,

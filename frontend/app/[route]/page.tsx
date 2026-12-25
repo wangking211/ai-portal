@@ -1,12 +1,40 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
-import { fetchPublicSite } from "@/lib/api";
+import { fetchPublicSite, requestHost } from "@/lib/api";
 
-export default async function PublicRoute({ params }: { params: Promise<{ route: string }> }) {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ route: string }>;
+  searchParams: Promise<{ locale?: string }>;
+}): Promise<Metadata> {
   const { route } = await params;
+  const { locale } = await searchParams;
   const path = `/${route}`;
-  const site = await fetchPublicSite();
+  const site = await fetchPublicSite(locale);
+  const host = await requestHost();
+  if (!site || !site.pages[path]) return { title: "未找到" };
+  return {
+    title: site.pages[path].seo.title,
+    description: site.pages[path].seo.description,
+    alternates: { canonical: `${site.canonical || `http://${host}`}${path === "/" ? "" : path}` },
+  };
+}
+
+export default async function PublicRoute({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ route: string }>;
+  searchParams: Promise<{ locale?: string }>;
+}) {
+  const { route } = await params;
+  const { locale } = await searchParams;
+  const path = `/${route}`;
+  const site = await fetchPublicSite(locale);
   if (!site || !site.pages[path]) notFound();
   return (
     <SiteChrome site={site}>

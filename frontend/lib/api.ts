@@ -20,6 +20,8 @@ export type SitePayload = {
   revision: number;
   navigation: { label: string; path: string }[];
   pages: Record<string, { seo: { title: string; description: string }; blocks: Block[] }>;
+  availableLocales?: string[];
+  canonical?: string;
 };
 
 export type Block = {
@@ -37,9 +39,10 @@ export async function requestHost(): Promise<string> {
   return incoming.get("host") || "127.0.0.1";
 }
 
-export async function fetchPublicSite(): Promise<SitePayload | null> {
+export async function fetchPublicSite(locale?: string): Promise<SitePayload | null> {
   const host = await requestHost();
-  const response = await fetch(`${API_BASE}/api/public/site`, {
+  const query = locale ? `?locale=${encodeURIComponent(locale)}` : "";
+  const response = await fetch(`${API_BASE}/api/public/site${query}`, {
     headers: internalHeaders(host),
     cache: "no-store",
   });
@@ -47,6 +50,19 @@ export async function fetchPublicSite(): Promise<SitePayload | null> {
     return null;
   }
   return response.json();
+}
+
+export async function fetchPortalText(path: string): Promise<{ status: number; body: string; contentType: string }> {
+  const host = await requestHost();
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: internalHeaders(host),
+    cache: "no-store",
+  });
+  return {
+    status: response.status,
+    body: await response.text(),
+    contentType: response.headers.get("content-type") || "text/plain",
+  };
 }
 
 export async function fetchMe(cookie: string | null) {

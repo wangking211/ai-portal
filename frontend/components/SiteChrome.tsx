@@ -8,7 +8,7 @@ export function SiteChrome({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`shell theme-${site.theme}`}>
+    <div className={`shell theme-${site.theme}`} lang={site.locale}>
       <a className="skip" href="#content">跳到内容</a>
       <header className="top">
         <a className="brand" href="/">{site.brand}</a>

@@ -115,5 +115,18 @@
         {"type": "lead_form"}
       ]
     }
+  },
+  "lab": {
+    "/": {
+      "seo": {"title": "知行实验室", "description": "同租户另一机构的演示站点。"},
+      "blocks": [{"type": "hero", "kicker": "实验室", "title": "知行实验室公开页", "body": "该站点只对实验室机构授权人员开放管理。"}]
+    },
+    "/contact": {
+      "seo": {"title": "咨询 · 知行实验室", "description": "实验室咨询。"},
+      "blocks": [
+        {"type": "hero", "kicker": "咨询", "title": "留下联系方式", "body": "提交后进入可追踪队列。"},
+        {"type": "lead_form"}
+      ]
+    }
   }
 }

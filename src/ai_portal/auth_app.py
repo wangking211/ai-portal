@@ -259,12 +259,12 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
         conn.commit()
 
     def resolve_jwks() -> KeySet:
-        return load_keyset(settings.jwks_path)
+        return load_keyset(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
 
     class PortalAuthorizationServer(AuthorizationServer):
         def resolve_signing_key(self, alg):
             keyset = self.resolve_jwks()
-            kid = active_kid(settings.jwks_path)
+            kid = active_kid(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
             key = keyset.get_by_kid(kid) if keyset is not None else None
             if key is None:
                 return super().resolve_signing_key(alg)
@@ -686,9 +686,19 @@ def _build_clients(settings: Settings) -> dict[str, Client]:
 
 
 def main() -> None:
+    from werkzeug.serving import WSGIRequestHandler
+
+    from .log_redact import install_access_log_redaction
+
+    class RedactingRequestHandler(WSGIRequestHandler):
+        def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+            path = self.path.split("?", 1)[0]
+            self.log_message('"%s %s %s" %s %s', self.command, path, self.request_version, str(code), str(size))
+
+    install_access_log_redaction()
     settings = load_settings()
     app = create_auth_app(settings)
-    app.run(host=settings.auth_host, port=settings.auth_port, debug=False)
+    app.run(host=settings.auth_host, port=settings.auth_port, debug=False, request_handler=RedactingRequestHandler)
 
 
 if __name__ == "__main__":

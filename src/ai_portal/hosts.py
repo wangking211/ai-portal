@@ -114,6 +114,8 @@ def surface_allows(surface: str, path: str, *, local_rp_enabled: bool, single_ho
     if surface == "public":
         if path.startswith("/api/public") or path in {"/sitemap.xml", "/robots.txt"} or path.startswith("/preview"):
             return True
+        if path.startswith("/api/test/"):
+            return True
         if path.startswith("/api/") or path.startswith("/auth") or path.startswith("/admin") or path.startswith("/workspace") or path.startswith("/rp"):
             return False
         return True

@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -13,19 +14,28 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from joserfc.jwk import KeySet, RSAKey
 
 from .config import JWKS_OVERLAP_SECONDS
+from .filelock import ProcessFileLock
 
-_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS: dict[str, threading.RLock] = {}
 _LOCKS_GUARD = threading.Lock()
 
 
-def _lock_for(path: Path) -> threading.Lock:
+def _lock_for(path: Path) -> threading.RLock:
     key = str(path.resolve())
     with _LOCKS_GUARD:
         lock = _LOCKS.get(key)
         if lock is None:
-            lock = threading.Lock()
+            lock = threading.RLock()
             _LOCKS[key] = lock
         return lock
+
+
+@contextmanager
+def _jwks_guard(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _lock_for(path):
+        with ProcessFileLock(path):
+            yield
 
 
 def _new_kid() -> str:
@@ -60,6 +70,14 @@ def _atomic_write(path: Path, data: dict) -> None:
         path.chmod(0o600)
     except OSError:
         pass
+    try:
+        dir_fd = os.open(str(path.parent), os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        pass
 
 
 def _normalize(data: dict) -> dict:
@@ -71,15 +89,22 @@ def _normalize(data: dict) -> dict:
     return data
 
 
+def _read_unlocked(path: Path) -> dict:
+    return _normalize(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _ensure_unlocked(path: Path) -> dict:
+    if path.exists():
+        return _read_unlocked(path)
+    kid = _new_kid()
+    private_jwks = {"keys": [_new_key(kid)], "active_kid": kid, "retired": {}, "retired_kids": [], "epoch": 1}
+    _atomic_write(path, private_jwks)
+    return private_jwks
+
+
 def ensure_jwks(path: Path) -> dict:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with _lock_for(path):
-        if path.exists():
-            return _normalize(json.loads(path.read_text(encoding="utf-8")))
-        kid = _new_kid()
-        private_jwks = {"keys": [_new_key(kid)], "active_kid": kid, "retired": {}, "retired_kids": [], "epoch": 1}
-        _atomic_write(path, private_jwks)
-        return private_jwks
+    with _jwks_guard(path):
+        return _ensure_unlocked(path)
 
 
 def _prune_locked(path: Path, data: dict, *, overlap_seconds: int, now: int) -> dict:
@@ -102,17 +127,15 @@ def _prune_locked(path: Path, data: dict, *, overlap_seconds: int, now: int) -> 
 
 def prune_jwks(path: Path, *, overlap_seconds: int = JWKS_OVERLAP_SECONDS, now: int | None = None) -> dict:
     now = int(time.time() if now is None else now)
-    ensure_jwks(path)
-    with _lock_for(path):
-        data = _normalize(json.loads(path.read_text(encoding="utf-8")))
+    with _jwks_guard(path):
+        data = _ensure_unlocked(path)
         return _prune_locked(path, data, overlap_seconds=overlap_seconds, now=now)
 
 
 def rotate_jwks(path: Path, *, overlap_seconds: int = JWKS_OVERLAP_SECONDS, now: int | None = None) -> dict:
     now = int(time.time() if now is None else now)
-    ensure_jwks(path)
-    with _lock_for(path):
-        current = _normalize(json.loads(path.read_text(encoding="utf-8")))
+    with _jwks_guard(path):
+        current = _ensure_unlocked(path)
         current = _prune_locked(path, current, overlap_seconds=overlap_seconds, now=now)
         used = {item.get("kid") for item in current.get("keys") or []}
         used.update(current.get("retired") or {})
@@ -134,21 +157,21 @@ def rotate_jwks(path: Path, *, overlap_seconds: int = JWKS_OVERLAP_SECONDS, now:
         return _prune_locked(path, current, overlap_seconds=overlap_seconds, now=now)
 
 
-def load_keyset(path: Path) -> KeySet:
-    data = prune_jwks(path)
+def load_keyset(path: Path, *, overlap_seconds: int = JWKS_OVERLAP_SECONDS) -> KeySet:
+    data = prune_jwks(path, overlap_seconds=overlap_seconds)
     active = data.get("active_kid")
     keys = list(data["keys"])
     keys.sort(key=lambda item: 0 if item.get("kid") == active else 1)
     return KeySet.import_key_set({"keys": keys})
 
 
-def active_kid(path: Path) -> str:
-    data = ensure_jwks(path)
+def active_kid(path: Path, *, overlap_seconds: int = JWKS_OVERLAP_SECONDS) -> str:
+    data = prune_jwks(path, overlap_seconds=overlap_seconds)
     return str(data.get("active_kid") or data["keys"][-1]["kid"])
 
 
-def signing_key(path: Path) -> dict:
-    data = ensure_jwks(path)
+def signing_key(path: Path, *, overlap_seconds: int = JWKS_OVERLAP_SECONDS) -> dict:
+    data = prune_jwks(path, overlap_seconds=overlap_seconds)
     active = data.get("active_kid")
     for item in data.get("keys") or []:
         if item.get("kid") == active:

@@ -63,14 +63,14 @@ def _envelope(products):
 
 
 def test_verified_snapshot_rejects_tamper_and_userinfo():
-    products = [{"productId": "aicourse", "launchUrl": "https://course.example/launch", "allowedOrigin": "https://course.example"}]
+    products = [{"productId": "aicourse", "status": "active", "launchUrl": "https://course.example/launch", "allowedOrigin": "https://course.example"}]
     good = _envelope(products)
     assert verify_snapshot(good, trusted_digest=good["digest"])[0]["productId"] == "aicourse"
     bad = dict(good)
     bad["digest"] = "00"
     with pytest.raises(CatalogUntrusted):
         verify_snapshot(bad, trusted_digest=good["digest"])
-    evil = [{"productId": "aicourse", "launchUrl": "https://user:pass@evil.example/launch", "allowedOrigin": "https://evil.example"}]
+    evil = [{"productId": "aicourse", "status": "active", "launchUrl": "https://user:pass@evil.example/launch", "allowedOrigin": "https://evil.example"}]
     evil_payload = _envelope(evil)
     with pytest.raises(CatalogUntrusted):
         verify_snapshot(evil_payload, trusted_digest=evil_payload["digest"])

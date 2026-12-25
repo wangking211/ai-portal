@@ -1,10 +1,34 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
-import { fetchPublicSite } from "@/lib/api";
+import { fetchPublicSite, requestHost } from "@/lib/api";
 
-export default async function HomePage() {
-  const site = await fetchPublicSite();
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ locale?: string }>;
+}): Promise<Metadata> {
+  const { locale } = await searchParams;
+  const site = await fetchPublicSite(locale);
+  const host = await requestHost();
+  if (!site || !site.pages["/"]) return { title: "未找到" };
+  const page = site.pages["/"];
+  const canonical = `http://${host}/${locale && locale !== "zh-CN" ? `?locale=${locale}` : ""}`.replace(/\/\?/, "/?");
+  const languages: Record<string, string> = {};
+  for (const item of site.availableLocales || [site.locale]) {
+    languages[item] = item === "zh-CN" ? `http://${host}/` : `http://${host}/?locale=${item}`;
+  }
+  return {
+    title: page.seo.title,
+    description: page.seo.description,
+    alternates: { canonical: site.canonical || canonical, languages },
+  };
+}
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ locale?: string }> }) {
+  const { locale } = await searchParams;
+  const site = await fetchPublicSite(locale);
   if (!site || !site.pages["/"]) notFound();
   const page = site.pages["/"];
   return (

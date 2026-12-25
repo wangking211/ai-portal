@@ -54,7 +54,7 @@ export function CmsEditor({ siteId, csrfToken, roles }: { siteId: string; csrfTo
     setLoading(true);
     const response = await fetch(`/api/admin/sites/${siteId}/revisions?locale=${encodeURIComponent(nextLocale)}`);
     if (!response.ok) {
-      setMessage("无法读取站点版本");
+      setMessage(response.status === 403 ? "无权访问该站点" : "无法读取站点版本");
       setLoading(false);
       return;
     }

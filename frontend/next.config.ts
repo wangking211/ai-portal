@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   agentRules: false,
-  allowedDevOrigins: ["127.0.0.1", "www.portal.test", "edu.portal.test", "app.portal.test", "admin.portal.test"],
+  allowedDevOrigins: ["127.0.0.1", "www.portal.test", "edu.portal.test", "app.portal.test", "admin.portal.test", "lab.portal.test", "talent.portal.test"],
   async headers() {
     return [
       {

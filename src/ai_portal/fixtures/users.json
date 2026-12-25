@@ -61,5 +61,25 @@
       {"organization_id": "org-a", "name": "知行集团"},
       {"organization_id": "org-a-lab", "name": "知行实验室"}
     ]
+  },
+  {
+    "subject_id": "user-lab-editor",
+    "username": "labeditor",
+    "display_name": "Lab Editor",
+    "email": "labeditor@example.test",
+    "tenant_id": "demo-tenant-a",
+    "roles": ["site_editor"],
+    "entitlements": [],
+    "organizations": [{"organization_id": "org-a-lab", "name": "知行实验室"}]
+  },
+  {
+    "subject_id": "user-platform-admin",
+    "username": "platformadmin",
+    "display_name": "Platform Admin",
+    "email": "platformadmin@example.test",
+    "tenant_id": "demo-tenant-a",
+    "roles": ["platform_admin"],
+    "entitlements": [],
+    "organizations": [{"organization_id": "org-a", "name": "知行集团"}]
   }
 ]

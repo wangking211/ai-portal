@@ -33,7 +33,8 @@ RP_SPECS = {
         "host": "tutor.portal.test",
     },
 }
-STATE_TTL = 300
+def _state_ttl() -> int:
+    return int(os.environ.get("AI_PORTAL_RP_STATE_TTL", "300"))
 
 
 def create_local_rp_app(kind: str) -> FastAPI:
@@ -91,7 +92,7 @@ def create_local_rp_app(kind: str) -> FastAPI:
         )
 
     @app.get("/login")
-    def login():
+    def login(hold: str | None = None):
         verifier, challenge = pkce_pair()
         state = new_state()
         nonce = new_state()
@@ -102,7 +103,8 @@ def create_local_rp_app(kind: str) -> FastAPI:
             "browser_id": browser_id,
             "host": spec["host"],
             "client_id": client_id,
-            "expires_at": time.time() + STATE_TTL,
+            "expires_at": time.time() + _state_ttl(),
+            "hold": hold == "1",
         }
         url = authorize_url(
             issuer=settings.auth_issuer,
@@ -121,6 +123,10 @@ def create_local_rp_app(kind: str) -> FastAPI:
         saved = pending.pop(state or "", None)
         if not code or not saved:
             raise HTTPException(status_code=400, detail="invalid callback")
+        if saved.get("hold"):
+            remaining = float(saved["expires_at"]) - time.time() + 0.5
+            if remaining > 0:
+                time.sleep(remaining)
         if saved["expires_at"] < time.time():
             raise HTTPException(status_code=400, detail="state expired")
         if saved["browser_id"] != request.cookies.get(spec["txn"]) or saved["host"] != spec["host"] or saved["client_id"] != client_id:
@@ -183,6 +189,9 @@ def create_local_rp_app(kind: str) -> FastAPI:
 def main() -> None:
     import uvicorn
 
+    from .log_redact import install_access_log_redaction
+
+    install_access_log_redaction()
     kind = os.environ.get("AI_PORTAL_RP_KIND", "course")
     spec = RP_SPECS[kind]
     uvicorn.run(create_local_rp_app(kind), host="127.0.0.1", port=int(os.environ.get("AI_PORTAL_RP_PORT", spec["port"])))

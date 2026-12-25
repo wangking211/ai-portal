@@ -136,6 +136,13 @@ ALLOWED_PRODUCT_FIELDS = {
     "summary",
     "allowedOrigin",
 }
+ALLOWED_PRODUCT_STATUSES = {
+    "local-rp",
+    "pending",
+    "pending-real-integration",
+    "active",
+    "ready",
+}
 
 
 def verify_snapshot(
@@ -154,20 +161,30 @@ def verify_snapshot(
     products = payload.get("products")
     if not isinstance(products, list) or not products:
         raise CatalogUntrusted("snapshot products missing")
-    ids = [item.get("productId") for item in products if isinstance(item, dict)]
-    if len(ids) != len(products) or len(set(ids)) != len(ids) or any(not item for item in ids):
+    ids = []
+    for item in products:
+        if not isinstance(item, dict):
+            raise CatalogUntrusted("snapshot product ids invalid")
+        product_id = item.get("productId")
+        if not isinstance(product_id, str) or not product_id:
+            raise CatalogUntrusted("snapshot product ids invalid")
+        ids.append(product_id)
+    if len(set(ids)) != len(ids):
         raise CatalogUntrusted("snapshot product ids invalid")
     digest = str(payload.get("digest") or "")
     if not digest or digest != envelope_digest(payload):
         raise CatalogUntrusted("snapshot digest mismatch")
-    issued = _parse_time(payload.get("issuedAt"))
-    expires = _parse_time(payload.get("expiresAt"))
+    try:
+        issued = _parse_time(payload.get("issuedAt") if isinstance(payload.get("issuedAt"), str) else None)
+        expires = _parse_time(payload.get("expiresAt") if isinstance(payload.get("expiresAt"), str) else None)
+    except ValueError as exc:
+        raise CatalogUntrusted("snapshot time window invalid") from exc
     now = datetime.now(timezone.utc)
     if not issued or not expires or expires <= issued or expires < now or issued > now:
         raise CatalogUntrusted("snapshot time window invalid")
-    source = str(payload.get("sourceCommit") or "")
-    revision = str(payload.get("revision") or "")
-    if not source or not revision:
+    source = payload.get("sourceCommit")
+    revision = payload.get("revision")
+    if not isinstance(source, str) or not source or not isinstance(revision, str) or not revision:
         raise CatalogUntrusted("snapshot source missing")
     signature = str(payload.get("signature") or "")
     trusted = bool(trusted_digest) and digest == trusted_digest
@@ -180,12 +197,17 @@ def verify_snapshot(
         extra = set(item) - ALLOWED_PRODUCT_FIELDS
         if extra:
             raise CatalogUntrusted("product has unknown fields")
+        status = item.get("status")
+        if not isinstance(status, str) or status not in ALLOWED_PRODUCT_STATUSES:
+            raise CatalogUntrusted("product status invalid")
         url = item.get("launchUrl")
-        if item.get("status") in {"pending", "pending-real-integration"} and url:
+        if url is not None and not isinstance(url, str):
+            raise CatalogUntrusted("invalid launch url")
+        if status in {"pending", "pending-real-integration"} and url:
             raise CatalogUntrusted("pending product must not expose launch url")
         if not url:
             continue
-        parsed = urlparse(str(url))
+        parsed = urlparse(url)
         if parsed.username or parsed.password:
             raise CatalogUntrusted("launch url must not contain userinfo")
         if parsed.scheme not in {"https", "http"} or not parsed.hostname:
@@ -193,7 +215,7 @@ def verify_snapshot(
         if parsed.hostname in {"127.0.0.1", "localhost"} and parsed.scheme != "http":
             raise CatalogUntrusted("invalid local launch url")
         allowed_origin = item.get("allowedOrigin")
-        if not allowed_origin or allowed_origin != f"{parsed.scheme}://{parsed.netloc}":
+        if not isinstance(allowed_origin, str) or allowed_origin != f"{parsed.scheme}://{parsed.netloc}":
             raise CatalogUntrusted("launch origin is not independently allowlisted")
     return products
 
@@ -206,8 +228,9 @@ def load_catalog(settings: Settings) -> list[dict[str, Any]]:
     registry_revision = "local-dev"
     digest = None
     if snapshot.exists():
-        payload = json.loads(snapshot.read_text(encoding="utf-8"))
+        payload = None
         try:
+            payload = json.loads(snapshot.read_text(encoding="utf-8"))
             products = verify_snapshot(
                 payload,
                 trusted_digest=settings.registry_trusted_digest,
@@ -216,15 +239,16 @@ def load_catalog(settings: Settings) -> list[dict[str, Any]]:
             source = "pinned-digest" if settings.registry_trusted_digest else "test-signed-fixture"
             registry_revision = str(payload.get("revision") or "snapshot")
             digest = payload.get("digest")
-        except CatalogUntrusted:
-            if not settings.is_dev_like:
+        except (CatalogUntrusted, json.JSONDecodeError, TypeError, ValueError, OSError):
+            malformed = payload is None or not isinstance(payload, dict)
+            if malformed or not settings.is_dev_like:
                 products = _pending_products()
                 source = "unverified-fail-closed"
                 registry_revision = "rejected"
             else:
                 products = _local_products(settings)
                 source = "unverified-snapshot-ignored"
-                registry_revision = str(payload.get("revision") or "unverified")
+                registry_revision = str(payload.get("revision") or "unverified") if isinstance(payload, dict) else "unverified"
     elif settings.is_dev_like:
         products = _local_products(settings)
         if platform.exists():

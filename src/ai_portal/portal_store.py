@@ -374,15 +374,27 @@ class PortalStore:
                 (site_id, locale, revision),
             )
 
-    def create_site(self, *, site_id: str, tenant_id: str, locale: str, theme: str, host: str, brand: str) -> None:
+    def create_site(
+        self,
+        *,
+        site_id: str,
+        tenant_id: str,
+        locale: str,
+        theme: str,
+        host: str,
+        brand: str,
+        organization_id: str,
+    ) -> None:
+        if not organization_id:
+            raise ValueError("organization_id required")
         locale = validate_locale(locale)
         existing = self.conn.execute("SELECT 1 FROM site_domains WHERE host = ?", (host,)).fetchone()
         if existing:
             raise RuntimeError("duplicate host")
         with self.conn:
             self.conn.execute(
-                "INSERT INTO sites (site_id, tenant_id, slug, status, locale, theme) VALUES (?, ?, ?, 'active', ?, ?)",
-                (site_id, tenant_id, site_id, locale, theme),
+                "INSERT INTO sites (site_id, tenant_id, slug, status, locale, theme, organization_id) VALUES (?, ?, ?, 'active', ?, ?, ?)",
+                (site_id, tenant_id, site_id, locale, theme, organization_id),
             )
             self.conn.execute(
                 "INSERT INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 1, 'public')",

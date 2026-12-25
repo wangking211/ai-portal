@@ -20,6 +20,7 @@ const HOP_BY_HOP = new Set([
 
 const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit)(\/.*)?$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback))?$/ },
@@ -33,6 +34,32 @@ function allowed(method: string, path: string): boolean {
   return ROUTE_RULES.some((rule) => rule.methods.has(method) && rule.pattern.test(path));
 }
 
+function isTimeoutError(error: unknown): boolean {
+  return error instanceof Error && (error.message === "timeout" || error.name === "AbortError" || error.name === "TimeoutError");
+}
+
+async function readWithDeadline(reader: ReadableStreamDefaultReader<Uint8Array>, deadline: number) {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) {
+    await reader.cancel();
+    throw new Error("timeout");
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), remaining);
+      }),
+    ]);
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function readLimited(stream: ReadableStream<Uint8Array> | null, maxBytes: number, deadline: number): Promise<Uint8Array> {
   if (!stream) return new Uint8Array();
   const reader = stream.getReader();
@@ -40,11 +67,7 @@ async function readLimited(stream: ReadableStream<Uint8Array> | null, maxBytes: 
   let size = 0;
   try {
     while (true) {
-      if (Date.now() > deadline) {
-        await reader.cancel();
-        throw new Error("timeout");
-      }
-      const { done, value } = await reader.read();
+      const { done, value } = await readWithDeadline(reader, deadline);
       if (done) break;
       size += value.byteLength;
       if (size > maxBytes) {
@@ -108,7 +131,7 @@ export async function proxyToPortal(request: NextRequest, path: string) {
     try {
       init.body = await readLimited(request.body, MAX_BODY_BYTES, deadline);
     } catch (error) {
-      const timeout = error instanceof Error && error.message === "timeout";
+      const timeout = isTimeoutError(error);
       return new Response(JSON.stringify({ detail: timeout ? "request timeout" : "request body too large" }), {
         status: timeout ? 504 : 413,
       });
@@ -137,7 +160,7 @@ export async function proxyToPortal(request: NextRequest, path: string) {
     const body = await readLimited(upstream.body, MAX_RESPONSE_BYTES, deadline);
     return new Response(body, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
-    const timeout = error instanceof Error && error.message === "timeout";
+    const timeout = isTimeoutError(error);
     return new Response(JSON.stringify({ detail: timeout ? "upstream timeout" : "upstream response too large" }), {
       status: timeout ? 504 : 502,
     });

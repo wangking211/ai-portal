@@ -16,10 +16,27 @@ const evidenceDir = path.join(root, "evidence");
 fs.mkdirSync(evidenceDir, { recursive: true });
 
 const results = [];
+const rpTtlMs = Number(process.env.AI_PORTAL_RP_STATE_TTL || "12") * 1000;
+
+function redact(value) {
+  return String(value || "")
+    .replace(/([?&](state|nonce|code|code_verifier|access_token|id_token)=)[^&\s]+/gi, "$1[redacted]")
+    .replace(/撤回凭证：\S+/g, "撤回凭证：[redacted]")
+    .replace(/receiptToken["']?\s*[:=]\s*["']?[^"',}\s]+/gi, "receiptToken:[redacted]");
+}
+
+function safeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return String(url || "").split("?")[0];
+  }
+}
 
 function record(id, status, detail) {
-  results.push({ id, status, detail });
-  console.log(`${id} ${status} ${detail}`);
+  results.push({ id, status, detail: redact(detail) });
+  console.log(`${id} ${status} ${redact(detail)}`);
 }
 
 function cookieMeta(cookies) {
@@ -67,9 +84,8 @@ try {
 
   await page.goto("http://edu.portal.test:3010/", { waitUntil: "networkidle" });
   const eduTitle = await page.locator("h1").first().textContent();
-  const eduBody = await page.locator("body").innerText();
   await page.screenshot({ path: path.join(evidenceDir, "003-edu-desktop.png"), fullPage: true });
-  const eduHomeBody = eduBody;
+  const eduHomeBody = await page.locator("body").innerText();
   await page.goto("http://edu.portal.test:3010/college", { waitUntil: "networkidle" });
   const collegeBody = await page.locator("body").innerText();
 
@@ -88,7 +104,7 @@ try {
     corpTitle && eduTitle && corpTitle !== eduTitle && corpScroll <= 1440 && mobileScroll <= 390 && mobileEduScroll <= 390 && eduHomeBody.includes("大中专") && collegeBody.includes("职业高校") && corpNav && corpBody.includes("提交咨询") && eduHomeBody.includes("申请试听或合作")
       ? "PASS"
       : "FAIL",
-    `corp=${corpTitle}; edu=${eduTitle}; homeHasDazhongzhuan=${eduHomeBody.includes("大中专")}; college=${collegeBody.includes("职业高校")}; corpCta=${corpBody.includes("提交咨询")}; eduCta=${eduHomeBody.includes("申请试听或合作")}; desktopScroll=${corpScroll}; mobileScroll=${mobileScroll}; mobileEduScroll=${mobileEduScroll}; build=${process.env.AI_PORTAL_BUILD_ID || ""}`,
+    `corp=${corpTitle}; edu=${eduTitle}; homeHasDazhongzhuan=${eduHomeBody.includes("大中专")}; college=${collegeBody.includes("职业高校")}; corpCta=${corpBody.includes("提交咨询")}; eduCta=${eduHomeBody.includes("申请试听或合作")}; desktopScroll=${corpScroll}; mobileScroll=${mobileScroll}; mobileEduScroll=${mobileEduScroll}; build=${process.env.AI_PORTAL_BUILD_ID || ""}; browser=${browser.version()}`,
   );
 
   const rp = await context.newPage();
@@ -145,6 +161,7 @@ try {
 
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
+  adminPage.on("dialog", (dialog) => dialog.accept());
   await adminPage.goto("http://admin.portal.test:3010/admin", { waitUntil: "networkidle" });
   if (await adminPage.locator("#username").count()) {
     await login(adminPage, "editor");
@@ -157,10 +174,10 @@ try {
   const leakedAdmin = adminCookies.some((item) => item.name === "portal_workspace_session" || item.name === "portal_session");
   record(
     "workspace-admin-cookie",
-    workspaceCookie && workspaceCookie.httpOnly && adminCookie && adminCookie.httpOnly && adminBody.includes("corporate") && learnerAdminText.includes("无权") && !leakedAdmin
+    workspaceCookie && workspaceCookie.httpOnly && adminCookie && adminCookie.httpOnly && adminBody.includes("corporate") && !adminBody.includes("lab") && learnerAdminText.includes("无权") && !leakedAdmin
       ? "PASS"
       : "FAIL",
-    `workspaceCookie=${workspaceCookie?.name || "missing"}; adminCookie=${adminCookie?.name || "missing"}; learnerAdminDenied=${learnerAdminText.includes("无权")}; leakedAdmin=${leakedAdmin}`,
+    `workspaceCookie=${workspaceCookie?.name || "missing"}; adminCookie=${adminCookie?.name || "missing"}; learnerAdminDenied=${learnerAdminText.includes("无权")}; leakedAdmin=${leakedAdmin}; editorSeesLab=${adminBody.includes("lab")}`,
   );
   fs.writeFileSync(
     path.join(evidenceDir, "003-surface-cookies.json"),
@@ -202,7 +219,7 @@ try {
   const anonPreview = await browser.newContext();
   const anonPreviewPage = await anonPreview.newPage();
   const anonPreviewResponse = await anonPreviewPage.goto(`http://admin.portal.test:3010${previewHref}`, { waitUntil: "networkidle" });
-  const anonPreviewUrl = anonPreviewPage.url();
+  const anonPreviewUrl = safeUrl(anonPreviewPage.url());
   const anonPreviewText = await anonPreviewPage.locator("body").innerText();
   await anonPreview.close();
 
@@ -211,13 +228,13 @@ try {
 
   const reviewerContext = await browser.newContext();
   const reviewerPage = await reviewerContext.newPage();
+  reviewerPage.on("dialog", (dialog) => dialog.accept("退回补语言"));
   await reviewerPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
   if (await reviewerPage.locator("#username").count()) {
     await login(reviewerPage, "reviewer");
   }
   await reviewerPage.waitForURL(/admin\.portal\.test:3010\/admin/);
   await reviewerPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
-  reviewerPage.once("dialog", (dialog) => dialog.accept("退回补语言"));
   await reviewerPage.getByRole("button", { name: "退回草稿" }).click();
   await reviewerPage.getByText("已退回草稿").waitFor({ timeout: 15000 });
 
@@ -259,7 +276,6 @@ try {
   await reviewerPage.getByText("已回滚到版本 1").waitFor({ timeout: 15000 });
   await publicPage.goto("http://www.portal.test:3010/", { waitUntil: "networkidle" });
   const rolledBackTitle = await publicPage.locator("h1").first().textContent();
-  await reviewerContext.close();
 
   record(
     "cms-review-preview-cas",
@@ -287,12 +303,11 @@ try {
   await leadPage.getByRole("button", { name: "撤回本次同意" }).click();
   await leadPage.getByText("已撤回").waitFor({ timeout: 15000 });
   const withdrawStatus = await leadPage.locator("[role=status]").innerText();
-  const redactedLead = leadStatus.replace(/撤回凭证：\S+/g, "撤回凭证：[redacted]");
   await leadContext.close();
   record(
     "lead-withdraw",
     leadStatus.includes("queued") && withdrawStatus.includes("已撤回") ? "PASS" : "FAIL",
-    `lead=${redactedLead}; withdraw=${withdrawStatus}`,
+    `lead=${leadStatus}; withdraw=${withdrawStatus}`,
   );
 
   await publicPage.goto("http://www.portal.test:3010/", { waitUntil: "networkidle" });
@@ -319,18 +334,278 @@ try {
   const createdText = await createPage.locator("body").innerText();
   const talentPage = await adminCreate.newPage();
   await talentPage.goto("http://talent.portal.test:3010/", { waitUntil: "networkidle" });
+  const talentH1 = await talentPage.locator("h1").first().textContent();
+  const talentBrand = await talentPage.locator(".brand").first().textContent();
+  const talentTitle = await talentPage.title();
   const talentBody = await talentPage.locator("body").innerText();
   await adminCreate.close();
   record(
     "third-site",
-    createdText.includes("已创建 talent") && talentBody.includes("知习行人才") ? "PASS" : "FAIL",
-    `created=${createdText.includes("已创建 talent")}; talent=${talentBody.slice(0, 80)}`,
+    createdText.includes("已创建 talent") && talentH1 === "知习行人才" && talentBrand === "知习行人才" && talentTitle.includes("知习行人才") && talentBody.includes("新站点已创建")
+      ? "PASS"
+      : "FAIL",
+    `created=${createdText.includes("已创建 talent")}; h1=${talentH1}; brand=${talentBrand}; title=${talentTitle}; build=${process.env.AI_PORTAL_BUILD_ID || ""}`,
   );
 
+  const stateA = await browser.newContext();
+  const stateB = await browser.newContext();
+  const pageA = await stateA.newPage();
+  const pageB = await stateB.newPage();
+  let capturedCallback = "";
+  pageA.on("request", (request) => {
+    if (request.url().includes("/callback")) capturedCallback = request.url();
+  });
+  await stateA.route(/\/callback(?:\?|$)/, async (route) => {
+    capturedCallback = route.request().url();
+    await route.continue();
+  });
+  await pageA.goto("http://course.portal.test:8201/login", { waitUntil: "domcontentloaded" });
+  await login(pageA, "bob");
+  await pageA.waitForURL("http://course.portal.test:8201/", { timeout: 15000 });
+  if (!capturedCallback) {
+    record("rp-state-cross-browser", "FAIL", "callback url was not captured");
+    throw new Error("callback url was not captured");
+  }
+  const stolen = await pageB.goto(capturedCallback, { waitUntil: "domcontentloaded" });
+  const stolenStatus = stolen ? stolen.status() : 0;
+  const stolenBody = await pageB.locator("body").innerText();
+  const replay = await pageA.goto(capturedCallback, { waitUntil: "domcontentloaded" });
+  record(
+    "rp-state-cross-browser",
+    capturedCallback && stolenStatus >= 400 && !stolenBody.includes("user-bob") && replay && replay.status() >= 400
+      ? "PASS"
+      : "FAIL",
+    `stolenStatus=${stolenStatus}; replayStatus=${replay ? replay.status() : 0}; callback=${safeUrl(capturedCallback)}`,
+  );
+
+  const ttlContext = await browser.newContext();
+  const ttlPage = await ttlContext.newPage();
+  const ttlStarted = Date.now();
+  await ttlPage.goto("http://tutor.portal.test:8202/login?hold=1", { waitUntil: "domcontentloaded" });
+  await login(ttlPage, "bob");
+  await ttlPage.waitForURL(/tutor\.portal\.test:8202\/callback/, { timeout: rpTtlMs + 10000 });
+  const ttlStatusText = await ttlPage.locator("body").innerText();
+  const ttlUrl = safeUrl(ttlPage.url());
+  record(
+    "rp-state-ttl",
+    Date.now() - ttlStarted >= rpTtlMs && ttlUrl.includes("/callback") && !ttlStatusText.includes("user-bob") && ttlStatusText.includes("expired")
+      ? "PASS"
+      : "FAIL",
+    `elapsedMs=${Date.now() - ttlStarted}; ttlMs=${rpTtlMs}; url=${ttlUrl}; loggedIn=${ttlStatusText.includes("user-bob")}; body=${ttlStatusText.slice(0, 80)}`,
+  );
+  await stateA.close();
+  await stateB.close();
+  await ttlContext.close();
+
+  const reloginA = await browser.newContext();
+  const reloginB = await browser.newContext();
+  const reloginPageA = await reloginA.newPage();
+  const reloginPageB = await reloginB.newPage();
+  await reloginPageA.goto("http://app.portal.test:3010/workspace", { waitUntil: "networkidle" });
+  if (await reloginPageA.locator("#username").count()) await login(reloginPageA, "alice");
+  await reloginPageA.waitForURL(/app\.portal\.test:3010\/workspace/);
+  await reloginPageB.goto("http://app.portal.test:3010/workspace", { waitUntil: "networkidle" });
+  if (await reloginPageB.locator("#username").count()) await login(reloginPageB, "alice");
+  await reloginPageB.waitForURL(/app\.portal\.test:3010\/workspace/);
+  const oldCookies = await reloginB.cookies("http://app.portal.test:3010/");
+  await reloginPageA.getByRole("button", { name: "退出" }).click();
+  await reloginPageA.waitForURL(/127\.0\.0\.1:8100\/login|app\.portal\.test:3010\/(workspace)?\/?$/, { timeout: 15000 });
+  const revokeStarted = Date.now();
+  let reloginApi = 200;
+  while (Date.now() - revokeStarted <= 65000) {
+    reloginApi = await reloginPageB.evaluate(async () => (await fetch("/api/me")).status);
+    if (reloginApi === 401) break;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  const revokeMs = Date.now() - revokeStarted;
+  await reloginPageB.goto("http://app.portal.test:3010/workspace", { waitUntil: "domcontentloaded" });
+  const reloginBBody = await reloginPageB.locator("body").innerText();
+  if (await reloginPageB.locator("#username").count()) await login(reloginPageB, "alice");
+  await reloginPageB.waitForURL(/app\.portal\.test:3010\/workspace/, { timeout: 15000 });
+  const staleContext = await browser.newContext();
+  await staleContext.addCookies(oldCookies);
+  const stalePage = await staleContext.newPage();
+  await stalePage.goto("http://app.portal.test:3010/api/me", { waitUntil: "domcontentloaded" });
+  const staleApi = await stalePage.locator("body").innerText();
+  await stalePage.goto("http://app.portal.test:3010/workspace", { waitUntil: "domcontentloaded" });
+  const stalePageBody = await stalePage.locator("body").innerText();
+  record(
+    "relogin-old-sid",
+    reloginApi === 401 && revokeMs <= 65000 && !staleApi.includes("user-alice") && (stalePageBody.includes("登录") || (await stalePage.locator("#username").count()) > 0)
+      ? "PASS"
+      : "FAIL",
+    `revokeMs=${revokeMs}; oldApi=${reloginApi}; staleApiHasAlice=${staleApi.includes("user-alice")}; stalePageLogin=${stalePageBody.includes("登录") || stalePageBody.includes("username")}`,
+  );
+  await reloginA.close();
+  await reloginB.close();
+  await staleContext.close();
+
+  await adminPage.goto("http://admin.portal.test:3010/admin/sites/lab", { waitUntil: "domcontentloaded" });
+  await adminPage.getByText("无权访问该站点").waitFor({ timeout: 15000 });
+  const labDenied = await adminPage.locator("body").innerText();
+  const labEditor = await browser.newContext();
+  const labEditorPage = await labEditor.newPage();
+  await labEditorPage.goto("http://admin.portal.test:3010/admin", { waitUntil: "networkidle" });
+  if (await labEditorPage.locator("#username").count()) await login(labEditorPage, "labeditor");
+  await labEditorPage.waitForURL(/admin\.portal\.test:3010\/admin/);
+  const labEditorBody = await labEditorPage.locator("body").innerText();
+  await labEditor.close();
+  record(
+    "same-tenant-site-acl",
+    labDenied.includes("无权访问该站点") && labEditorBody.includes("lab") && !labEditorBody.includes("corporate")
+      ? "PASS"
+      : "FAIL",
+    `editorLabDenied=${labDenied.includes("无权访问该站点")}; labEditorSeesLab=${labEditorBody.includes("lab")}; labEditorSeesCorporate=${labEditorBody.includes("corporate")}`,
+  );
+
+  await adminPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
+  await adminPage.getByLabel("语言").selectOption("en-US");
+  const copyButton = adminPage.getByRole("button", { name: "从 zh-CN 复制页面到编辑器" });
+  await copyButton.waitFor({ timeout: 15000 });
+  await copyButton.click();
+  await adminPage.getByLabel("标题", { exact: true }).first().waitFor({ timeout: 15000 });
+  const englishTitle = `English Portal ${Date.now()}`;
+  await adminPage.getByLabel("标题", { exact: true }).first().fill(englishTitle);
+  await adminPage.getByRole("button", { name: "保存草稿" }).click();
+  await adminPage.getByText("草稿已保存").waitFor({ timeout: 15000 });
+  await adminPage.getByRole("button", { name: "提交审核" }).click();
+  await adminPage.getByText("已提交审核").waitFor({ timeout: 15000 });
+  await reviewerPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
+  await reviewerPage.getByLabel("语言").selectOption("en-US");
+  await reviewerPage.getByText("当前语言正在审核").waitFor({ timeout: 15000 });
+  await reviewerPage.getByRole("button", { name: "退回草稿" }).click();
+  await reviewerPage.getByText("已退回草稿").waitFor({ timeout: 15000 });
+  await adminPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
+  await adminPage.getByLabel("语言").selectOption("en-US");
+  await adminPage.getByLabel("标题", { exact: true }).first().fill(englishTitle);
+  await adminPage.getByRole("button", { name: "保存草稿" }).click();
+  await adminPage.getByText("草稿已保存").waitFor({ timeout: 15000 });
+  await adminPage.getByRole("button", { name: "提交审核" }).click();
+  await adminPage.getByText("已提交审核").waitFor({ timeout: 15000 });
+  await reviewerPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
+  await reviewerPage.getByLabel("语言").selectOption("en-US");
+  await reviewerPage.getByText("当前语言正在审核").waitFor({ timeout: 15000 });
+  await reviewerPage.getByRole("button", { name: "发布已审核版本" }).click();
+  await reviewerPage.locator("[role=status]").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
+  await publicPage.goto("http://www.portal.test:3010/?locale=en-US", { waitUntil: "networkidle" });
+  const englishPublic = await publicPage.locator("h1").first().textContent();
+  const englishHreflang = await publicPage.locator('link[rel="alternate"][hreflang="en-US"]').getAttribute("href");
+  await publicPage.goto("http://www.portal.test:3010/", { waitUntil: "networkidle" });
+  const chinesePublic = await publicPage.locator("h1").first().textContent();
+  const englishTitleV2 = `${englishTitle}-v2`;
+  await adminPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
+  await adminPage.getByLabel("语言").selectOption("en-US");
+  await adminPage.getByLabel("标题", { exact: true }).first().fill(englishTitleV2);
+  await adminPage.getByRole("button", { name: "保存草稿" }).click();
+  await adminPage.getByText("草稿已保存").waitFor({ timeout: 15000 });
+  await adminPage.getByRole("button", { name: "提交审核" }).click();
+  await adminPage.getByText("已提交审核").waitFor({ timeout: 15000 });
+  await reviewerPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
+  await reviewerPage.getByLabel("语言").selectOption("en-US");
+  await reviewerPage.getByText("当前语言正在审核").waitFor({ timeout: 15000 });
+  await reviewerPage.getByRole("button", { name: "发布已审核版本" }).click();
+  await reviewerPage.locator("[role=status]").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
+  await publicPage.goto("http://www.portal.test:3010/?locale=en-US", { waitUntil: "networkidle" });
+  const englishPublicV2 = await publicPage.locator("h1").first().textContent();
+  await reviewerPage.locator("tr").filter({ has: reviewerPage.getByRole("cell", { name: "1", exact: true }) }).getByRole("button", { name: "回滚到此版本" }).click();
+  await reviewerPage.getByText("已回滚到版本 1").waitFor({ timeout: 15000 });
+  await publicPage.goto("http://www.portal.test:3010/?locale=en-US", { waitUntil: "networkidle" });
+  const englishRolledBack = await publicPage.locator("h1").first().textContent();
+  await publicPage.goto("http://www.portal.test:3010/", { waitUntil: "networkidle" });
+  const chineseAfterEnRollback = await publicPage.locator("h1").first().textContent();
+  const disabledLocale = await adminPage.evaluate(async () => {
+    const response = await fetch("/api/admin/sites/corporate/revisions?locale=fr-FR");
+    return response.status;
+  });
+  record(
+    "cms-locale-publish",
+    englishPublic === englishTitle && englishPublicV2 === englishTitleV2 && englishRolledBack === englishTitle && chinesePublic === "把学习、人才和产品入口放在同一处" && chineseAfterEnRollback === "把学习、人才和产品入口放在同一处" && disabledLocale === 400 && String(englishHreflang || "").includes("locale=en-US")
+      ? "PASS"
+      : "FAIL",
+    `en=${englishPublic}; enV2=${englishPublicV2}; enRollback=${englishRolledBack}; zh=${chinesePublic}; zhAfterEnRollback=${chineseAfterEnRollback}; disabledLocale=${disabledLocale}; hreflang=${englishHreflang || ""}`,
+  );
+
+  const seo = await publicPage.evaluate(async () => {
+    const sitemap = await fetch("/sitemap.xml");
+    const robots = await fetch("/robots.txt");
+    const unknown = await fetch("http://unknown.portal.test:3010/", { redirect: "manual" }).catch(() => ({ status: 0 }));
+    return {
+      sitemapStatus: sitemap.status,
+      sitemap: await sitemap.text(),
+      robotsStatus: robots.status,
+      robots: await robots.text(),
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") || "",
+      unknownStatus: unknown.status || 0,
+    };
+  });
+  await publicPage.goto("http://edu.portal.test:3010/", { waitUntil: "networkidle" });
+  const eduSitemap = await publicPage.evaluate(async () => (await fetch("/sitemap.xml")).text());
+  await publicPage.goto("http://lab.portal.test:3010/", { waitUntil: "networkidle" });
+  const labH1 = await publicPage.locator("h1").first().textContent();
+  const unknownResponse = await publicPage.goto("http://unknown.portal.test:3010/", { waitUntil: "domcontentloaded" }).catch(() => null);
+  const unknownBody = unknownResponse ? await publicPage.locator("body").innerText().catch(() => "") : "";
+  record(
+    "seo-cache-isolation",
+    seo.sitemapStatus === 200 && seo.sitemap.includes("www.portal.test") && !seo.sitemap.includes("edu.portal.test") && eduSitemap.includes("edu.portal.test") && !eduSitemap.includes("www.portal.test") && seo.robots.includes("Sitemap:") && seo.canonical.includes("www.portal.test") && labH1 === "知行实验室公开页" && unknownResponse && unknownResponse.status() === 404
+      ? "PASS"
+      : "FAIL",
+    `sitemap=${seo.sitemapStatus}; robots=${seo.robotsStatus}; wwwHasWww=${seo.sitemap.includes("www.portal.test")}; eduHasEdu=${eduSitemap.includes("edu.portal.test")}; labH1=${labH1}; canonical=${seo.canonical}; unknown=${unknownResponse ? unknownResponse.status() : 0}; unknownBody=${unknownBody.slice(0, 40)}`,
+  );
+
+  await publicPage.goto("http://www.portal.test:3010/", { waitUntil: "networkidle" });
+  const proxyChecks = await publicPage.evaluate(async () => {
+    const head = await fetch("/api/public/site", { method: "HEAD" });
+    const empty = await fetch("/api/test/empty");
+    const notModified = await fetch("/api/test/not-modified");
+    const slowStarted = Date.now();
+    const stream = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(new TextEncoder().encode("{"));
+        await new Promise((resolve) => setTimeout(resolve, 12000));
+        controller.enqueue(new TextEncoder().encode("}"));
+        controller.close();
+      },
+    });
+    let slowStatus = 0;
+    try {
+      const slow = await fetch("/api/public/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json", "idempotency-key": "slow-body" },
+        body: stream,
+        duplex: "half",
+      });
+      slowStatus = slow.status;
+    } catch {
+      slowStatus = 504;
+    }
+    const stallStarted = Date.now();
+    const stall = await fetch("/api/test/stall");
+    return {
+      headStatus: head.status,
+      headBody: await head.text(),
+      emptyStatus: empty.status,
+      emptyBody: await empty.text(),
+      notModifiedStatus: notModified.status,
+      notModifiedBody: await notModified.text(),
+      slowStatus,
+      slowMs: Date.now() - slowStarted,
+      stallStatus: stall.status,
+      stallMs: Date.now() - stallStarted,
+    };
+  });
+  record(
+    "proxy-empty-and-deadline",
+    proxyChecks.headStatus === 200 && proxyChecks.headBody === "" && proxyChecks.emptyStatus === 204 && proxyChecks.emptyBody === "" && proxyChecks.notModifiedStatus === 304 && proxyChecks.notModifiedBody === "" && proxyChecks.slowStatus === 504 && proxyChecks.stallStatus === 504
+      ? "PASS"
+      : "FAIL",
+    JSON.stringify(proxyChecks),
+  );
+
+  await reviewerContext.close();
   await context.close();
   await adminContext.close();
 } catch (error) {
-  const urls = browser.contexts().flatMap((item) => item.pages().map((page) => page.url()));
+  const urls = browser.contexts().flatMap((item) => item.pages().map((page) => safeUrl(page.url())));
   record("e2e", "FAIL", `${error}; urls=${urls.join(" | ")}`);
 } finally {
   await browser.close();
