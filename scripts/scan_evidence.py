@@ -24,6 +24,12 @@ TLS_REQUIRED = [
     "003b-tls-run-meta.json",
     "003b-tls-revoke.json",
 ]
+TLS_SCENARIOS = {
+    "tls-untrusted-browser-rejected", "tls-public-https", "tls-login-surfaces",
+    "tls-negative-origin-host", "tls-edu-canonical", "tls-preview-private",
+    "tls-old-sid-relogin", "tls-freeze-revoke", "tls-entitlement-revoke",
+    "tls-revoke-timing",
+}
 SAFE_UPLOAD = {
     "http": [
         "003-e2e-results.json",
@@ -84,6 +90,33 @@ def main() -> int:
         write_summary(False, "results are not all PASS", scanned)
         print("e2e results are not all PASS")
         return 1
+    if profile == "tls":
+        ids = [item.get("id") for item in results]
+        if len(ids) != len(TLS_SCENARIOS) or set(ids) != TLS_SCENARIOS:
+            write_summary(False, "TLS scenario set incomplete or duplicated", scanned)
+            return 1
+        try:
+            meta = json.loads((EVIDENCE / "003b-tls-run-meta.json").read_text(encoding="utf-8"))
+            revoke = json.loads((EVIDENCE / "003b-tls-revoke.json").read_text(encoding="utf-8"))
+            times = [r["firstRejectMs"] for r in revoke["repeats"]]
+            times.extend(revoke[k]["firstRejectMs"] for k in ("oldSid", "freeze", "entitlement"))
+            valid = (
+                meta["untrustedBrowserRejected"] is True
+                and meta["defaultTrustRejected"] is True
+                and meta["ignoreHTTPSErrors"] is False
+                and meta["verifyDisabled"] is False
+                and len(revoke["repeats"]) == 10
+                and {r["i"] for r in revoke["repeats"]} == set(range(10))
+                and all(r["logoutStatus"] in (302, 303) for r in revoke["repeats"])
+                and revoke["maxRejectMs"] == max(times[:10])
+                and revoke["targetMs"] == 60000
+                and all(type(t) in (int, float) and 0 <= t <= 60000 for t in times)
+            )
+        except (KeyError, TypeError, ValueError):
+            valid = False
+        if not valid:
+            write_summary(False, "TLS trust or revocation evidence invalid", scanned)
+            return 1
     if leaks:
         write_summary(False, "sensitive fields present", leaks)
         print("sensitive fields in:", ", ".join(leaks))

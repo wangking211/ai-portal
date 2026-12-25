@@ -147,6 +147,8 @@ def main() -> None:
     certs = generate_test_certs(work / "certs")
     evidence_dir = ROOT / "evidence"
     evidence_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("003b-tls-results.json", "003b-tls-cookies.json", "003b-tls-run-meta.json", "003b-tls-revoke.json", "scan-summary.json"):
+        (evidence_dir / name).unlink(missing_ok=True)
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
     env["APP_ENV"] = "test"
@@ -191,9 +193,9 @@ def main() -> None:
     node = "node.exe" if os.name == "nt" else "node"
     procs: list[subprocess.Popen] = []
     ca_trust = {}
+    ca_installed = False
     cleanup_error = None
     try:
-        ca_trust = _install_ca(Path(certs["ca"]))
         if os.environ.get("AI_PORTAL_E2E_SKIP_BUILD") != "1":
             subprocess.run([npm, "run", "build"], cwd=FRONTEND, check=True)
         procs.append(_popen([sys.executable, "-m", "ai_portal.auth_app"], cwd=ROOT, env=env))
@@ -269,7 +271,25 @@ def main() -> None:
         e2e_env = env.copy()
         e2e_env["NODE_PATH"] = str(FRONTEND / "node_modules")
         e2e_env["AI_PORTAL_TLS_PORT"] = str(tls_port)
-        e2e_env["AI_PORTAL_TLS_SPKI"] = ",".join([certs["caSpkiSha256"], certs["leafSpkiSha256"]])
+        probe_env = e2e_env.copy()
+        for key in (
+            "AI_PORTAL_TLS_SPKI",
+            "AI_PORTAL_TLS_NEGATIVE_VERIFIED",
+            "AI_PORTAL_TLS_CA_FILE",
+            "SSL_CERT_FILE",
+            "NODE_EXTRA_CA_CERTS",
+            "REQUESTS_CA_BUNDLE",
+        ):
+            probe_env.pop(key, None)
+        # The ingress is live, but browser CA trust is not installed yet.
+        subprocess.run([node, str(SCRIPTS / "e2e_tls.mjs"), "--probe-untrusted"], cwd=ROOT, env=probe_env, check=True)
+        e2e_env["AI_PORTAL_TLS_NEGATIVE_VERIFIED"] = "1"
+        ca_trust = _install_ca(Path(certs["ca"]))
+        ca_installed = os.name != "nt"
+        if os.name == "nt":
+            e2e_env["AI_PORTAL_TLS_SPKI"] = ",".join([certs["caSpkiSha256"], certs["leafSpkiSha256"]])
+        else:
+            e2e_env.pop("AI_PORTAL_TLS_SPKI", None)
         e2e_env["AI_PORTAL_PYTHON"] = sys.executable
         result = subprocess.run([node, str(SCRIPTS / "e2e_tls.mjs")], cwd=ROOT, env=e2e_env)
         meta = {
@@ -289,6 +309,7 @@ def main() -> None:
             "ignoreHTTPSErrors": False,
             "verifyDisabled": False,
             "defaultTrustRejected": untrusted_verify_failed,
+            "untrustedBrowserRejected": True,
             "caSpkiSha256": certs["caSpkiSha256"],
             "leafSpkiSha256": certs["leafSpkiSha256"],
         }
@@ -306,7 +327,8 @@ def main() -> None:
     finally:
         for proc in reversed(procs):
             _stop(proc)
-        _remove_ca()
+        if ca_installed:
+            _remove_ca()
         shutil.rmtree(work, ignore_errors=True)
         deadline = time.time() + 15
         while time.time() < deadline:

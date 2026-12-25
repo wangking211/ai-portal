@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import signal
 import socket
 import sqlite3
 import subprocess
@@ -28,6 +30,13 @@ def _port_listening(port: int) -> bool:
         sock.close()
 
 
+def _popen(args: list[str], *, cwd: Path, env: dict[str, str]) -> subprocess.Popen:
+    kwargs: dict = {"cwd": cwd, "env": env}
+    if os.name != "nt":
+        kwargs["start_new_session"] = True
+    return subprocess.Popen(args, **kwargs)
+
+
 def _stop(proc: subprocess.Popen | None) -> None:
     if not proc or proc.poll() is not None:
         return
@@ -38,11 +47,18 @@ def _stop(proc: subprocess.Popen | None) -> None:
         except subprocess.TimeoutExpired:
             proc.kill()
         return
-    proc.terminate()
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return
     try:
         proc.wait(timeout=8)
     except subprocess.TimeoutExpired:
-        proc.kill()
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait(timeout=5)
 
 
 def _wait(url: str, *, headers: dict[str, str] | None = None, timeout: float = 40.0) -> httpx.Response:
@@ -97,7 +113,9 @@ def main() -> None:
     node = "node.exe" if os.name == "nt" else "node"
     procs: list[subprocess.Popen] = []
     try:
-        procs.append(subprocess.Popen([sys.executable, "-m", "ai_portal.portal_app"], cwd=ROOT, env=env))
+        if os.environ.get("AI_PORTAL_E2E_SKIP_BUILD") != "1" or not (FRONTEND / ".next" / "BUILD_ID").exists():
+            subprocess.run([npm, "run", "build"], cwd=FRONTEND, check=True)
+        procs.append(_popen([sys.executable, "-m", "ai_portal.portal_app"], cwd=ROOT, env=env))
         _wait("http://127.0.0.1:8080/health")
         db = data_dir / "portal.sqlite"
         conn = sqlite3.connect(db)
@@ -121,15 +139,16 @@ def main() -> None:
         if allowed.status_code != 200 or "Disallow: /" not in allowed.text or allowed.headers.get("x-robots-tag") != "noindex, nofollow":
             raise SystemExit("staging HTTP robots gate failed")
         front_env = env.copy()
-        procs.append(subprocess.Popen([npm, "run", "start", "--", "--port", "3010"], cwd=FRONTEND, env=front_env))
+        procs.append(_popen([npm, "run", "start", "--", "--port", "3010"], cwd=FRONTEND, env=front_env))
         _wait("http://127.0.0.1:3010/", headers={"Host": "www.portal.test", "X-Portal-Staging-Token": token})
         result = subprocess.run([node, str(ROOT / "scripts" / "e2e_staging.mjs")], cwd=ROOT, env=env)
         if result.returncode != 0:
             raise SystemExit(result.returncode)
-        print("staging HTTP deny=401; robots Disallow; browser probe passed")
+        print("staging HTTP deny=401; robots Disallow; browser probe passed; published content not claimed")
     finally:
         for proc in reversed(procs):
             _stop(proc)
+        shutil.rmtree(work, ignore_errors=True)
         deadline = time.time() + 15
         while time.time() < deadline:
             if not _port_listening(8080) and not _port_listening(3010):

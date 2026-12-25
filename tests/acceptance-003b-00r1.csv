@@ -1,0 +1,20 @@
+id,priority,owner,criteria,status
+R1-01,P0,Portal,Next build 无外部字体请求且视觉回归通过,PASS_LOCAL
+R1-02,P0,Portal,Git apply check 对基线通过,PASS
+R1-03,P0,Portal,新10个 evidence gate 合成测试通过,PASS_SYNTHETIC
+R1-04,P0,Portal,完整 pytest 和 wheel smoke 新SHA通过,PARTIAL
+R1-05,P0,Portal,lint typecheck build 新SHA通过,PARTIAL
+R1-06,P0,Portal,原15 HTTP场景通过,PARTIAL
+R1-07,P0,Security,Linux浏览器拒绝未知CA真实负测试,NOT_RUN
+R1-08,P0,Security,Linux NSS CA 正向访问且无SPKI绕过,NOT_RUN
+R1-09,P0,Security,10个TLS场景唯一全通过及敏感证据扫描,PARTIAL
+R1-10,P0,Security,13次撤权样本不超60000ms且SLA另获批准,PARTIAL
+R1-11,P0,DevOps,staging profile CI访问控制与 noindex且端口清理,PARTIAL
+R1-12,P0,DevOps,同一新SHA全CI及 artifact 证据,NOT_RUN
+R1-13,P1,Platform,registry canonical新增 portal course manifest 与产品pin,BLOCKED
+R1-14,P1,Platform/Portal,发布可信 envelope 独立pin和负向验证,BLOCKED
+R1-15,P1,Identity owner,生产authority ADR 与目录撤权契约,BLOCKED
+R1-16,P2,AICourse,安全隔离环境 CI新SHA恢复,BLOCKED
+R1-17,P2,AICourse/DeepTutor,真实独立RP单点登录与深链授权,BLOCKED
+R1-18,P2,Portal/AICourse,公开课程真实ID和CRM durable receipt 幂等撤回,BLOCKED
+R1-19,P2,DevOps/Business,获批准 staging 安全备份恢复回滚与业务试点,BLOCKED

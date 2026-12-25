@@ -51,12 +51,14 @@ try {
   });
   await allowed.close();
 
+  const allowedGateOpen = allowedStatus === 200 || allowedStatus === 404;
+  const contentAvailable = allowedStatus === 200;
   record(
     "staging-access-noindex",
-    deniedStatus === 401 && deniedRobots.includes("noindex") && allowedStatus !== 401 && allowedRobots.includes("noindex") && robots.status === 200 && robots.body.includes("Disallow: /")
+    deniedStatus === 401 && deniedRobots.includes("noindex") && allowedGateOpen && allowedRobots.includes("noindex") && robots.status === 200 && robots.body.includes("Disallow: /")
       ? "PASS"
       : "FAIL",
-    `denied=${deniedStatus}; deniedRobots=${deniedRobots}; allowed=${allowedStatus}; allowedRobots=${allowedRobots}; robots=${robots.status}; robotsDisallow=${robots.body.includes("Disallow: /")}`,
+    `denied=${deniedStatus}; deniedRobots=${deniedRobots}; allowed=${allowedStatus}; allowedRobots=${allowedRobots}; robots=${robots.status}; robotsDisallow=${robots.body.includes("Disallow: /")}; contentAvailable=${contentAvailable}`,
   );
 } catch (error) {
   record("staging-e2e", "FAIL", String(error));

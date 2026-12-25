@@ -172,6 +172,20 @@ const launchArgs = [
   "--proxy-server=direct://",
   "--proxy-bypass-list=*",
 ];
+if (process.argv.includes("--probe-untrusted")) {
+  const bare = await chromium.launch({ ignoreHTTPSErrors: false, args: launchArgs });
+  let rejected = false;
+  try {
+    const page = await bare.newPage();
+    await page.goto(`${origin("www.portal.test")}/`, { waitUntil: "domcontentloaded", timeout: 10000 });
+  } catch (error) {
+    rejected = /ERR_CERT_AUTHORITY_INVALID/.test(String(error));
+  } finally {
+    await bare.close();
+  }
+  console.log(rejected ? "untrusted browser certificate rejected" : "untrusted browser certificate probe failed");
+  process.exit(rejected ? 0 : 1);
+}
 if (process.env.AI_PORTAL_TLS_SPKI) {
   launchArgs.push(`--ignore-certificate-errors-spki-list=${process.env.AI_PORTAL_TLS_SPKI}`);
 }
@@ -184,29 +198,10 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  if (process.platform === "win32") {
-    const untrusted = await chromium.launch({
-      ignoreHTTPSErrors: false,
-      args: [
-        "--host-resolver-rules=MAP *.portal.test 127.0.0.1",
-        "--proxy-server=direct://",
-        "--proxy-bypass-list=*",
-      ],
-    });
-    let untrustedFailed = false;
-    try {
-      const bare = await untrusted.newContext();
-      const barePage = await bare.newPage();
-      await barePage.goto(`${origin("www.portal.test")}/`, { waitUntil: "domcontentloaded", timeout: 8000 });
-    } catch {
-      untrustedFailed = true;
-    } finally {
-      await untrusted.close();
-    }
-    record("tls-untrusted-browser-rejected", untrustedFailed ? "PASS" : "FAIL", `untrustedFailed=${untrustedFailed}`);
-  } else {
-    record("tls-untrusted-browser-rejected", "PASS", "linux browser trust uses the user NSS database for the same test CA");
+  if (process.env.AI_PORTAL_TLS_NEGATIVE_VERIFIED !== "1") {
+    throw new Error("untrusted browser probe not completed by TLS runner");
   }
+  record("tls-untrusted-browser-rejected", "PASS", "pre-trust browser rejected certificate with ERR_CERT_AUTHORITY_INVALID");
 
   const www = await page.goto(`${origin("www.portal.test")}/`, { waitUntil: "networkidle" });
   const wwwTitle = await page.locator("h1").first().textContent();
@@ -366,7 +361,7 @@ try {
   const stalePageBody = await stalePage.locator("body").innerText();
   record(
     "tls-old-sid-relogin",
-    [302, 303].includes(oldLogout.status()) && oldSidWait.firstRejectMs != null && !staleApi.includes("user-alice") && (stalePageBody.includes("登录") || (await stalePage.locator("#username").count()) > 0)
+    [302, 303].includes(oldLogout.status()) && oldSidWait.firstRejectMs != null && oldSidWait.firstRejectMs <= 60000 && !staleApi.includes("user-alice") && (stalePageBody.includes("登录") || (await stalePage.locator("#username").count()) > 0)
       ? "PASS"
       : "FAIL",
     `logoutStatus=${oldLogout.status()}; firstRejectMs=${oldSidWait.firstRejectMs}; staleApiHasAlice=${staleApi.includes("user-alice")}`,
@@ -390,7 +385,7 @@ try {
   }
   record(
     "tls-freeze-revoke",
-    freezeWait.firstRejectMs != null ? "PASS" : "FAIL",
+    freezeWait.firstRejectMs != null && freezeWait.firstRejectMs <= 60000 ? "PASS" : "FAIL",
     `lastAcceptMs=${freezeWait.lastAcceptMs}; firstRejectMs=${freezeWait.firstRejectMs}`,
   );
   await freezeCtx.close();
@@ -429,7 +424,7 @@ try {
   }
   record(
     "tls-entitlement-revoke",
-    appsBefore.status === 200 && appsBefore.body.includes("aicourse") && entitleReject != null ? "PASS" : "FAIL",
+    appsBefore.status === 200 && appsBefore.body.includes("aicourse") && entitleReject != null && entitleReject <= 60000 ? "PASS" : "FAIL",
     `before=${appsBefore.status}; lastAcceptMs=${entitleLastAccept}; firstRejectMs=${entitleReject}`,
   );
   await entitleCtx.close();
@@ -479,7 +474,7 @@ try {
   }, null, 2));
   record(
     "tls-revoke-timing",
-    allRejected ? "PASS" : "FAIL",
+    allRejected && maxReject !== null && maxReject <= 60000 ? "PASS" : "FAIL",
     `allRejected=${allRejected}; maxRejectMs=${maxReject}; samples=${repeats.map((item) => item.firstRejectMs).join(",")}; ownerSlaApproved=false`,
   );
   await adminContext.close();
