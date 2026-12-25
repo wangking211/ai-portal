@@ -42,33 +42,48 @@ def apply_migrations(conn: sqlite3.Connection, *, kind: str) -> None:
 
 
 def _ensure_portal_columns(conn: sqlite3.Connection, kind: str) -> None:
-    if kind != "portal":
-        return
     extras = {
-        "oidc_login_states": {
-            "host": "TEXT",
-            "surface": "TEXT",
-            "browser_id": "TEXT",
+        "identity": {
+            "oauth_tokens": {
+                "sid": "TEXT",
+            },
+            "oauth_codes": {
+                "sid": "TEXT",
+            },
         },
-        "portal_sessions": {
-            "csrf_token": "TEXT",
-            "issuer": "TEXT",
-            "sid": "TEXT",
+        "portal": {
+            "oidc_login_states": {
+                "host": "TEXT",
+                "surface": "TEXT",
+                "browser_id": "TEXT",
+            },
+            "portal_sessions": {
+                "csrf_token": "TEXT",
+                "issuer": "TEXT",
+                "sid": "TEXT",
+                "surface": "TEXT",
+                "host": "TEXT",
+                "client_id": "TEXT",
+            },
+            "leads": {
+                "payload_hash": "TEXT",
+                "consent_withdrawn_at": "TEXT",
+                "notice_version": "TEXT",
+                "receipt_token_hash": "TEXT",
+                "consent_state": "TEXT",
+            },
+            "handoff_attempts": {
+                "attempt_id": "TEXT",
+            },
+            "sites": {
+                "canonical_base": "TEXT",
+            },
+            "site_revisions": {
+                "review_note": "TEXT",
+                "edit_version": "INTEGER NOT NULL DEFAULT 1",
+            },
         },
-        "leads": {
-            "payload_hash": "TEXT",
-            "consent_withdrawn_at": "TEXT",
-        },
-        "handoff_attempts": {
-            "attempt_id": "TEXT",
-        },
-        "sites": {
-            "canonical_base": "TEXT",
-        },
-        "site_revisions": {
-            "review_note": "TEXT",
-        },
-    }
+    }.get(kind, {})
     for table, columns in extras.items():
         existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
         if not existing:

@@ -98,8 +98,7 @@ class PortalStore:
             ).fetchone()
             if reviewing:
                 return self.revision_site(site_id, locale, int(reviewing["version"]))
-            published = self.published_site(site_id, locale)
-            return published
+            return None
         return self.revision_site(site_id, locale, int(row["version"]))
 
     def revision_site(self, site_id: str, locale: str, revision: int) -> dict[str, Any] | None:
@@ -124,6 +123,7 @@ class PortalStore:
             "navigation": config.get("navigation") or [],
             "brand": config.get("brand"),
             "revision": row["version"],
+            "editVersion": int(row["edit_version"]) if "edit_version" in row.keys() and row["edit_version"] is not None else 1,
             "state": row["state"],
             "reviewNote": row["review_note"] if "review_note" in row.keys() else None,
             "pages": {
@@ -152,22 +152,48 @@ class PortalStore:
         blocks: list,
         *,
         expected_version: int | None = None,
-    ) -> int:
+        expected_edit_version: int | None = None,
+        base_published_revision: int | None = None,
+    ) -> tuple[int, int]:
         locale = validate_locale(locale)
         route = normalize_route(route)
         seo = validate_seo(seo)
         blocks = validate_blocks(blocks)
         self.conn.execute("BEGIN IMMEDIATE")
         try:
-            current_draft = self.conn.execute(
-                "SELECT MAX(version) AS version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'draft'",
+            reviewing = self.conn.execute(
+                "SELECT version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'in_review'",
                 (site_id, locale),
             ).fetchone()
+            if reviewing:
+                raise RuntimeError("revision is in review")
+            current_draft = self.conn.execute(
+                "SELECT version, edit_version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'draft' ORDER BY version DESC LIMIT 1",
+                (site_id, locale),
+            ).fetchone()
+            edit_version = 1
             if current_draft and current_draft["version"]:
                 version = int(current_draft["version"])
-                if expected_version is not None and expected_version != version:
+                current_edit = int(current_draft["edit_version"] or 1)
+                if expected_edit_version is None:
+                    raise ValueError("expectedEditVersion required")
+                if int(expected_edit_version) != current_edit:
                     raise RuntimeError("revision conflict")
+                edit_version = current_edit + 1
+                self.conn.execute(
+                    "UPDATE site_revisions SET edit_version = ? WHERE site_id = ? AND locale = ? AND version = ? AND state = 'draft'",
+                    (edit_version, site_id, locale, version),
+                )
             else:
+                pointer = self.conn.execute(
+                    "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
+                    (site_id, locale),
+                ).fetchone()
+                current_pointer = int(pointer["version"]) if pointer else 0
+                if base_published_revision is None:
+                    raise ValueError("basePublishedRevision required")
+                if int(base_published_revision) != current_pointer:
+                    raise RuntimeError("revision conflict")
                 max_row = self.conn.execute(
                     "SELECT MAX(version) AS version FROM site_revisions WHERE site_id = ? AND locale = ?",
                     (site_id, locale),
@@ -187,8 +213,8 @@ class PortalStore:
                 }
                 self.conn.execute(
                     """
-                    INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at)
-                    VALUES (?, ?, 'draft', ?, ?, NULL)
+                    INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at, edit_version)
+                    VALUES (?, ?, 'draft', ?, ?, NULL, 1)
                     """,
                     (site_id, version, locale, json.dumps(config, ensure_ascii=False)),
                 )
@@ -216,7 +242,7 @@ class PortalStore:
                 (site_id, route, version, locale, json.dumps(seo, ensure_ascii=False), json.dumps(blocks, ensure_ascii=False)),
             )
             self.conn.commit()
-            return version
+            return version, edit_version
         except Exception:
             self.conn.rollback()
             raise
@@ -238,7 +264,9 @@ class PortalStore:
                 (site_id, locale),
             ).fetchone()
             current = int(pointer["version"]) if pointer else 0
-            if expected_pointer is not None and expected_pointer != current:
+            if expected_pointer is None:
+                raise ValueError("expectedPointer required")
+            if expected_pointer != current:
                 raise RuntimeError("revision conflict")
             if pointer and current > revision:
                 raise RuntimeError("revision conflict")
@@ -259,7 +287,7 @@ class PortalStore:
             self.conn.rollback()
             raise
 
-    def submit_for_review(self, site_id: str, locale: str, revision: int) -> None:
+    def submit_for_review(self, site_id: str, locale: str, revision: int, *, expected_edit_version: int | None = None, base_published_revision: int | None = None) -> None:
         locale = validate_locale(locale)
         self.conn.execute("BEGIN IMMEDIATE")
         try:
@@ -271,9 +299,21 @@ class PortalStore:
                 raise KeyError("revision not found")
             if row["state"] != "draft":
                 raise RuntimeError("revision is not a draft")
+            current_edit = int(row["edit_version"] or 1) if "edit_version" in row.keys() else 1
+            if expected_edit_version is None:
+                raise ValueError("expectedEditVersion required")
+            if int(expected_edit_version) != current_edit:
+                raise RuntimeError("revision conflict")
+            pointer = self.conn.execute(
+                "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
+                (site_id, locale),
+            ).fetchone()
+            current_pointer = int(pointer["version"]) if pointer else 0
+            if base_published_revision is None or int(base_published_revision) != current_pointer:
+                raise RuntimeError("revision conflict")
             self.conn.execute(
-                "UPDATE site_revisions SET state = 'in_review', review_note = NULL WHERE site_id = ? AND locale = ? AND version = ?",
-                (site_id, locale, revision),
+                "UPDATE site_revisions SET state = 'in_review', review_note = NULL WHERE site_id = ? AND locale = ? AND version = ? AND state = 'draft' AND edit_version = ?",
+                (site_id, locale, revision, current_edit),
             )
             self.conn.commit()
         except Exception:
@@ -298,7 +338,7 @@ class PortalStore:
             self.conn.execute(
                 """
                 UPDATE site_revisions
-                SET state = 'draft', review_note = ?, reviewer = ?
+                SET state = 'draft', review_note = ?, reviewer = ?, edit_version = COALESCE(edit_version, 1) + 1
                 WHERE site_id = ? AND locale = ? AND version = ?
                 """,
                 (note, reviewer, site_id, locale, revision),
@@ -308,8 +348,17 @@ class PortalStore:
             self.conn.rollback()
             raise
 
-    def rollback(self, site_id: str, locale: str, revision: int) -> None:
+    def rollback(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None) -> None:
         locale = validate_locale(locale)
+        if expected_pointer is None:
+            raise ValueError("expectedPointer required")
+        pointer = self.conn.execute(
+            "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
+            (site_id, locale),
+        ).fetchone()
+        current = int(pointer["version"]) if pointer else 0
+        if current != int(expected_pointer):
+            raise RuntimeError("revision conflict")
         row = self.conn.execute(
             """
             SELECT 1 FROM site_revisions
@@ -382,13 +431,16 @@ class PortalStore:
         id_token: str | None,
         issuer: str | None = None,
         sid: str | None = None,
+        surface: str | None = None,
+        host: str | None = None,
+        client_id: str | None = None,
     ) -> str:
         session_id = uuid.uuid4().hex
         self.conn.execute(
             """
             INSERT INTO portal_sessions (
-              session_id, subject_id, tenant_id, organization_id, id_token, expires_at, revoked, csrf_token, issuer, sid
-            ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+              session_id, subject_id, tenant_id, organization_id, id_token, expires_at, revoked, csrf_token, issuer, sid, surface, host, client_id
+            ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
             """,
             (
                 session_id,
@@ -400,6 +452,9 @@ class PortalStore:
                 secrets.token_urlsafe(24),
                 issuer,
                 sid,
+                surface,
+                host,
+                client_id,
             ),
         )
         self.conn.commit()

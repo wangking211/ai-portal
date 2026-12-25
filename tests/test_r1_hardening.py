@@ -14,19 +14,9 @@ from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
 
 
 def _session(settings, username: str):
-    import json
+    from tests.helpers import bind_session
 
-    create_auth_app(settings)
-    app = create_portal_app(settings)
-    identity = connect(settings.identity_db)
-    row = identity.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
-    orgs = json.loads(row["organizations"])
-    session_id = app.state.store.create_session(
-        subject_id=row["subject_id"],
-        tenant_id=row["tenant_id"],
-        organization_id=orgs[0]["organization_id"],
-        id_token=None,
-    )
+    app, session_id, row, _sid = bind_session(settings, username)
     return app, session_id, row
 
 
@@ -42,6 +32,7 @@ def test_portal_source_does_not_open_identity_db():
 def test_staging_boot_refuses_demo_defaults(monkeypatch, tmp_path):
     monkeypatch.setenv("APP_ENV", "staging")
     monkeypatch.setenv("AI_PORTAL_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("AI_PORTAL_IDENTITY_DATA", str(tmp_path / "identity"))
     monkeypatch.setenv("DEMO_SEED", "true")
     monkeypatch.setenv("LOCAL_RP_ENABLED", "true")
     monkeypatch.setenv("AI_PORTAL_COOKIE_SECURE", "false")
@@ -95,11 +86,15 @@ def test_rollback_then_new_draft_uses_monotonic_revision(settings):
     client = TestClient(app)
     editor_csrf = app.state.store.get_session(editor)["csrf_token"]
     reviewer_csrf = app.state.store.get_session(reviewer)["csrf_token"]
+    from tests.helpers import cms_cas
+
+    first_cas = cms_cas(client, editor)
     draft = client.post(
         "/api/admin/sites/corporate/draft",
         cookies={SESSION_COOKIE: editor},
         headers={"X-CSRF-Token": editor_csrf},
         json={
+            **first_cas,
             "route": "/",
             "seo": {"title": "v2", "description": "v2"},
             "blocks": [{"type": "hero", "kicker": "V2", "title": "第二版标题", "body": "发布后回滚"}],
@@ -111,21 +106,21 @@ def test_rollback_then_new_draft_uses_monotonic_revision(settings):
         "/api/admin/sites/corporate/submit",
         cookies={SESSION_COOKIE: editor},
         headers={"X-CSRF-Token": editor_csrf},
-        json={"revision": revision},
+        json={"revision": revision, **cms_cas(client, editor)},
     )
     assert submitted.status_code == 200
     published = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer},
         headers={"X-CSRF-Token": reviewer_csrf},
-        json={"revision": revision},
+        json={"revision": revision, "expectedPointer": 1},
     )
     assert published.status_code == 200
     rolled = client.post(
         "/api/admin/sites/corporate/rollback",
         cookies={SESSION_COOKIE: reviewer},
         headers={"X-CSRF-Token": reviewer_csrf},
-        json={"revision": 1},
+        json={"revision": 1, "expectedPointer": revision},
     )
     assert rolled.status_code == 200
     again = client.post(
@@ -133,6 +128,7 @@ def test_rollback_then_new_draft_uses_monotonic_revision(settings):
         cookies={SESSION_COOKIE: editor},
         headers={"X-CSRF-Token": editor_csrf},
         json={
+            **cms_cas(client, editor),
             "route": "/",
             "seo": {"title": "v3", "description": "v3"},
             "blocks": [{"type": "hero", "kicker": "V3", "title": "回滚后再编辑", "body": "版本必须递增"}],
@@ -144,14 +140,14 @@ def test_rollback_then_new_draft_uses_monotonic_revision(settings):
         "/api/admin/sites/corporate/submit",
         cookies={SESSION_COOKIE: editor},
         headers={"X-CSRF-Token": editor_csrf},
-        json={"revision": again.json()["revision"]},
+        json={"revision": again.json()["revision"], **cms_cas(client, editor)},
     )
     assert resubmit.status_code == 200
     republish = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer},
         headers={"X-CSRF-Token": reviewer_csrf},
-        json={"revision": again.json()["revision"]},
+        json={"revision": again.json()["revision"], "expectedPointer": 1},
     )
     assert republish.status_code == 200
     assert "回滚后再编辑" in client.get("/", headers={"Host": "www.example.test"}).text
@@ -164,12 +160,12 @@ def test_lead_idempotency_rejects_payload_mismatch(settings):
     first = client.post(
         "/api/public/leads",
         headers=headers,
-        json={"contact": "13800138000", "purpose": "咨询课程", "consent": True},
+        json={"contact": "13800138000", "purpose": "咨询课程", "consent": True, "noticeVersion": "portal-privacy-v1"},
     )
     conflict = client.post(
         "/api/public/leads",
         headers=headers,
-        json={"contact": "13800138000", "purpose": "另一个目的", "consent": True},
+        json={"contact": "13800138000", "purpose": "另一个目的", "consent": True, "noticeVersion": "portal-privacy-v1"},
     )
     assert first.status_code == 202
     assert conflict.status_code == 409

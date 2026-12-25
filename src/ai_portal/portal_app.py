@@ -117,13 +117,14 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="unknown host")
         return binding
 
-    def identity_user(subject_id: str) -> dict[str, Any] | None:
+    def identity_user(subject_id: str, *, sid: str | None = None, fresh: bool = False) -> dict[str, Any] | None:
         try:
-            payload = directory.lookup(subject_id)
+            payload = directory.lookup(subject_id, max_age=0 if fresh else None)
         except DirectoryUnavailable as exc:
             raise HTTPException(status_code=503, detail="directory unavailable") from exc
         if not payload:
             return None
+        active_sids = payload.get("activeSids") or []
         return {
             "subjectId": payload["subjectId"],
             "username": payload["username"],
@@ -132,7 +133,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "roles": payload["roles"],
             "entitlements": payload["entitlements"],
             "organizations": payload["organizations"],
-            "authSessionActive": payload.get("authSessionActive", True),
+            "authSessionActive": (sid in active_sids) if sid else False,
+            "activeSids": active_sids,
         }
 
     def session_cookie_name(request: Request) -> str:
@@ -165,10 +167,22 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         session = current_session(request, cookie_name)
         if not session:
             raise HTTPException(status_code=401, detail="no valid session")
-        user = identity_user(session["subject_id"])
+        binding = binding_or_404(request)
+        host = request_host(request)
+        session_surface = session["surface"] if "surface" in session.keys() else None
+        session_host = session["host"] if "host" in session.keys() else None
+        if not session_surface or not session_host or not session["sid"] or session["client_id"] != "portal-bff":
+            store.revoke_session(session["session_id"])
+            raise HTTPException(status_code=401, detail="session unbound")
+        if session_host != host:
+            raise HTTPException(status_code=401, detail="session host mismatch")
+        single = settings.dev_single_host and host in SINGLE_HOSTS
+        if not single and session_surface != binding.surface:
+            raise HTTPException(status_code=403, detail="session surface mismatch")
+        user = identity_user(session["subject_id"], sid=session["sid"], fresh=request.method not in {"GET", "HEAD"})
         if not user:
             raise HTTPException(status_code=401, detail="account unavailable")
-        if session["issuer"] and user.get("authSessionActive") is False:
+        if user.get("authSessionActive") is False:
             store.revoke_session(session["session_id"])
             raise HTTPException(status_code=401, detail="identity session ended")
         if user["tenantId"] != session["tenant_id"]:
@@ -190,11 +204,27 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail="forbidden")
         return session, user
 
+    def request_site_authority(request: Request) -> str:
+        internal_host = request.headers.get("x-portal-site-host")
+        internal_token = request.headers.get("x-portal-internal-token") or ""
+        expected = proxy_token
+        if (
+            settings.is_dev_like
+            and expected
+            and internal_token
+            and secrets.compare_digest(internal_token, expected)
+            and internal_host
+        ):
+            return internal_host.split(",")[0].strip().lower()
+        return (request.headers.get("host") or "").split(",")[0].strip().lower()
+
     def require_csrf(request: Request, session) -> None:
         origin = request.headers.get("origin")
         if origin:
             parsed = urlparse(origin)
-            if parsed.hostname and parsed.hostname != request_host(request) and parsed.hostname not in SINGLE_HOSTS:
+            expected_authority = request_site_authority(request)
+            origin_authority = (parsed.netloc or "").lower()
+            if origin_authority and origin_authority != expected_authority:
                 raise HTTPException(status_code=403, detail="origin rejected")
         token = request.headers.get("x-csrf-token") or request.headers.get("X-CSRF-Token")
         if not token:
@@ -356,7 +386,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             session, user = require_perm(request, "site.draft")
             if user["tenantId"] != binding.tenant_id and "platform_admin" not in user["roles"]:
                 raise HTTPException(status_code=403, detail="cross-tenant preview denied")
-            site = store.draft_site(binding.site_id, binding.locale)
+            site = store.draft_site(binding.site_id, binding.locale) or store.published_site(binding.site_id, binding.locale)
         else:
             if binding.surface != "public" and route not in {"/workspace", "/admin"}:
                 if binding.surface in {"workspace", "admin"} and not (
@@ -430,16 +460,23 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail="invalid callback") from exc
         if info["sub"] != claims["sub"]:
             raise HTTPException(status_code=400, detail="subject mismatch")
-        user = identity_user(info["sub"])
+        user = identity_user(info["sub"], sid=info.get("sid"), fresh=True)
         if not user:
             raise HTTPException(status_code=403, detail="user not provisioned")
+        if not info.get("sid") or user.get("authSessionActive") is False:
+            raise HTTPException(status_code=401, detail="identity session ended")
         organization_id = user["organizations"][0]["organization_id"]
+        binding = binding_or_404(request)
         session_id = store.create_session(
             subject_id=user["subjectId"],
             tenant_id=user["tenantId"],
             organization_id=organization_id,
             id_token=token.get("id_token"),
             issuer=settings.auth_issuer,
+            sid=info.get("sid"),
+            surface=binding.surface,
+            host=request_host(request),
+            client_id="portal-bff",
         )
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource="session", action="login")
         response = RedirectResponse(saved["return_to"], status_code=302)
@@ -451,6 +488,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def logout(request: Request):
         session = current_session(request)
         if session:
+            origin_header = request.headers.get("origin")
+            if origin_header:
+                parsed = urlparse(origin_header)
+                origin_authority = (parsed.netloc or "").lower()
+                if origin_authority and origin_authority != request_site_authority(request):
+                    raise HTTPException(status_code=403, detail="origin rejected")
             form = {}
             content_type = request.headers.get("content-type") or ""
             if "application/x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type:
@@ -463,7 +506,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         store.revoke_session(request.cookies.get(cookie))
         origin = public_origin(request)
         response = RedirectResponse(
-            f"{settings.auth_issuer}/oauth/logout?client_id=portal-bff&post_logout_redirect_uri={origin}/",
+            f"{settings.auth_issuer}/oauth/logout?client_id=portal-bff&scope=account&post_logout_redirect_uri={origin}/",
             status_code=302,
         )
         response.delete_cookie(cookie, path="/")
@@ -626,18 +669,34 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="site_create")
         return {"siteId": site_id, "host": host}
 
-    @app.get("/api/admin/sites/{site_id}/revisions")
-    def site_revisions(request: Request, site_id: str):
-        _session, user = require_session(request)
-        if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish")):
-            raise HTTPException(status_code=403, detail="forbidden")
+    def _admin_site(site_id: str, user: dict[str, Any]):
+        if not site_id or "/" in site_id or ".." in site_id:
+            raise HTTPException(status_code=400, detail="invalid site")
         site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
         if not site or (site["tenant_id"] != user["tenantId"] and "platform_admin" not in user["roles"]):
             raise HTTPException(status_code=403, detail="cross-tenant denied")
+        return site
+
+    @app.get("/api/admin/sites/{site_id}/revisions")
+    def site_revisions(request: Request, site_id: str, locale: str | None = None):
+        _session, user = require_session(request)
+        if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish")):
+            raise HTTPException(status_code=403, detail="forbidden")
+        site = _admin_site(site_id, user)
+        chosen = locale or site["locale"]
+        try:
+            from .content_schema import validate_locale
+
+            chosen = validate_locale(chosen)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {
-            "draft": store.draft_site(site_id, site["locale"]),
-            "published": store.published_site(site_id, site["locale"]),
-            "revisions": store.list_revisions(site_id, site["locale"]),
+            "locale": chosen,
+            "defaultLocale": site["locale"],
+            "locales": ["zh-CN", "en-US"],
+            "draft": store.draft_site(site_id, chosen),
+            "published": store.published_site(site_id, chosen),
+            "revisions": store.list_revisions(site_id, chosen),
         }
 
     @app.post("/api/admin/sites/{site_id}/draft")
@@ -653,20 +712,23 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail="reviewer cannot edit drafts")
         payload = await request.json()
         try:
-            version = store.save_draft(
+            version, edit_version = store.save_draft(
                 site_id,
                 payload.get("locale") or site["locale"],
                 payload.get("route") or "/",
                 payload.get("seo") or {"title": "draft", "description": "draft"},
                 payload.get("blocks") or [],
                 expected_version=payload.get("expectedVersion"),
+                expected_edit_version=payload.get("expectedEditVersion"),
+                base_published_revision=payload.get("basePublishedRevision"),
             )
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            status = 428 if "required" in str(exc) else 400
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="draft")
-        return {"revision": version, "state": "draft"}
+        return {"revision": version, "editVersion": edit_version, "state": "draft"}
 
     @app.post("/api/admin/sites/{site_id}/submit")
     async def submit_review(request: Request, site_id: str):
@@ -680,9 +742,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         payload = await request.json()
         revision = int(payload.get("revision") or 0)
         try:
-            store.submit_for_review(site_id, payload.get("locale") or site["locale"], revision)
+            store.submit_for_review(
+                site_id,
+                payload.get("locale") or site["locale"],
+                revision,
+                expected_edit_version=payload.get("expectedEditVersion"),
+                base_published_revision=payload.get("basePublishedRevision"),
+            )
         except KeyError:
             raise HTTPException(status_code=404, detail="revision not found")
+        except ValueError as exc:
+            raise HTTPException(status_code=428, detail=str(exc)) from exc
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="submit")
@@ -725,7 +795,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         payload = (
             store.revision_site(site_id, chosen_locale, revision)
             if revision
-            else store.draft_site(site_id, chosen_locale)
+            else store.draft_site(site_id, chosen_locale) or store.published_site(site_id, chosen_locale)
         )
         if not payload:
             raise HTTPException(status_code=404, detail="revision not found")
@@ -761,13 +831,15 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         try:
             store.publish(
                 site_id,
-                site["locale"],
+                payload.get("locale") or site["locale"],
                 revision,
                 expected_pointer=payload.get("expectedPointer"),
                 reviewer=user["subjectId"],
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="revision not found")
+        except ValueError as exc:
+            raise HTTPException(status_code=428, detail=str(exc)) from exc
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="publish")
@@ -782,9 +854,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail="cross-tenant denied")
         payload = await request.json()
         try:
-            store.rollback(site_id, site["locale"], int(payload["revision"]))
+            store.rollback(
+                site_id,
+                payload.get("locale") or site["locale"],
+                int(payload["revision"]),
+                expected_pointer=payload.get("expectedPointer"),
+            )
         except KeyError:
             raise HTTPException(status_code=404, detail="published revision not found")
+        except ValueError as exc:
+            raise HTTPException(status_code=428, detail=str(exc)) from exc
+        except RuntimeError:
+            raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="rollback")
         return {"revision": int(payload["revision"]), "state": "published"}
 
@@ -813,6 +894,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         payload = await request.json()
         if payload.get("consent") is not True:
             raise HTTPException(status_code=400, detail="consent required")
+        notice_version = str(payload.get("noticeVersion") or "")
+        if notice_version != "portal-privacy-v1":
+            raise HTTPException(status_code=400, detail="privacy notice version required")
         try:
             contact = sanitize_contact(str(payload.get("contact") or ""))
         except ValueError as exc:
@@ -820,15 +904,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         purpose = sanitize_text(str(payload.get("purpose") or ""), max_length=500)
         if not purpose:
             raise HTTPException(status_code=400, detail="purpose required")
-        body_hash = payload_hash(json.dumps({"contact": contact, "purpose": purpose, "consent": True}, sort_keys=True))
+        body_hash = payload_hash(
+            json.dumps({"contact": contact, "purpose": purpose, "consent": True, "noticeVersion": notice_version}, sort_keys=True)
+        )
         existing = conn.execute(
-            "SELECT lead_id, status, payload_hash FROM leads WHERE tenant_id = ? AND site_id = ? AND idempotency_key = ?",
+            "SELECT lead_id, status, payload_hash, consent_state FROM leads WHERE tenant_id = ? AND site_id = ? AND idempotency_key = ?",
             (binding.tenant_id, binding.site_id, idem),
         ).fetchone()
         if existing:
             if existing["payload_hash"] and existing["payload_hash"] != body_hash:
                 raise HTTPException(status_code=409, detail="idempotency payload mismatch")
-            return JSONResponse({"leadId": existing["lead_id"], "handoffStatus": existing["status"]}, status_code=202)
+            status = "withdrawn" if existing["consent_state"] == "withdrawn" or existing["status"] == "withdrawn" else existing["status"]
+            return JSONResponse({"leadId": existing["lead_id"], "handoffStatus": status}, status_code=202)
         dedupe = contact_hmac(hmac_secret, contact)
         duplicate = conn.execute(
             "SELECT lead_id, status FROM leads WHERE tenant_id = ? AND site_id = ? AND dedupe_key = ?",
@@ -837,6 +924,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if duplicate:
             return JSONResponse({"leadId": duplicate["lead_id"], "handoffStatus": duplicate["status"]}, status_code=202)
         lead_id = str(uuid.uuid4())
+        receipt = secrets.token_urlsafe(32)
+        receipt_hash = payload_hash(receipt)
         status = "queued"
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         try:
@@ -845,8 +934,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 """
                 INSERT INTO leads (
                   lead_id, tenant_id, site_id, consent_at, source, contact_encrypted, purpose, status, external_ref,
-                  dedupe_key, idempotency_key, created_at, payload_hash
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
+                  dedupe_key, idempotency_key, created_at, payload_hash, notice_version, receipt_token_hash, consent_state
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'granted')
                 """,
                 (
                     lead_id,
@@ -861,6 +950,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     idem,
                     now,
                     body_hash,
+                    notice_version,
+                    receipt_hash,
                 ),
             )
             conn.execute(
@@ -883,7 +974,50 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             conn.rollback()
             raise
         write_audit(conn, actor=None, tenant_id=binding.tenant_id, resource=lead_id, action="lead_created")
-        return JSONResponse({"leadId": lead_id, "handoffStatus": status}, status_code=202)
+        return JSONResponse(
+            {"leadId": lead_id, "handoffStatus": status, "receiptToken": receipt, "noticeVersion": notice_version},
+            status_code=202,
+        )
+
+    @app.post("/api/public/leads/withdraw")
+    async def withdraw_lead(request: Request):
+        binding = binding_or_404(request)
+        payload = await request.json()
+        receipt = str(payload.get("receiptToken") or "")
+        if not receipt:
+            raise HTTPException(status_code=400, detail="receipt token required")
+        receipt_hash = payload_hash(receipt)
+        lead = conn.execute(
+            "SELECT * FROM leads WHERE tenant_id = ? AND site_id = ? AND receipt_token_hash = ?",
+            (binding.tenant_id, binding.site_id, receipt_hash),
+        ).fetchone()
+        if not lead:
+            raise HTTPException(status_code=404, detail="lead not found")
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            conn.execute(
+                """
+                UPDATE leads
+                SET consent_withdrawn_at = COALESCE(consent_withdrawn_at, ?), consent_state = 'withdrawn', status = 'withdrawn'
+                WHERE lead_id = ?
+                """,
+                (now, lead["lead_id"]),
+            )
+            conn.execute(
+                "UPDATE lead_outbox SET state = 'cancelled' WHERE lead_id = ? AND state = 'queued'",
+                (lead["lead_id"],),
+            )
+            conn.execute(
+                "UPDATE handoff_attempts SET state = 'cancelled' WHERE lead_id = ? AND state = 'queued'",
+                (lead["lead_id"],),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        write_audit(conn, actor=None, tenant_id=binding.tenant_id, resource=lead["lead_id"], action="lead_withdrawn")
+        return {"leadId": lead["lead_id"], "handoffStatus": "withdrawn"}
 
     @app.post("/api/admin/leads/{lead_id}/handoff")
     async def retry_handoff(request: Request, lead_id: str):
@@ -892,6 +1026,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         lead = conn.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
         if not lead or lead["tenant_id"] != user["tenantId"]:
             raise HTTPException(status_code=403, detail="no lead permission")
+        if lead["status"] == "withdrawn" or (lead["consent_state"] if "consent_state" in lead.keys() else None) == "withdrawn":
+            raise HTTPException(status_code=409, detail="consent withdrawn")
         idem = request.headers.get("Idempotency-Key")
         if not idem:
             raise HTTPException(status_code=400, detail="Idempotency-Key required")
@@ -925,8 +1061,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         session = store.get_session(request.cookies.get(rp_cookie(rp_name)))
         payload = None
         if session:
-            user = identity_user(session["subject_id"])
-            if user:
+            user = identity_user(session["subject_id"], sid=session["sid"] if "sid" in session.keys() else None, fresh=True)
+            if user and user.get("authSessionActive"):
                 payload = {"subject_id": session["subject_id"], "tenant_id": session["tenant_id"]}
             else:
                 store.revoke_session(session["session_id"])
@@ -973,8 +1109,14 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             )
         except Exception as exc:
             raise HTTPException(status_code=400, detail="invalid callback") from exc
-        user = identity_user(claims["sub"])
-        if not user:
+        try:
+            info = fetch_userinfo(settings.auth_issuer, token["access_token"])
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="invalid callback") from exc
+        if info.get("sub") != claims["sub"]:
+            raise HTTPException(status_code=400, detail="subject mismatch")
+        user = identity_user(claims["sub"], sid=info.get("sid"), fresh=True)
+        if not user or not info.get("sid") or user.get("authSessionActive") is False:
             raise HTTPException(status_code=403, detail="user not provisioned")
         session_id = store.create_session(
             subject_id=user["subjectId"],
@@ -982,6 +1124,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             organization_id=user["organizations"][0]["organization_id"],
             id_token=token.get("id_token"),
             issuer=settings.auth_issuer,
+            sid=info.get("sid"),
+            surface="rp",
+            host=request_host(request),
+            client_id=client_id,
         )
         response = RedirectResponse(f"/rp/{rp_name}", status_code=302)
         response.set_cookie(

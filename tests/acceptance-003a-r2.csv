@@ -1,0 +1,40 @@
+id,gate,priority,old_case,scenario,required_evidence,status
+R2-01,G0,P0,003-01,实际HEAD与历史矩阵,逐项保留历史并标证据,PASS
+R2-02,G0,P0,003-02,锁定依赖与wheel构建,实际CI日志及hash,NOT RUN
+R2-03,G0,P0,003-03,Browser CI强制失败,故意失败case非零与正常CI,NOT RUN
+R2-04,G0,P0,003-03,生产build启动和所有进程清理,CI buildID与readiness及日志,NOT RUN
+R2-05,G1,P0,003-04,两个独立测试RP一次密码,真实浏览器两端API,PASS
+R2-06,G1,P0,003-05,workspace/admin cookie与服务端surface绑定,各自正向和跨用负向,PASS
+R2-07,G1,P0,003-06,RP state TTL绑定及回放拒绝,双浏览器负向,NOT RUN
+R2-08,G1,P0,003-07,各RP退出冻结含页面与API,时间序列和批准SLA,PASS
+R2-09,G1,P0,003-07,重新登录不复活旧sid,双浏览器及旧session拒绝,NOT RUN
+R2-10,G1,P0,003-09,目录故障及非法结构,敏感写拒绝与正常恢复,PASS
+R2-11,G1,P0,003-09,同租户不同组织及site隔离,角色和资源负向,NOT RUN
+R2-12,G1,P0,003-08,独立secret与轮换权限,普通目录token拒绝,PASS
+R2-13,G1,P0,003-08,旧有效token轮换窗口完整验签,旧新token非敏感元数据,PASS
+R2-14,G1,P0,003-08,kid不复用且并发原子,连续轮换重启测试,NOT RUN
+R2-15,G1,P0,003-10,真实反代Origin/Host/CSRF,伪造头与不同端口拒绝,PASS
+R2-16,G1,P0,003-11,多Set-Cookie浏览器透传删除,真实Cookie元数据,PASS
+R2-17,G1,P0,003-11,流式请求响应上限及deadline,超限和超时断言,NOT RUN
+R2-18,G1,P0,003-11,空状态及安全redirect,HEAD/204/304与负向测试,NOT RUN
+R2-19,G1,P0,003-12,fixture非dev禁止和安全启动,独立进程启动负向,PASS
+R2-20,G1,P0,003-13,独立卷与secret最小权限,物理配置及拒绝证据,PASS
+R2-21,G1,P0,003-23,本地可信envelope与篡改重算拒绝,外部固定digest或签名fixture,PASS
+R2-22,G1,P0,003-24,pending或未知origin禁止launch,状态及精确allowlist负向,PASS
+R2-23,G2,P0,003-14,第三站仅配置新增,实际页面及同BuildID,PASS
+R2-24,G2,P0,003-15,多块与真正多语言编辑,语言/页面/块差异,NOT RUN
+R2-25,G2,P0,003-16,预览精确授权及HTML no-store/noindex,真实页面和负向响应,PASS
+R2-26,G2,P0,003-17,审核退回再发布及回滚,角色完整E2E和审计,PASS
+R2-27,G2,P0,003-18,双浏览器同draft并发CAS,第二写409且首写保留,PASS
+R2-28,G2,P0,003-18,发布回滚CAS及旧发布基准冲突,DB和浏览器负向,PASS
+R2-29,G2,P0,003-15,已发布无draft后再编辑,页面正确初始化,PASS
+R2-30,G2,P0,003-19,双域桌面及移动真实构建,四场景截图及scrollWidth,PASS
+R2-31,G2,P0,003-20,跨站语言SEO及缓存隔离,HTTP浏览器及发布证据,NOT RUN
+R2-32,G2,P0,003-21,告知版本和撤回本地事务,真实表单及授权负向,PASS
+R2-33,G2,P0,003-21,撤回和重试竞态不复活,DB/outbox与幂等证据,PASS
+R2-34,G2,P0,003-21,公开教育及大中专内容真实,审核与页面对照,PASS
+R2-35,G3a,P0,003-22,平台真实registry及pin,003B-R1平台PR和CI,BLOCKED
+R2-36,G3a,P0,003-23,真实平台发布快照信任链,真实发布commit和验真,BLOCKED
+R2-37,G3b,P0,003-25至30,AC和DT真实集成,003B-R1全部真实矩阵,BLOCKED
+R2-38,G4,P0,003-31至33,staging部署与安全运维,真实TLS备份压测演练,BLOCKED
+R2-39,G5,P1,003-34,MindOS授权自动化,真实授权任务回执,BLOCKED

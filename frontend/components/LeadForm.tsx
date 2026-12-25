@@ -2,26 +2,63 @@
 
 import { FormEvent, useState } from "react";
 
+function requestId(): string {
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function LeadForm() {
   const [result, setResult] = useState("");
+  const [receipt, setReceipt] = useState("");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const response = await fetch("/api/public/leads", {
+    try {
+      const response = await fetch("/api/public/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": requestId(),
+        },
+        body: JSON.stringify({
+          contact: data.get("contact"),
+          purpose: data.get("purpose"),
+          consent: data.get("consent") === "true",
+          noticeVersion: "portal-privacy-v1",
+        }),
+      });
+      const payload = await response.json();
+      setResult(
+        response.ok
+          ? `已受理，编号 ${payload.leadId}，转交状态 ${payload.handoffStatus}。撤回凭证仅显示一次，请自行保存。`
+          : payload.detail || "提交失败",
+      );
+      if (response.ok && payload.receiptToken) {
+        setReceipt(payload.receiptToken);
+        setResult((prev) => `${prev} 撤回凭证：${payload.receiptToken}`);
+      }
+    } catch {
+      setResult("提交失败");
+    }
+  }
+
+  async function withdraw() {
+    if (!receipt) return;
+    const response = await fetch("/api/public/leads/withdraw", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Idempotency-Key": crypto.randomUUID(),
-      },
-      body: JSON.stringify({
-        contact: data.get("contact"),
-        purpose: data.get("purpose"),
-        consent: data.get("consent") === "true",
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ receiptToken: receipt }),
     });
     const payload = await response.json();
-    setResult(response.ok ? `已受理，编号 ${payload.leadId}，转交状态 ${payload.handoffStatus}` : payload.detail || "提交失败");
+    setResult(response.ok ? `已撤回，编号 ${payload.leadId}` : payload.detail || "撤回失败");
   }
 
   return (
@@ -36,9 +73,10 @@ export function LeadForm() {
       </label>
       <label>
         <input type="checkbox" name="consent" value="true" required />
-        我同意按咨询目的处理上述联系方式
+        我已阅读 portal-privacy-v1 告知，并同意按咨询目的处理上述联系方式
       </label>
       <button className="btn" type="submit">提交</button>
+      {receipt ? <button type="button" onClick={withdraw}>撤回本次同意</button> : null}
       <p className="muted" role="status">{result}</p>
     </form>
   );

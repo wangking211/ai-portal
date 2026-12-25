@@ -8,6 +8,17 @@ const nextConfig: NextConfig = {
   },
   agentRules: false,
   allowedDevOrigins: ["127.0.0.1", "www.portal.test", "edu.portal.test", "app.portal.test", "admin.portal.test"],
+  async headers() {
+    return [
+      {
+        source: "/admin/preview",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

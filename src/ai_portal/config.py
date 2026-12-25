@@ -63,6 +63,8 @@ class Settings:
     token_ttl_seconds: int
     jwks_overlap_seconds: int
     revocation_sla_seconds: int
+    registry_trusted_digest: str
+    registry_test_hmac_key: str
 
     @property
     def is_dev_like(self) -> bool:
@@ -169,7 +171,11 @@ def load_settings() -> Settings:
         token_ttl_seconds=int(_env("AI_PORTAL_TOKEN_TTL", str(TOKEN_TTL_SECONDS))),
         jwks_overlap_seconds=int(_env("AI_PORTAL_JWKS_OVERLAP", str(JWKS_OVERLAP_SECONDS))),
         revocation_sla_seconds=int(_env("AI_PORTAL_REVOCATION_SLA", str(REVOCATION_SLA_SECONDS))),
+        registry_trusted_digest=_env("AI_PORTAL_REGISTRY_TRUSTED_DIGEST", ""),
+        registry_test_hmac_key=_env("AI_PORTAL_REGISTRY_TEST_HMAC_KEY", ""),
     )
+    if settings.jwks_overlap_seconds < settings.token_ttl_seconds + CLOCK_SKEW_SECONDS:
+        raise RuntimeError("JWKS overlap must cover token TTL and clock skew")
     _assert_safe_boot(settings)
     return settings
 
@@ -208,6 +214,10 @@ def _assert_safe_boot(settings: Settings) -> None:
         problems.append("AI_PORTAL_HMAC_SECRET is required")
     if settings.identity_data_dir == settings.data_dir:
         problems.append("AI_PORTAL_IDENTITY_DATA must be a separate directory")
+    if settings.registry_test_hmac_key:
+        problems.append("test registry HMAC key is not allowed")
+    if not settings.registry_trusted_digest:
+        problems.append("AI_PORTAL_REGISTRY_TRUSTED_DIGEST is required")
     if settings.trusted_proxy and not settings.trusted_proxy_cidrs:
         problems.append("trusted proxy requires AI_PORTAL_TRUSTED_PROXY_CIDRS")
     if problems:

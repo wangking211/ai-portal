@@ -16,10 +16,17 @@ export function WorkspaceActions({
     if (response.ok && payload.launchUrl) window.location.href = payload.launchUrl;
   }
 
-  async function logout() {
-    const body = new URLSearchParams({ csrf_token: me.csrfToken });
-    await fetch("/auth/logout", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
-    window.location.href = "/";
+  function logout() {
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = "/auth/logout";
+    const token = document.createElement("input");
+    token.type = "hidden";
+    token.name = "csrf_token";
+    token.value = me.csrfToken;
+    form.appendChild(token);
+    document.body.appendChild(form);
+    form.submit();
   }
 
   async function switchOrg(organizationId: string) {

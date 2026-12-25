@@ -9,9 +9,14 @@ export function middleware(request: NextRequest) {
   if (host.startsWith("admin.") && (path === "/" || path === "")) {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (path.startsWith("/admin/preview")) {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return response;
 }
 
 export const config = {
-  matcher: ["/"],
+  matcher: ["/", "/admin/preview"],
 };

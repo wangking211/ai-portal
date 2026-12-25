@@ -83,12 +83,13 @@
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Idempotency-Key": crypto.randomUUID()
+            "Idempotency-Key": (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()))
           },
           body: JSON.stringify({
             contact: data.get("contact"),
             purpose: data.get("purpose"),
-            consent: data.get("consent") === "true"
+            consent: data.get("consent") === "true",
+            noticeVersion: "portal-privacy-v1"
           })
         });
         const payload = await response.json();

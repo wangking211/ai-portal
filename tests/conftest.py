@@ -26,6 +26,7 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     auth_port = _free_port()
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("AI_PORTAL_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("AI_PORTAL_IDENTITY_DATA", str(tmp_path / "identity"))
     monkeypatch.setenv("AI_PORTAL_AUTH_HOST", "127.0.0.1")
     monkeypatch.setenv("AI_PORTAL_AUTH_PORT", str(auth_port))
     monkeypatch.setenv("AI_PORTAL_AUTH_ISSUER", f"http://127.0.0.1:{auth_port}")

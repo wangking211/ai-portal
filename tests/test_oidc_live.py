@@ -30,6 +30,7 @@ def live_stack(tmp_path, monkeypatch):
     portal_port = _free_port()
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("AI_PORTAL_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("AI_PORTAL_IDENTITY_DATA", str(tmp_path / "identity"))
     monkeypatch.setenv("AI_PORTAL_AUTH_HOST", "127.0.0.1")
     monkeypatch.setenv("AI_PORTAL_AUTH_PORT", str(auth_port))
     monkeypatch.setenv("AI_PORTAL_HOST", "127.0.0.1")
@@ -181,6 +182,60 @@ def test_second_rp_same_sub_without_password(live_stack):
             nonce="nonce-beta",
         )
         assert claims["sub"] == first["claims"]["sub"] == "user-alice"
+
+
+def test_rotated_jwks_keeps_old_id_token_verifiable(live_stack):
+    from ai_portal.keys import rotate_jwks
+
+    issuer = live_stack["auth"]
+    portal = live_stack["portal"]
+    first = _login_rp(issuer, portal, "rp-alpha", f"{portal}/rp/alpha/callback", live_stack["settings"])
+    old_token = first["token"]["id_token"]
+    old_kid = first["claims"].get("kid") or __import__("jwt").get_unverified_header(old_token)["kid"]
+    rotated = rotate_jwks(live_stack["settings"].jwks_path, overlap_seconds=live_stack["settings"].jwks_overlap_seconds)
+    still = verify_id_token(issuer=issuer, client_id="rp-alpha", id_token=old_token, nonce="nonce-rp-alpha")
+    from ai_portal.clients import load_client_secret
+    from ai_portal.oidc_rp import authorize_url, exchange_code, pkce_pair
+    from urllib.parse import parse_qs, urlparse
+
+    verifier, challenge = pkce_pair()
+    url = authorize_url(
+        issuer=issuer,
+        client_id="rp-alpha",
+        redirect_uri=f"{portal}/rp/alpha/callback",
+        state="state-rotate",
+        nonce="nonce-rotate",
+        challenge=challenge,
+    )
+    with httpx.Client(follow_redirects=False, timeout=10.0) as client:
+        first_hop = client.get(url)
+        login_url = first_hop.headers["location"]
+        login_page = client.get(login_url if login_url.startswith("http") else issuer + login_url)
+        marker = 'name="csrf_token" value="'
+        start = login_page.text.index(marker) + len(marker)
+        csrf = login_page.text[start : login_page.text.index('"', start)]
+        posted = client.post(
+            login_url if login_url.startswith("http") else issuer + login_url,
+            data={"username": "alice", "password": "PortalDemo!23", "csrf_token": csrf},
+        )
+        nxt = posted.headers["location"]
+        authorized = client.get(nxt if nxt.startswith("http") else issuer + nxt)
+        code = parse_qs(urlparse(authorized.headers["location"]).query)["code"][0]
+        token = exchange_code(
+            issuer=issuer,
+            client_id="rp-alpha",
+            client_secret=load_client_secret(live_stack["settings"], "rp-alpha"),
+            redirect_uri=f"{portal}/rp/alpha/callback",
+            code=code,
+            verifier=verifier,
+        )
+    new_claims = verify_id_token(issuer=issuer, client_id="rp-alpha", id_token=token["id_token"], nonce="nonce-rotate")
+    new_kid = __import__("jwt").get_unverified_header(token["id_token"])["kid"]
+    assert new_claims["sub"] == "user-alice"
+    assert still["sub"] == "user-alice"
+    assert rotated["active_kid"] != old_kid
+    assert new_kid == rotated["active_kid"]
+    assert new_kid != old_kid
 
 
 def test_rejects_password_grant_and_plain_pkce(live_stack):

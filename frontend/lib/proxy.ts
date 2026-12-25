@@ -4,22 +4,86 @@ const API_BASE = process.env.PORTAL_API_BASE || "http://127.0.0.1:8080";
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 8000;
-const ALLOWED_PREFIXES = ["/api/", "/auth/"];
-const ALLOWED_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
+const HOP_BY_HOP = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailers",
+  "transfer-encoding",
+  "upgrade",
+  "set-cookie",
+  "content-encoding",
+  "content-length",
+]);
 
-function allowedPath(path: string): boolean {
-  return ALLOWED_PREFIXES.some((prefix) => path.startsWith(prefix));
+const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit)(\/.*)?$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback))?$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/(revisions|preview)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/leads\/[0-9a-f-]+\/handoff$/ },
+  { methods: new Set(["GET", "HEAD", "POST"]), pattern: /^\/auth\/(login|callback|logout)$/ },
+];
+
+function allowed(method: string, path: string): boolean {
+  if (path.includes("%") || path.includes("..") || path.includes("//") || path.includes("\\")) return false;
+  return ROUTE_RULES.some((rule) => rule.methods.has(method) && rule.pattern.test(path));
+}
+
+async function readLimited(stream: ReadableStream<Uint8Array> | null, maxBytes: number, deadline: number): Promise<Uint8Array> {
+  if (!stream) return new Uint8Array();
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      if (Date.now() > deadline) {
+        await reader.cancel();
+        throw new Error("timeout");
+      }
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new Error("too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
 }
 
 export async function proxyToPortal(request: NextRequest, path: string) {
-  if (!ALLOWED_METHODS.has(request.method) || !allowedPath(path)) {
+  if (!allowed(request.method, path)) {
     return new Response(JSON.stringify({ detail: "proxy path rejected" }), { status: 404 });
   }
-  const host = request.headers.get("host") || "127.0.0.1";
-  const url = `${API_BASE}${path}${request.nextUrl.search}`;
+  const declared = request.headers.get("content-length");
+  if (declared && Number(declared) > MAX_BODY_BYTES) {
+    return new Response(JSON.stringify({ detail: "request body too large" }), { status: 413 });
+  }
+  const host = request.headers.get("host") || "";
+  if (!host) {
+    return new Response(JSON.stringify({ detail: "host required" }), { status: 400 });
+  }
+  const deadline = Date.now() + UPSTREAM_TIMEOUT_MS;
   const headers = new Headers();
   headers.set("X-Portal-Site-Host", host);
-  const token = process.env.AI_PORTAL_PROXY_TOKEN || process.env.PORTAL_INTERNAL_TOKEN || "";
+  const token = process.env.AI_PORTAL_PROXY_TOKEN || "";
+  if (!token && process.env.NODE_ENV === "production") {
+    return new Response(JSON.stringify({ detail: "proxy token missing" }), { status: 503 });
+  }
   if (token) headers.set("X-Portal-Internal-Token", token);
   const cookie = request.headers.get("cookie");
   if (cookie) headers.set("Cookie", cookie);
@@ -29,39 +93,53 @@ export async function proxyToPortal(request: NextRequest, path: string) {
   if (csrf) headers.set("X-CSRF-Token", csrf);
   const idem = request.headers.get("idempotency-key");
   if (idem) headers.set("Idempotency-Key", idem);
+  const origin = request.headers.get("origin");
+  if (origin) headers.set("Origin", origin);
+  const referer = request.headers.get("referer");
+  if (referer) headers.set("Referer", referer);
+  headers.set("X-Forwarded-Proto", request.nextUrl.protocol.replace(":", ""));
   const init: RequestInit = {
     method: request.method,
     headers,
     redirect: "manual",
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
   };
   if (request.method !== "GET" && request.method !== "HEAD") {
-    const body = await request.arrayBuffer();
-    if (body.byteLength > MAX_BODY_BYTES) {
-      return new Response(JSON.stringify({ detail: "request body too large" }), { status: 413 });
+    try {
+      init.body = await readLimited(request.body, MAX_BODY_BYTES, deadline);
+    } catch (error) {
+      const timeout = error instanceof Error && error.message === "timeout";
+      return new Response(JSON.stringify({ detail: timeout ? "request timeout" : "request body too large" }), {
+        status: timeout ? 504 : 413,
+      });
     }
-    init.body = body;
   }
   let upstream: Response;
   try {
-    upstream = await fetch(url, init);
+    upstream = await fetch(`${API_BASE}${path}${request.nextUrl.search}`, init);
   } catch {
     return new Response(JSON.stringify({ detail: "upstream timeout" }), { status: 504 });
   }
+  if (typeof upstream.headers.getSetCookie !== "function") {
+    return new Response(JSON.stringify({ detail: "set-cookie forwarding unavailable" }), { status: 502 });
+  }
   const responseHeaders = new Headers();
-  const cookies =
-    typeof upstream.headers.getSetCookie === "function" ? upstream.headers.getSetCookie() : [];
   upstream.headers.forEach((value, key) => {
-    const lower = key.toLowerCase();
-    if (lower === "transfer-encoding" || lower === "set-cookie") return;
-    responseHeaders.append(key, value);
+    if (!HOP_BY_HOP.has(key.toLowerCase())) responseHeaders.append(key, value);
   });
-  for (const cookieValue of cookies) {
+  for (const cookieValue of upstream.headers.getSetCookie()) {
     responseHeaders.append("Set-Cookie", cookieValue);
   }
-  const buffer = await upstream.arrayBuffer();
-  if (buffer.byteLength > MAX_RESPONSE_BYTES) {
-    return new Response(JSON.stringify({ detail: "upstream response too large" }), { status: 502 });
+  if (request.method === "HEAD" || upstream.status === 204 || upstream.status === 304) {
+    return new Response(null, { status: upstream.status, headers: responseHeaders });
   }
-  return new Response(buffer, { status: upstream.status, headers: responseHeaders });
+  try {
+    const body = await readLimited(upstream.body, MAX_RESPONSE_BYTES, deadline);
+    return new Response(body, { status: upstream.status, headers: responseHeaders });
+  } catch (error) {
+    const timeout = error instanceof Error && error.message === "timeout";
+    return new Response(JSON.stringify({ detail: timeout ? "upstream timeout" : "upstream response too large" }), {
+      status: timeout ? 504 : 502,
+    });
+  }
 }

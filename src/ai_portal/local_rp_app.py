@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import html
 import os
 import secrets
+import time
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -17,6 +19,7 @@ RP_SPECS = {
     "course": {
         "client_id": "course-portal-test",
         "cookie": "course_rp_session",
+        "txn": "course_rp_txn",
         "title": "本地课程测试 RP",
         "port": 8201,
         "host": "course.portal.test",
@@ -24,11 +27,13 @@ RP_SPECS = {
     "tutor": {
         "client_id": "tutor-portal-test",
         "cookie": "tutor_rp_session",
+        "txn": "tutor_rp_txn",
         "title": "本地学习测试 RP",
         "port": 8202,
         "host": "tutor.portal.test",
     },
 }
+STATE_TTL = 300
 
 
 def create_local_rp_app(kind: str) -> FastAPI:
@@ -36,12 +41,30 @@ def create_local_rp_app(kind: str) -> FastAPI:
         raise ValueError("unknown local rp")
     spec = RP_SPECS[kind]
     settings = load_settings()
+    if not settings.is_dev_like or not settings.independent_rp_enabled:
+        raise RuntimeError("independent test RP is only allowed in development/test")
     client_id = spec["client_id"]
     client_secret = load_client_secret(settings, client_id)
     public_base = os.environ.get("AI_PORTAL_RP_PUBLIC_BASE", f"http://{spec['host']}:{spec['port']}")
-    pending: dict[str, dict[str, str]] = {}
+    pending: dict[str, dict[str, Any]] = {}
     sessions: dict[str, dict[str, Any]] = {}
     app = FastAPI(title=spec["title"])
+
+    def _session(request: Request) -> dict[str, Any] | None:
+        session = sessions.get(request.cookies.get(spec["cookie"]) or "")
+        if not session:
+            return None
+        if session.get("host") != spec["host"] or session.get("clientId") != client_id:
+            return None
+        try:
+            info = fetch_userinfo(settings.auth_issuer, session["access_token"])
+        except Exception:
+            sessions.pop(request.cookies.get(spec["cookie"]) or "", None)
+            return None
+        if info.get("sub") != session.get("sub"):
+            sessions.pop(request.cookies.get(spec["cookie"]) or "", None)
+            return None
+        return session
 
     @app.get("/health")
     def health():
@@ -49,17 +72,21 @@ def create_local_rp_app(kind: str) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request):
-        session = sessions.get(request.cookies.get(spec["cookie"]) or "")
+        session = _session(request)
         if not session:
-            body = f"<p>未登录</p><p><a href='/login'>登录</a></p>"
+            body = "<p>未登录</p><p><a href='/login'>登录</a></p>"
         else:
             body = (
-                f"<p>已登录</p><p>sub={session['sub']}</p>"
-                f"<p>issuer={session['issuer']}</p><p>tenant={session.get('tenantId')}</p>"
-                f"<form method='post' action='/logout'><button>退出本 RP</button></form>"
+                f"<p>已登录</p><p>sub={html.escape(str(session['sub']))}</p>"
+                f"<p>issuer={html.escape(str(session['issuer']))}</p>"
+                f"<p>tenant={html.escape(str(session.get('tenantId') or ''))}</p>"
+                "<p>退出本 RP 只结束本站会话，不会退出其他产品。</p>"
+                "<form method='post' action='/logout'><button>退出本 RP</button></form>"
+                f"<p><a href='{html.escape(settings.auth_issuer)}/oauth/logout?client_id={html.escape(client_id)}&amp;scope=account&amp;post_logout_redirect_uri={html.escape(public_base)}/'>全局退出</a></p>"
             )
         return HTMLResponse(
-            f"<!doctype html><html lang='zh-CN'><body><h1>{spec['title']}</h1>"
+            "<!doctype html><html lang='zh-CN'><body>"
+            f"<h1>{html.escape(spec['title'])}</h1>"
             f"<p>这是独立 origin 测试 RP，不是生产产品。</p>{body}</body></html>"
         )
 
@@ -68,7 +95,15 @@ def create_local_rp_app(kind: str) -> FastAPI:
         verifier, challenge = pkce_pair()
         state = new_state()
         nonce = new_state()
-        pending[state] = {"verifier": verifier, "nonce": nonce}
+        browser_id = secrets.token_urlsafe(24)
+        pending[state] = {
+            "verifier": verifier,
+            "nonce": nonce,
+            "browser_id": browser_id,
+            "host": spec["host"],
+            "client_id": client_id,
+            "expires_at": time.time() + STATE_TTL,
+        }
         url = authorize_url(
             issuer=settings.auth_issuer,
             client_id=client_id,
@@ -77,13 +112,19 @@ def create_local_rp_app(kind: str) -> FastAPI:
             nonce=nonce,
             challenge=challenge,
         )
-        return RedirectResponse(url, status_code=302)
+        response = RedirectResponse(url, status_code=302)
+        response.set_cookie(spec["txn"], browser_id, httponly=True, samesite="lax", path="/")
+        return response
 
     @app.get("/callback")
-    def callback(code: str | None = None, state: str | None = None):
+    def callback(request: Request, code: str | None = None, state: str | None = None):
         saved = pending.pop(state or "", None)
         if not code or not saved:
             raise HTTPException(status_code=400, detail="invalid callback")
+        if saved["expires_at"] < time.time():
+            raise HTTPException(status_code=400, detail="state expired")
+        if saved["browser_id"] != request.cookies.get(spec["txn"]) or saved["host"] != spec["host"] or saved["client_id"] != client_id:
+            raise HTTPException(status_code=400, detail="state browser mismatch")
         token = exchange_code(
             issuer=settings.auth_issuer,
             client_id=client_id,
@@ -99,28 +140,35 @@ def create_local_rp_app(kind: str) -> FastAPI:
             nonce=saved["nonce"],
         )
         info = fetch_userinfo(settings.auth_issuer, token["access_token"])
+        if info.get("sub") != claims.get("sub"):
+            raise HTTPException(status_code=400, detail="subject mismatch")
         session_id = secrets.token_urlsafe(24)
         sessions[session_id] = {
             "sub": claims["sub"],
             "issuer": settings.auth_issuer,
             "tenantId": info.get("tenant_id"),
             "access_token": token["access_token"],
+            "sid": info.get("sid"),
+            "host": spec["host"],
+            "clientId": client_id,
         }
         response = RedirectResponse("/", status_code=302)
         response.set_cookie(spec["cookie"], session_id, httponly=True, samesite="lax", path="/")
+        response.delete_cookie(spec["txn"], path="/")
         return response
 
     @app.get("/api/me")
     def me(request: Request):
-        session = sessions.get(request.cookies.get(spec["cookie"]) or "")
+        session = _session(request)
         if not session:
             raise HTTPException(status_code=401, detail="no session")
-        try:
-            info = fetch_userinfo(settings.auth_issuer, session["access_token"])
-        except Exception as exc:
-            sessions.pop(request.cookies.get(spec["cookie"]) or "", None)
-            raise HTTPException(status_code=401, detail="token revoked") from exc
-        return {"sub": info["sub"], "issuer": settings.auth_issuer, "tenantId": info.get("tenant_id"), "clientId": client_id}
+        return {
+            "sub": session["sub"],
+            "issuer": settings.auth_issuer,
+            "tenantId": session.get("tenantId"),
+            "clientId": client_id,
+            "sid": session.get("sid"),
+        }
 
     @app.post("/logout")
     def logout(request: Request):

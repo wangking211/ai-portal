@@ -12,18 +12,10 @@ def _csrf(app, session_id: str) -> str:
 
 
 def _login_session(settings, username: str) -> tuple:
-    create_auth_app(settings)
-    app = create_portal_app(settings)
-    identity = connect(settings.identity_db)
-    row = identity.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
-    orgs = json.loads(row["organizations"])
-    session_id = app.state.store.create_session(
-        subject_id=row["subject_id"],
-        tenant_id=row["tenant_id"],
-        organization_id=orgs[0]["organization_id"],
-        id_token=None,
-    )
-    return app, session_id, orgs
+    from tests.helpers import bind_session
+
+    app, session_id, row, _sid = bind_session(settings, username)
+    return app, session_id, json.loads(row["organizations"])
 
 
 def test_org_switch_rejects_foreign_org(settings):
@@ -66,11 +58,14 @@ def test_rollback_restores_previous_published_revision(settings):
     _, reviewer_session, _ = _login_session(settings, "reviewer")
     client = TestClient(app)
     original = client.get("/", headers={"Host": "www.example.test"}).text
+    from tests.helpers import cms_cas
+
     draft = client.post(
         "/api/admin/sites/corporate/draft",
         cookies={SESSION_COOKIE: editor_session},
         headers={"X-CSRF-Token": _csrf(app, editor_session)},
         json={
+            **cms_cas(client, editor_session),
             "route": "/",
             "seo": {"title": "回滚测试", "description": "回滚"},
             "blocks": [{"type": "hero", "kicker": "RB", "title": "将被回滚的标题", "body": "临时发布"}],
@@ -81,14 +76,14 @@ def test_rollback_restores_previous_published_revision(settings):
         "/api/admin/sites/corporate/submit",
         cookies={SESSION_COOKIE: editor_session},
         headers={"X-CSRF-Token": _csrf(app, editor_session)},
-        json={"revision": revision},
+        json={"revision": revision, **cms_cas(client, editor_session)},
     )
     assert submitted.status_code == 200
     published = client.post(
         "/api/admin/sites/corporate/publish",
         cookies={SESSION_COOKIE: reviewer_session},
         headers={"X-CSRF-Token": _csrf(app, reviewer_session)},
-        json={"revision": revision},
+        json={"revision": revision, "expectedPointer": 1},
     )
     assert published.status_code == 200
     assert "将被回滚的标题" in client.get("/", headers={"Host": "www.example.test"}).text
@@ -96,7 +91,7 @@ def test_rollback_restores_previous_published_revision(settings):
         "/api/admin/sites/corporate/rollback",
         cookies={SESSION_COOKIE: reviewer_session},
         headers={"X-CSRF-Token": _csrf(app, reviewer_session)},
-        json={"revision": 1},
+        json={"revision": 1, "expectedPointer": revision},
     )
     assert rolled.status_code == 200
     restored = client.get("/", headers={"Host": "www.example.test"}).text

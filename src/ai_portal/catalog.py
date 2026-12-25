@@ -25,6 +25,11 @@ def snapshot_digest(products: list[dict[str, Any]]) -> str:
     return hashlib.sha256(_canonical(products).encode("utf-8")).hexdigest()
 
 
+def envelope_digest(payload: dict[str, Any]) -> str:
+    body = {key: value for key, value in payload.items() if key not in {"digest", "signature"}}
+    return hashlib.sha256(_canonical(body).encode("utf-8")).hexdigest()
+
+
 def _parse_time(value: str | None) -> datetime | None:
     if not value:
         return None
@@ -109,21 +114,75 @@ def _pending_products() -> list[dict[str, Any]]:
     ]
 
 
-def verify_snapshot(payload: dict[str, Any]) -> list[dict[str, Any]]:
+ALLOWED_SNAPSHOT_FIELDS = {
+    "schemaVersion",
+    "revision",
+    "sourceCommit",
+    "issuedAt",
+    "expiresAt",
+    "products",
+    "digest",
+    "signature",
+}
+ALLOWED_PRODUCT_FIELDS = {
+    "productId",
+    "displayName",
+    "launchUrl",
+    "oidcClientId",
+    "audience",
+    "entitlement",
+    "status",
+    "integrationStatus",
+    "summary",
+    "allowedOrigin",
+}
+
+
+def verify_snapshot(
+    payload: dict[str, Any],
+    *,
+    trusted_digest: str = "",
+    test_hmac_key: str = "",
+) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict):
+        raise CatalogUntrusted("snapshot must be an object")
+    unknown = set(payload) - ALLOWED_SNAPSHOT_FIELDS
+    if unknown:
+        raise CatalogUntrusted("snapshot has unknown fields")
+    if payload.get("schemaVersion") != "portal-registry-v1":
+        raise CatalogUntrusted("snapshot schema rejected")
     products = payload.get("products")
     if not isinstance(products, list) or not products:
         raise CatalogUntrusted("snapshot products missing")
+    ids = [item.get("productId") for item in products if isinstance(item, dict)]
+    if len(ids) != len(products) or len(set(ids)) != len(ids) or any(not item for item in ids):
+        raise CatalogUntrusted("snapshot product ids invalid")
     digest = str(payload.get("digest") or "")
-    if not digest or digest != snapshot_digest(products):
+    if not digest or digest != envelope_digest(payload):
         raise CatalogUntrusted("snapshot digest mismatch")
+    issued = _parse_time(payload.get("issuedAt"))
     expires = _parse_time(payload.get("expiresAt"))
-    if expires and expires < datetime.now(timezone.utc):
-        raise CatalogUntrusted("snapshot expired")
-    source = str(payload.get("sourceCommit") or payload.get("source") or "")
-    if not source:
+    now = datetime.now(timezone.utc)
+    if not issued or not expires or expires <= issued or expires < now or issued > now:
+        raise CatalogUntrusted("snapshot time window invalid")
+    source = str(payload.get("sourceCommit") or "")
+    revision = str(payload.get("revision") or "")
+    if not source or not revision:
         raise CatalogUntrusted("snapshot source missing")
+    signature = str(payload.get("signature") or "")
+    trusted = bool(trusted_digest) and digest == trusted_digest
+    if test_hmac_key and signature:
+        expected = hashlib.sha256(f"{test_hmac_key}:{digest}".encode("utf-8")).hexdigest()
+        trusted = trusted or signature == expected
+    if not trusted:
+        raise CatalogUntrusted("snapshot source is not pinned or signed")
     for item in products:
+        extra = set(item) - ALLOWED_PRODUCT_FIELDS
+        if extra:
+            raise CatalogUntrusted("product has unknown fields")
         url = item.get("launchUrl")
+        if item.get("status") in {"pending", "pending-real-integration"} and url:
+            raise CatalogUntrusted("pending product must not expose launch url")
         if not url:
             continue
         parsed = urlparse(str(url))
@@ -133,6 +192,9 @@ def verify_snapshot(payload: dict[str, Any]) -> list[dict[str, Any]]:
             raise CatalogUntrusted("invalid launch url")
         if parsed.hostname in {"127.0.0.1", "localhost"} and parsed.scheme != "http":
             raise CatalogUntrusted("invalid local launch url")
+        allowed_origin = item.get("allowedOrigin")
+        if not allowed_origin or allowed_origin != f"{parsed.scheme}://{parsed.netloc}":
+            raise CatalogUntrusted("launch origin is not independently allowlisted")
     return products
 
 
@@ -146,8 +208,12 @@ def load_catalog(settings: Settings) -> list[dict[str, Any]]:
     if snapshot.exists():
         payload = json.loads(snapshot.read_text(encoding="utf-8"))
         try:
-            products = verify_snapshot(payload)
-            source = "verified-digest"
+            products = verify_snapshot(
+                payload,
+                trusted_digest=settings.registry_trusted_digest,
+                test_hmac_key=settings.registry_test_hmac_key if settings.is_dev_like else "",
+            )
+            source = "pinned-digest" if settings.registry_trusted_digest else "test-signed-fixture"
             registry_revision = str(payload.get("revision") or "snapshot")
             digest = payload.get("digest")
         except CatalogUntrusted:
@@ -172,8 +238,12 @@ def load_catalog(settings: Settings) -> list[dict[str, Any]]:
         item["registrySource"] = source
         item["registryRevision"] = registry_revision
         item["registryDigest"] = digest
-        item["allowedOrigin"] = None
-        if item.get("launchUrl"):
+        if (
+            not item.get("allowedOrigin")
+            and item.get("launchUrl")
+            and settings.is_dev_like
+            and item.get("status") == "local-rp"
+        ):
             parsed = urlparse(item["launchUrl"])
             item["allowedOrigin"] = f"{parsed.scheme}://{parsed.netloc}"
     return products
@@ -199,15 +269,20 @@ def entitled_products(settings: Settings, entitlements: list[str]) -> list[dict[
 
 def launch_allowed(settings: Settings, product: dict[str, Any]) -> bool:
     url = product.get("launchUrl")
-    if not url:
+    if not url or product.get("status") in {"pending", "pending-real-integration"}:
         return False
     parsed = urlparse(url)
-    if parsed.username or parsed.password:
+    if parsed.username or parsed.password or parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return False
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    allowed_origin = product.get("allowedOrigin")
+    if not allowed_origin or allowed_origin != origin:
         return False
     if not settings.is_dev_like:
         if parsed.scheme != "https" or parsed.hostname in {"127.0.0.1", "localhost"}:
             return False
-        allowed_origin = product.get("allowedOrigin")
-        return bool(allowed_origin) and f"{parsed.scheme}://{parsed.netloc}" == allowed_origin
+        if parsed.port not in {None, 443}:
+            return False
+        return True
     allowed_hosts = {"127.0.0.1", "localhost"}
     return parsed.hostname in allowed_hosts

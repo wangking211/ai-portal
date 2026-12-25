@@ -20,7 +20,7 @@ from .clients import load_client_secret
 from .config import Settings, load_settings
 from .crypto import ensure_text_secret
 from .db import apply_migrations, connect
-from .keys import load_keyset, public_jwks, rotate_jwks
+from .keys import active_kid, load_keyset, public_jwks, rotate_jwks
 from .passwords import verify_password
 from .seed import seed_identity
 
@@ -136,6 +136,7 @@ class AuthorizationCode(AuthorizationCodeMixin):
     code_challenge_method: str | None
     auth_time: int | None
     expires_at: int
+    sid: str | None = None
 
     def get_redirect_uri(self) -> str:
         return self.redirect_uri
@@ -242,8 +243,8 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
         subject_id = oauth_request.user.subject_id if oauth_request.user else None
         conn.execute(
             """
-            INSERT INTO oauth_tokens (access_token, refresh_token, client_id, subject_id, scope, expires_at, revoked)
-            VALUES (?, ?, ?, ?, ?, ?, 0)
+            INSERT INTO oauth_tokens (access_token, refresh_token, client_id, subject_id, scope, expires_at, revoked, sid)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?)
             """,
             (
                 token["access_token"],
@@ -252,6 +253,7 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                 subject_id,
                 token.get("scope"),
                 expires_at,
+                getattr(oauth_request, "authorization_code", None) and getattr(oauth_request.authorization_code, "sid", None),
             ),
         )
         conn.commit()
@@ -259,7 +261,16 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     def resolve_jwks() -> KeySet:
         return load_keyset(settings.jwks_path)
 
-    server = AuthorizationServer(app, query_client, save_token, resolve_jwks)
+    class PortalAuthorizationServer(AuthorizationServer):
+        def resolve_signing_key(self, alg):
+            keyset = self.resolve_jwks()
+            kid = active_kid(settings.jwks_path)
+            key = keyset.get_by_kid(kid) if keyset is not None else None
+            if key is None:
+                return super().resolve_signing_key(alg)
+            return key
+
+    server = PortalAuthorizationServer(app, query_client, save_token, resolve_jwks)
 
     class CodeGrant(grants.AuthorizationCodeGrant):
         TOKEN_ENDPOINT_AUTH_METHODS = ["client_secret_basic", "client_secret_post", "none"]
@@ -276,12 +287,13 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                 code_challenge_method=request.payload.data.get("code_challenge_method"),
                 auth_time=int(session.get("auth_time") or time.time()),
                 expires_at=int(time.time()) + 300,
+                sid=session.get("sid"),
             )
             conn.execute(
                 """
                 INSERT INTO oauth_codes (
-                  code, client_id, redirect_uri, scope, subject_id, nonce, code_challenge, code_challenge_method, auth_time, expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  code, client_id, redirect_uri, scope, subject_id, nonce, code_challenge, code_challenge_method, auth_time, expires_at, sid
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     item.code,
@@ -294,6 +306,7 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
                     item.code_challenge_method,
                     item.auth_time,
                     item.expires_at,
+                    item.sid,
                 ),
             )
             if item.nonce:
@@ -522,7 +535,16 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
         if not user_row or user_row["status"] != "active":
             return {"error": "invalid_token"}, 401
         user = _row_user(user_row)
+        sid = row["sid"] if "sid" in row.keys() else None
+        if sid:
+            active = conn.execute(
+                "SELECT 1 FROM auth_sessions WHERE session_id = ? AND subject_id = ? AND expires_at > ?",
+                (sid, user.subject_id, int(time.time())),
+            ).fetchone()
+            if not active:
+                return {"error": "invalid_token"}, 401
         return {
+            "sid": sid,
             "sub": user.subject_id,
             "name": user.display_name,
             "preferred_username": user.username,
@@ -563,6 +585,13 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
             "entitlements": json.loads(row["entitlements"]),
             "organizations": json.loads(row["organizations"]),
             "membershipVersion": row["status"],
+            "activeSids": [
+                item["session_id"]
+                for item in conn.execute(
+                    "SELECT session_id FROM auth_sessions WHERE subject_id = ? AND expires_at > ?",
+                    (subject_id, int(time.time())),
+                ).fetchall()
+            ],
             "authSessionActive": bool(
                 conn.execute(
                     "SELECT 1 FROM auth_sessions WHERE subject_id = ? AND expires_at > ?",
@@ -572,9 +601,12 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
             "checkedAt": int(time.time()),
         }
 
+    keys_admin_token = ensure_text_secret(settings.identity_data_dir / "jwks-admin.token")
+
     @app.post("/internal/keys/rotate")
     def rotate_keys():
-        if not _directory_auth():
+        header = request.headers.get("Authorization") or ""
+        if not header.startswith("Bearer ") or not secrets.compare_digest(header[7:], keys_admin_token):
             return {"error": "unauthorized"}, 401
         data = rotate_jwks(settings.jwks_path, overlap_seconds=settings.jwks_overlap_seconds)
         return {"activeKid": data.get("active_kid"), "kids": [item.get("kid") for item in data.get("keys") or []]}
@@ -582,11 +614,15 @@ def create_auth_app(settings: Settings | None = None) -> Flask:
     @app.route("/oauth/logout", methods=["GET", "POST"])
     def logout():
         sid = session.get("sid")
+        scope = request.values.get("scope") or "session"
         if sid:
             row = conn.execute("SELECT subject_id FROM auth_sessions WHERE session_id = ?", (sid,)).fetchone()
-            conn.execute("DELETE FROM auth_sessions WHERE session_id = ?", (sid,))
-            if row:
+            if scope == "account" and row:
+                conn.execute("DELETE FROM auth_sessions WHERE subject_id = ?", (row["subject_id"],))
                 conn.execute("UPDATE oauth_tokens SET revoked = 1 WHERE subject_id = ?", (row["subject_id"],))
+            else:
+                conn.execute("DELETE FROM auth_sessions WHERE session_id = ?", (sid,))
+                conn.execute("UPDATE oauth_tokens SET revoked = 1 WHERE sid = ?", (sid,))
             conn.commit()
         session.clear()
         redirect_uri = request.values.get("post_logout_redirect_uri")

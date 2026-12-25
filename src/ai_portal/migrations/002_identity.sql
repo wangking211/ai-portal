@@ -1,0 +1,2 @@
+ALTER TABLE oauth_tokens ADD COLUMN sid TEXT;
+ALTER TABLE oauth_codes ADD COLUMN sid TEXT;

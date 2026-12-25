@@ -44,12 +44,12 @@ def test_lead_requires_consent_and_is_idempotent(settings):
     first = client.post(
         "/api/public/leads",
         headers=headers,
-        json={"contact": "13800138000", "purpose": "咨询课程", "consent": True},
+        json={"contact": "13800138000", "purpose": "咨询课程", "consent": True, "noticeVersion": "portal-privacy-v1"},
     )
     second = client.post(
         "/api/public/leads",
         headers=headers,
-        json={"contact": "13800138000", "purpose": "咨询课程", "consent": True},
+        json={"contact": "13800138000", "purpose": "咨询课程", "consent": True, "noticeVersion": "portal-privacy-v1"},
     )
     assert first.status_code == 202
     assert second.status_code == 202
@@ -65,7 +65,7 @@ def test_lead_rate_limit(settings):
         last = client.post(
             "/api/public/leads",
             headers={"Host": "www.example.test", "Idempotency-Key": f"rate-{index}"},
-            json={"contact": f"1380013800{index}", "purpose": "限流探测", "consent": True},
+            json={"contact": f"1380013800{index}", "purpose": "限流探测", "consent": True, "noticeVersion": "portal-privacy-v1"},
         )
     assert last is not None
     assert last.status_code == 429
