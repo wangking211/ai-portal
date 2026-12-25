@@ -1,0 +1,89 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { BlockItem, MediaAsset } from "@/lib/api";
+
+function initials(title: string): string {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1) return words.map((word) => word[0]).join("").slice(0, 2).toUpperCase();
+  return Array.from(title.trim()).slice(0, 2).join("").toUpperCase();
+}
+
+export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: Record<string, MediaAsset> }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const categories = useMemo(
+    () => Array.from(new Set(items.map((item) => item.category || "").filter(Boolean))),
+    [items],
+  );
+  const visible = items.filter((item) => {
+    const haystack = `${item.title || item.name || ""} ${item.body || item.summary || ""} ${item.category || ""}`.toLowerCase();
+    const matchesQuery = !query.trim() || haystack.includes(query.trim().toLowerCase());
+    const matchesCategory = !category || item.category === category;
+    return matchesQuery && matchesCategory;
+  });
+  return (
+    <>
+      <div className="site-filters" role="search">
+        <label className="site-filter-field">
+          <span className="site-visually-hidden">搜索名称、能力或场景</span>
+          <input
+            id="search"
+            type="search"
+            placeholder="搜索名称、能力或场景"
+            aria-label="搜索名称、能力或场景"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <label className="site-filter-field">
+          <span className="site-visually-hidden">按分类筛选</span>
+          <select id="category" aria-label="分类" value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">全部分类</option>
+            {categories.map((item) => (
+              <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="site-cards variant-directory" id="catalog-results">
+        {visible.map((item, index) => {
+          const title = item.title || item.name || "";
+          const body = item.body || item.summary || "";
+          const image = item.assetId ? media[item.assetId] : undefined;
+          const tag = item.category || item.status || "";
+          const className = image ? "site-card site-photo-card" : "site-card site-product-card";
+          const inner = image ? (
+            <>
+              <img src={image.url} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+              <div className="site-photo-text">
+                {tag ? <span className="site-tag">{tag}</span> : null}
+                <h3>{title}</h3>
+                <p>{body}</p>
+                {item.href ? <span className="site-more">了解详情 →</span> : null}
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="site-sig" aria-hidden="true">{initials(title)}</span>
+              {tag ? <span className="site-tag">{tag}</span> : null}
+              <h3>{title}</h3>
+              <p>{body}</p>
+              {item.href ? <span className="site-more">了解详情 →</span> : null}
+            </>
+          );
+          return item.href ? (
+            <a className={className} href={item.href} data-category={item.category || ""} key={`${item.href}-${index}`}>
+              {inner}
+            </a>
+          ) : (
+            <article className={className} data-category={item.category || ""} key={`${title}-${index}`}>
+              {inner}
+            </article>
+          );
+        })}
+      </div>
+      {visible.length === 0 ? <p className="site-empty" id="empty-filter">没有匹配的内容。</p> : null}
+    </>
+  );
+}

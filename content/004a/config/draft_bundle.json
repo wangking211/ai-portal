@@ -1,0 +1,3734 @@
+{
+  "schemaVersion": "portal.cms/v2-proposal",
+  "publicationState": "draft",
+  "sites": [
+    {
+      "id": "corporate",
+      "brand": "知习行",
+      "theme": "corporate-blue",
+      "locale": "zh-CN",
+      "proposedDomain": "www.zxixing.com",
+      "navigation": [
+        [
+          "首页",
+          "/"
+        ],
+        [
+          "产品中心",
+          "/products"
+        ],
+        [
+          "解决方案",
+          "/solutions"
+        ],
+        [
+          "关于我们",
+          "/about"
+        ],
+        [
+          "合作咨询",
+          "/contact"
+        ]
+      ],
+      "pages": {
+        "/": {
+          "seo": {
+            "title": "知习行｜AI、学习与人才",
+            "description": "面向学校、教育机构与企业的 AI 应用、学习及人才发展解决方案。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "让 AI 成为每个人和组织的成长伙伴",
+              "body": "连接知识、课程、智能导师和人才发展，构建一体化的智能服务体系。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "探索产品",
+                  "href": "/products"
+                },
+                {
+                  "label": "查看解决方案",
+                  "href": "/solutions"
+                }
+              ],
+              "kicker": "AI × 学习 × 人才"
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "核心产品",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "href": "/products/deeptutor-platform",
+                  "category": "教育学习",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "href": "/products/mind-os",
+                  "category": "组织智能",
+                  "productId": "mind-os"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "href": "/products/reading-intelligence",
+                  "category": "知识智能",
+                  "productId": "reading-intelligence"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "AITalent",
+                  "body": "AI 人才管理｜围绕人才盘点、发展、继任与培养组织企业人才管理，复用测评、课程和岗位能力服务。",
+                  "href": "/products/ai-talent",
+                  "category": "人才发展",
+                  "productId": "ai-talent"
+                }
+              ],
+              "variant": "featured"
+            },
+            {
+              "id": "b03",
+              "type": "solutions",
+              "title": "面向不同场景的一体化解决方案",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/solutions/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/training"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/solutions/study-abroad"
+                },
+                {
+                  "title": "教育机构 AI 运营",
+                  "body": "从招生咨询到教务和助教督学，减少重复操作。",
+                  "assetId": "hero",
+                  "href": "/solutions/education-ops"
+                },
+                {
+                  "title": "企业学习与人才发展",
+                  "body": "围绕组织战略、岗位能力和人才培养建立连接。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/enterprise-talent"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "从知识到能力、从学习到成长",
+              "items": [
+                {
+                  "title": "知识与课程资源"
+                },
+                {
+                  "title": "AI 教学与辅导"
+                },
+                {
+                  "title": "能力测评与发展"
+                },
+                {
+                  "title": "组织协作与运营"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products": {
+          "seo": {
+            "title": "产品中心｜知习行",
+            "description": "了解知习行各独立产品的定位与应用方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "连接知识、学习与组织智能",
+              "body": "从公共 AI 底座到教育、人才及产业应用，探索不同业务需要的产品组合。",
+              "assetId": "engineering",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "全部产品",
+              "items": [
+                {
+                  "title": "AI Platform",
+                  "body": "公共 AI 能力底座｜将模型、知识、工具和工作流组织为可复用的公共服务，帮助独立产品降低重复集成成本。",
+                  "href": "/products/ai-platform",
+                  "category": "基础设施",
+                  "productId": "ai-platform"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "href": "/products/mind-os",
+                  "category": "组织智能",
+                  "productId": "mind-os"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "href": "/products/reading-intelligence",
+                  "category": "知识智能",
+                  "productId": "reading-intelligence"
+                },
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "href": "/products/deeptutor-platform",
+                  "category": "教育学习",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "职业发展与人才市场｜连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+                  "href": "/products/career-platform",
+                  "category": "人才发展",
+                  "productId": "career-platform"
+                },
+                {
+                  "title": "AITalent",
+                  "body": "AI 人才管理｜围绕人才盘点、发展、继任与培养组织企业人才管理，复用测评、课程和岗位能力服务。",
+                  "href": "/products/ai-talent",
+                  "category": "人才发展",
+                  "productId": "ai-talent"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "内容情报与采集｜面向公开或授权来源的内容采集和整理，为研究、知识生产及内容运营提供输入。",
+                  "href": "/products/content-intelligence",
+                  "category": "知识智能",
+                  "productId": "content-intelligence"
+                },
+                {
+                  "title": "Skill Seekers",
+                  "body": "知识到技能｜将资料与知识转化为可供智能助理使用的技能包，帮助知识在任务中得到复用。",
+                  "href": "/products/skillseekers",
+                  "category": "知识智能",
+                  "productId": "skillseekers"
+                },
+                {
+                  "title": "Device Control",
+                  "body": "设备管理与智能执行｜抽象电脑及其他设备的能力，支持经授权的设备连接、任务执行与状态管理。",
+                  "href": "/products/device-control",
+                  "category": "组织智能",
+                  "productId": "device-control"
+                },
+                {
+                  "title": "Robot",
+                  "body": "AI 电商与供应链协作｜围绕商品、订单、设计、供应链与交付协作，探索 AI 驱动的个性化商业流程。",
+                  "href": "/products/robot",
+                  "category": "产业智能",
+                  "productId": "robot"
+                }
+              ],
+              "variant": "directory"
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions": {
+          "seo": {
+            "title": "行业解决方案｜知习行",
+            "description": "中小学、高校、职业培训、国际教育、教育运营与企业智能方案。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 与真实业务场景深度结合",
+              "body": "从教育教学、人才培养到知识和运营协作，围绕具体问题设计方案。",
+              "assetId": "college",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "solutions",
+              "title": "行业解决方案",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/solutions/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/training"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/solutions/study-abroad"
+                },
+                {
+                  "title": "教育机构 AI 运营",
+                  "body": "从招生咨询到教务和助教督学，减少重复操作。",
+                  "assetId": "hero",
+                  "href": "/solutions/education-ops"
+                },
+                {
+                  "title": "企业学习与人才发展",
+                  "body": "围绕组织战略、岗位能力和人才培养建立连接。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/enterprise-talent"
+                },
+                {
+                  "title": "企业知识与智能协作",
+                  "body": "把授权知识和任务执行能力组织为团队的智能工作空间。",
+                  "assetId": "engineering",
+                  "href": "/solutions/knowledge-ai"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/about": {
+          "seo": {
+            "title": "关于知习行",
+            "description": "知习行聚焦 AI、学习与人才发展。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "以 AI 连接学习与成长",
+              "body": "广州市知习行信息科技有限公司聚焦 AI 与学习、人才发展的融合。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "我们的方向",
+              "body": "构建知识、课程、学习辅导、能力评价和企业智能协作等产品能力，为不同组织探索可实施的数字化方案。"
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/partners": {
+          "seo": {
+            "title": "合作咨询｜知习行",
+            "description": "面向教育机构、学校、企业及技术伙伴。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "共建 AI 教育与产业应用",
+              "body": "欢迎学校、教育机构、企业及技术合作伙伴探索联合项目。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "合作方式",
+              "items": [
+                {
+                  "title": "课程与教研共建"
+                },
+                {
+                  "title": "机构及企业试点"
+                },
+                {
+                  "title": "技术集成与生态协作"
+                },
+                {
+                  "title": "渠道与服务伙伴"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/contact": {
+          "seo": {
+            "title": "联系知习行",
+            "description": "咨询合作与方案交流"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "一起规划您的 AI 项目",
+              "body": "请留下必要联系方式与需求，便于团队进一步沟通。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "lead_form"
+            }
+          ]
+        },
+        "/products/ai-platform": {
+          "seo": {
+            "title": "AI Platform｜公共 AI 能力底座",
+            "description": "将模型、知识、工具和工作流组织为可复用的公共服务，帮助独立产品降低重复集成成本。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI Platform · 公共 AI 能力底座",
+              "body": "将模型、知识、工具和工作流组织为可复用的公共服务，帮助独立产品降低重复集成成本。",
+              "assetId": "engineering",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "基础设施"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "面向企业技术团队、平台研发人员及合作伙伴"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "模型与供应商接入"
+                },
+                {
+                  "title": "知识与记忆能力"
+                },
+                {
+                  "title": "工作流与执行运行时"
+                },
+                {
+                  "title": "连接器与服务治理"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "统一能力接入"
+                },
+                {
+                  "title": "产品调用"
+                },
+                {
+                  "title": "可观测执行"
+                },
+                {
+                  "title": "持续优化"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "企业知识与智能协作",
+                  "body": "把授权知识和任务执行能力组织为团队的智能工作空间。",
+                  "assetId": "engineering",
+                  "href": "/solutions/knowledge-ai"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 AI Platform",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/mind-os": {
+          "seo": {
+            "title": "MindOS｜企业 AI 操作系统",
+            "description": "将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "MindOS · 企业 AI 操作系统",
+              "body": "将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "组织智能"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "企业管理者、教育机构运营与研发团队"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "智能助理与任务管理"
+                },
+                {
+                  "title": "多节点协同执行"
+                },
+                {
+                  "title": "知识与业务连接"
+                },
+                {
+                  "title": "行业工作流和数字员工"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "定义任务"
+                },
+                {
+                  "title": "选择助理与工具"
+                },
+                {
+                  "title": "协作执行"
+                },
+                {
+                  "title": "人工审核与反馈"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/training"
+                },
+                {
+                  "title": "教育机构 AI 运营",
+                  "body": "从招生咨询到教务和助教督学，减少重复操作。",
+                  "assetId": "hero",
+                  "href": "/solutions/education-ops"
+                },
+                {
+                  "title": "企业学习与人才发展",
+                  "body": "围绕组织战略、岗位能力和人才培养建立连接。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/enterprise-talent"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 MindOS",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/reading-intelligence": {
+          "seo": {
+            "title": "Reading Intelligence｜知识阅读与知识生产",
+            "description": "从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Reading Intelligence · 知识阅读与知识生产",
+              "body": "从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+              "assetId": "international",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "知识智能"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "教师、研究人员、知识工作者"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "多类型资料管理"
+                },
+                {
+                  "title": "阅读与知识提炼"
+                },
+                {
+                  "title": "知识库与 Wiki"
+                },
+                {
+                  "title": "专家知识包与课程素材"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "导入资料"
+                },
+                {
+                  "title": "阅读与提炼"
+                },
+                {
+                  "title": "审核知识"
+                },
+                {
+                  "title": "授权复用"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/solutions/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/solutions/study-abroad"
+                },
+                {
+                  "title": "企业知识与智能协作",
+                  "body": "把授权知识和任务执行能力组织为团队的智能工作空间。",
+                  "assetId": "engineering",
+                  "href": "/solutions/knowledge-ai"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 Reading Intelligence",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/ai-course": {
+          "seo": {
+            "title": "AICourse｜AI 课程与培训平台",
+            "description": "围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AICourse · AI 课程与培训平台",
+              "body": "围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "教育学习"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "学校、培训机构、企业学习发展团队"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "课程与学习路径"
+                },
+                {
+                  "title": "报名与班级管理"
+                },
+                {
+                  "title": "学员培训运营"
+                },
+                {
+                  "title": "课程资源与 AI 导师协作"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "课程发布"
+                },
+                {
+                  "title": "学员报名"
+                },
+                {
+                  "title": "教学学习"
+                },
+                {
+                  "title": "培训反馈"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/solutions/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/training"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/solutions/study-abroad"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 AICourse",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/deeptutor-platform": {
+          "seo": {
+            "title": "DeepTutor｜AI 导师与学习辅导",
+            "description": "面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "DeepTutor · AI 导师与学习辅导",
+              "body": "面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "教育学习"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "学生、教师、培训机构"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "课程绑定 AI 导师"
+                },
+                {
+                  "title": "答疑与学习过程"
+                },
+                {
+                  "title": "交互式学习"
+                },
+                {
+                  "title": "助教督学与学习反馈规划"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "进入课程"
+                },
+                {
+                  "title": "提问与练习"
+                },
+                {
+                  "title": "过程反馈"
+                },
+                {
+                  "title": "教师干预"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/solutions/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/training"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/solutions/study-abroad"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 DeepTutor",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/assessment": {
+          "seo": {
+            "title": "Assessment｜测评与能力评价",
+            "description": "组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Assessment · 测评与能力评价",
+              "body": "组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "人才发展"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "教育机构、企业 HR、培养项目负责人"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "测评设计"
+                },
+                {
+                  "title": "作答与评分"
+                },
+                {
+                  "title": "能力诊断"
+                },
+                {
+                  "title": "结果报告与培养建议"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "建立能力模型"
+                },
+                {
+                  "title": "组织测评"
+                },
+                {
+                  "title": "解释结果"
+                },
+                {
+                  "title": "跟踪发展"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/solutions/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/training"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/solutions/study-abroad"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 Assessment",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/career-platform": {
+          "seo": {
+            "title": "Career Platform｜职业发展与人才市场",
+            "description": "连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Career Platform · 职业发展与人才市场",
+              "body": "连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "人才发展"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "学生、求职者、企业人才团队"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "职业发展规划"
+                },
+                {
+                  "title": "技能画像"
+                },
+                {
+                  "title": "岗位机会匹配"
+                },
+                {
+                  "title": "内部人才市场规划"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "能力识别"
+                },
+                {
+                  "title": "路径建议"
+                },
+                {
+                  "title": "学习补足"
+                },
+                {
+                  "title": "岗位探索"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/solutions/college"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/solutions/study-abroad"
+                },
+                {
+                  "title": "企业学习与人才发展",
+                  "body": "围绕组织战略、岗位能力和人才培养建立连接。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/enterprise-talent"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 Career Platform",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/ai-talent": {
+          "seo": {
+            "title": "AITalent｜AI 人才管理",
+            "description": "围绕人才盘点、发展、继任与培养组织企业人才管理，复用测评、课程和岗位能力服务。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AITalent · AI 人才管理",
+              "body": "围绕人才盘点、发展、继任与培养组织企业人才管理，复用测评、课程和岗位能力服务。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "人才发展"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "企业 HR 与业务管理者"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "人才盘点"
+                },
+                {
+                  "title": "培养与发展"
+                },
+                {
+                  "title": "继任规划"
+                },
+                {
+                  "title": "能力结果与岗位关联"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "人才盘点"
+                },
+                {
+                  "title": "差距识别"
+                },
+                {
+                  "title": "培养计划"
+                },
+                {
+                  "title": "发展复盘"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "企业学习与人才发展",
+                  "body": "围绕组织战略、岗位能力和人才培养建立连接。",
+                  "assetId": "enterprise",
+                  "href": "/solutions/enterprise-talent"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 AITalent",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/content-intelligence": {
+          "seo": {
+            "title": "Content Intelligence｜内容情报与采集",
+            "description": "面向公开或授权来源的内容采集和整理，为研究、知识生产及内容运营提供输入。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Content Intelligence · 内容情报与采集",
+              "body": "面向公开或授权来源的内容采集和整理，为研究、知识生产及内容运营提供输入。",
+              "assetId": "international",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "知识智能"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "内容运营、研究团队、智能应用开发者"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "内容采集"
+                },
+                {
+                  "title": "来源与元数据"
+                },
+                {
+                  "title": "结构化整理"
+                },
+                {
+                  "title": "下游数据供给"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "接入授权来源"
+                },
+                {
+                  "title": "采集整理"
+                },
+                {
+                  "title": "审核"
+                },
+                {
+                  "title": "供下游使用"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "企业知识与智能协作",
+                  "body": "把授权知识和任务执行能力组织为团队的智能工作空间。",
+                  "assetId": "engineering",
+                  "href": "/solutions/knowledge-ai"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 Content Intelligence",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/skillseekers": {
+          "seo": {
+            "title": "Skill Seekers｜知识到技能",
+            "description": "将资料与知识转化为可供智能助理使用的技能包，帮助知识在任务中得到复用。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Skill Seekers · 知识到技能",
+              "body": "将资料与知识转化为可供智能助理使用的技能包，帮助知识在任务中得到复用。",
+              "assetId": "engineering",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "知识智能"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "知识工程师、Agent 开发者"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "资料解析"
+                },
+                {
+                  "title": "技能包生成"
+                },
+                {
+                  "title": "来源与版本管理"
+                },
+                {
+                  "title": "授权安装与使用"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "选择资料"
+                },
+                {
+                  "title": "生成技能"
+                },
+                {
+                  "title": "审核验证"
+                },
+                {
+                  "title": "授权发布"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "关联解决方案",
+              "items": [
+                {
+                  "title": "企业知识与智能协作",
+                  "body": "把授权知识和任务执行能力组织为团队的智能工作空间。",
+                  "assetId": "engineering",
+                  "href": "/solutions/knowledge-ai"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 Skill Seekers",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/device-control": {
+          "seo": {
+            "title": "Device Control｜设备管理与智能执行",
+            "description": "抽象电脑及其他设备的能力，支持经授权的设备连接、任务执行与状态管理。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Device Control · 设备管理与智能执行",
+              "body": "抽象电脑及其他设备的能力，支持经授权的设备连接、任务执行与状态管理。",
+              "assetId": "engineering",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "组织智能"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "智能设备团队、自动化运营及技术人员"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "设备注册"
+                },
+                {
+                  "title": "能力描述"
+                },
+                {
+                  "title": "授权任务执行"
+                },
+                {
+                  "title": "状态及审计"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "设备接入"
+                },
+                {
+                  "title": "能力发现"
+                },
+                {
+                  "title": "授权执行"
+                },
+                {
+                  "title": "状态回传"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "产品协作",
+              "body": "可结合其他独立产品及公共能力评估集成方案。"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 Device Control",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/products/robot": {
+          "seo": {
+            "title": "Robot｜AI 电商与供应链协作",
+            "description": "围绕商品、订单、设计、供应链与交付协作，探索 AI 驱动的个性化商业流程。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Robot · AI 电商与供应链协作",
+              "body": "围绕商品、订单、设计、供应链与交付协作，探索 AI 驱动的个性化商业流程。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品交流",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看所有产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "产业智能"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "适用对象",
+              "body": "品牌商、供应商、商业运营团队"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "核心能力方向",
+              "items": [
+                {
+                  "title": "商品与订单"
+                },
+                {
+                  "title": "设计协作"
+                },
+                {
+                  "title": "供应链对接"
+                },
+                {
+                  "title": "多渠道经营规划"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "应用流程",
+              "items": [
+                {
+                  "title": "商品需求"
+                },
+                {
+                  "title": "设计确认"
+                },
+                {
+                  "title": "供应交付"
+                },
+                {
+                  "title": "售后运营"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "产品协作",
+              "body": "可结合其他独立产品及公共能力评估集成方案。"
+            },
+            {
+              "id": "b06",
+              "type": "feature_split",
+              "title": "接入说明",
+              "body": "本页介绍产品方向与典型应用，具体功能版本、可用部署、授权及集成范围以确认结果为准。"
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "了解 Robot",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions/k12": {
+          "seo": {
+            "title": "中小学 AI 教育｜知习行",
+            "description": "让 AI 通识与学科学习形成可实践的成长路径。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "中小学 AI 教育",
+              "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "学生缺少适龄 AI 实践机会"
+                },
+                {
+                  "title": "老师难以及时掌握学习过程"
+                },
+                {
+                  "title": "学校需要可审核的课程资源"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "AI 素养课程与项目实践"
+                },
+                {
+                  "title": "课程绑定 AI 导师，提供分步提示"
+                },
+                {
+                  "title": "形成学习记录与教师反馈，重大判断由教师负责"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "课程方案、教师培训、试点班级和阶段评估；未成年人须遵循监护与学校授权。",
+              "assetId": "k12"
+            },
+            {
+              "id": "b05",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "href": "/products/deeptutor-platform",
+                  "category": "教育学习",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "href": "/products/reading-intelligence",
+                  "category": "知识智能",
+                  "productId": "reading-intelligence"
+                }
+              ],
+              "variant": "compact"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions/college": {
+          "seo": {
+            "title": "大中专与高校 AI 人才培养｜知习行",
+            "description": "从 AI 通识、专业融合到工程项目与就业准备。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "大中专与高校 AI 人才培养",
+              "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "课程内容跟随行业变化困难"
+                },
+                {
+                  "title": "实训项目与能力评价脱节"
+                },
+                {
+                  "title": "学生缺少贯通的职业路径"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "分层课程与项目任务"
+                },
+                {
+                  "title": "企业真实场景的脱敏案例演练"
+                },
+                {
+                  "title": "能力测评与职业发展衔接"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "专业课程地图、项目实训包、评价量表及教师使用指南。",
+              "assetId": "college"
+            },
+            {
+              "id": "b05",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "href": "/products/deeptutor-platform",
+                  "category": "教育学习",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "href": "/products/reading-intelligence",
+                  "category": "知识智能",
+                  "productId": "reading-intelligence"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "职业发展与人才市场｜连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+                  "href": "/products/career-platform",
+                  "category": "人才发展",
+                  "productId": "career-platform"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "href": "/products/mind-os",
+                  "category": "组织智能",
+                  "productId": "mind-os"
+                }
+              ],
+              "variant": "compact"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions/training": {
+          "seo": {
+            "title": "职业培训与成人学习｜知习行",
+            "description": "让职业技能培训围绕岗位任务和实际成果展开。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "职业培训与成人学习",
+              "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "培训内容与岗位活动脱节"
+                },
+                {
+                  "title": "学员进度和成果难跟踪"
+                },
+                {
+                  "title": "机构运营工作重复"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "岗位能力路径与课程组合"
+                },
+                {
+                  "title": "学习助理与督学提醒"
+                },
+                {
+                  "title": "教务安排和运营任务协作"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "培训项目设计、课程路径、过程反馈及运营工作流试点。",
+              "assetId": "enterprise"
+            },
+            {
+              "id": "b05",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "href": "/products/deeptutor-platform",
+                  "category": "教育学习",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "href": "/products/mind-os",
+                  "category": "组织智能",
+                  "productId": "mind-os"
+                }
+              ],
+              "variant": "compact"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions/study-abroad": {
+          "seo": {
+            "title": "国际教育与留学辅助｜知习行",
+            "description": "以语言能力、学术衔接及规划信息支持留学准备。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "国际教育与留学辅助",
+              "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+              "assetId": "international",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "语言和专业学习目标不明确"
+                },
+                {
+                  "title": "信息多而难辨别时效"
+                },
+                {
+                  "title": "材料准备与进度管理复杂"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "语言及学术写作训练"
+                },
+                {
+                  "title": "院校与专业信息整理、来源日期标注"
+                },
+                {
+                  "title": "申请清单与时间规划，人工复核重要结论"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "语言训练方案、学术衔接规划与材料任务清单；不承诺录取或代替资质顾问。",
+              "assetId": "international"
+            },
+            {
+              "id": "b05",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "href": "/products/deeptutor-platform",
+                  "category": "教育学习",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "href": "/products/reading-intelligence",
+                  "category": "知识智能",
+                  "productId": "reading-intelligence"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "职业发展与人才市场｜连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+                  "href": "/products/career-platform",
+                  "category": "人才发展",
+                  "productId": "career-platform"
+                }
+              ],
+              "variant": "compact"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions/education-ops": {
+          "seo": {
+            "title": "教育机构 AI 运营｜知习行",
+            "description": "从招生咨询到教务和助教督学，减少重复操作。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "教育机构 AI 运营",
+              "body": "从招生咨询到教务和助教督学，减少重复操作。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "官网、咨询及报名信息割裂"
+                },
+                {
+                  "title": "教务安排需要反复协调"
+                },
+                {
+                  "title": "学习跟进耗费运营时间"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "门户获客与授权留资，AICourse 承接招生主记录"
+                },
+                {
+                  "title": "MindOS 协助生成计划、提醒与异常任务"
+                },
+                {
+                  "title": "DeepTutor 支持学习答疑和反馈，人工处理异常"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "机构运营流程盘点、招生线索联调、教务与督学工作流；自动化功能按实际集成验收。",
+              "assetId": "hero"
+            },
+            {
+              "id": "b05",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "href": "/products/mind-os",
+                  "category": "组织智能",
+                  "productId": "mind-os"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "href": "/products/deeptutor-platform",
+                  "category": "教育学习",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                }
+              ],
+              "variant": "compact"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions/enterprise-talent": {
+          "seo": {
+            "title": "企业学习与人才发展｜知习行",
+            "description": "围绕组织战略、岗位能力和人才培养建立连接。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "企业学习与人才发展",
+              "body": "围绕组织战略、岗位能力和人才培养建立连接。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "人才能力与培养资源脱节"
+                },
+                {
+                  "title": "人才发展难以跟踪"
+                },
+                {
+                  "title": "培训结果难关联业务目标"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "人才盘点和能力测评"
+                },
+                {
+                  "title": "个性化培养路径与课程订阅"
+                },
+                {
+                  "title": "职业发展和内部机会探索"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "岗位能力模型、培养方案、人才发展评估及试点实施。",
+              "assetId": "enterprise"
+            },
+            {
+              "id": "b05",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "items": [
+                {
+                  "title": "AITalent",
+                  "body": "AI 人才管理｜围绕人才盘点、发展、继任与培养组织企业人才管理，复用测评、课程和岗位能力服务。",
+                  "href": "/products/ai-talent",
+                  "category": "人才发展",
+                  "productId": "ai-talent"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "href": "/products/assessment",
+                  "category": "人才发展",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "href": "/products/ai-course",
+                  "category": "教育学习",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "职业发展与人才市场｜连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+                  "href": "/products/career-platform",
+                  "category": "人才发展",
+                  "productId": "career-platform"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "href": "/products/mind-os",
+                  "category": "组织智能",
+                  "productId": "mind-os"
+                }
+              ],
+              "variant": "compact"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/solutions/knowledge-ai": {
+          "seo": {
+            "title": "企业知识与智能协作｜知习行",
+            "description": "把授权知识和任务执行能力组织为团队的智能工作空间。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "企业知识与智能协作",
+              "body": "把授权知识和任务执行能力组织为团队的智能工作空间。",
+              "assetId": "engineering",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "资料分散、检索困难"
+                },
+                {
+                  "title": "知识难转化为可执行任务"
+                },
+                {
+                  "title": "团队智能应用重复接入"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "建立来源清晰的知识资产"
+                },
+                {
+                  "title": "生成审核后的技能包"
+                },
+                {
+                  "title": "通过 MindOS 组织任务和协作"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "知识库建设、技能包、Agent 工作流及安全授权方案。",
+              "assetId": "engineering"
+            },
+            {
+              "id": "b05",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "items": [
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "href": "/products/reading-intelligence",
+                  "category": "知识智能",
+                  "productId": "reading-intelligence"
+                },
+                {
+                  "title": "Skill Seekers",
+                  "body": "知识到技能｜将资料与知识转化为可供智能助理使用的技能包，帮助知识在任务中得到复用。",
+                  "href": "/products/skillseekers",
+                  "category": "知识智能",
+                  "productId": "skillseekers"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "href": "/products/mind-os",
+                  "category": "组织智能",
+                  "productId": "mind-os"
+                },
+                {
+                  "title": "AI Platform",
+                  "body": "公共 AI 能力底座｜将模型、知识、工具和工作流组织为可复用的公共服务，帮助独立产品降低重复集成成本。",
+                  "href": "/products/ai-platform",
+                  "category": "基础设施",
+                  "productId": "ai-platform"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "内容情报与采集｜面向公开或授权来源的内容采集和整理，为研究、知识生产及内容运营提供输入。",
+                  "href": "/products/content-intelligence",
+                  "category": "知识智能",
+                  "productId": "content-intelligence"
+                }
+              ],
+              "variant": "compact"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        }
+      },
+      "state": "draft"
+    },
+    {
+      "id": "education",
+      "brand": "知习行教育",
+      "theme": "education-blue",
+      "locale": "zh-CN",
+      "proposedDomain": "edu.zxixing.com",
+      "navigation": [
+        [
+          "首页",
+          "/"
+        ],
+        [
+          "课程中心",
+          "/courses"
+        ],
+        [
+          "培养路径",
+          "/programs"
+        ],
+        [
+          "中小学",
+          "/k12"
+        ],
+        [
+          "大中专",
+          "/college"
+        ],
+        [
+          "国际教育",
+          "/study-abroad"
+        ],
+        [
+          "咨询",
+          "/contact"
+        ]
+      ],
+      "pages": {
+        "/": {
+          "seo": {
+            "title": "知习行教育｜AI 课程与培养",
+            "description": "探索 AI 素养、专业应用、职业能力与国际学术衔接。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "用 AI 开启面向未来的学习",
+              "body": "从 AI 通识到项目实践，从学科辅导到职业与学术衔接，按学习对象设计成长路径。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看课程方向",
+                  "href": "/courses"
+                },
+                {
+                  "label": "探索培养路径",
+                  "href": "/programs"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "solutions",
+              "title": "面向不同学习对象",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/training"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/study-abroad"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b03",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "href": "/courses/gen-101",
+                  "status": "规划中",
+                  "category": "通识"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "href": "/courses/aigc-101",
+                  "status": "规划中",
+                  "category": "应用"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "href": "/courses/agent-101",
+                  "status": "规划中",
+                  "category": "工程"
+                },
+                {
+                  "title": "AI 应用工程师培养路径",
+                  "body": "有编程基础的职业院校与高校学习者",
+                  "href": "/courses/fde-path",
+                  "status": "规划中",
+                  "category": "工程"
+                },
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "href": "/courses/k12-literacy",
+                  "status": "规划中",
+                  "category": "素养"
+                },
+                {
+                  "title": "国际学术英语与学习衔接",
+                  "body": "有留学准备需求的高中及大学学生",
+                  "href": "/courses/academic-bridge",
+                  "status": "规划中",
+                  "category": "国际教育"
+                }
+              ],
+              "variant": "grid"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询课程或合作",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses": {
+          "seo": {
+            "title": "课程中心｜知习行教育",
+            "description": "课程建设方向，具体课程及班期以正式课程系统发布为准。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "从 AI 通识到项目实践",
+              "body": "以下为待教研和业务审核的课程方向，不代表可购买或已开班。",
+              "assetId": "college",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "href": "/courses/gen-101",
+                  "status": "规划中",
+                  "category": "通识"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "href": "/courses/aigc-101",
+                  "status": "规划中",
+                  "category": "应用"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "href": "/courses/agent-101",
+                  "status": "规划中",
+                  "category": "工程"
+                },
+                {
+                  "title": "AI 应用工程师培养路径",
+                  "body": "有编程基础的职业院校与高校学习者",
+                  "href": "/courses/fde-path",
+                  "status": "规划中",
+                  "category": "工程"
+                },
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "href": "/courses/k12-literacy",
+                  "status": "规划中",
+                  "category": "素养"
+                },
+                {
+                  "title": "国际学术英语与学习衔接",
+                  "body": "有留学准备需求的高中及大学学生",
+                  "href": "/courses/academic-bridge",
+                  "status": "规划中",
+                  "category": "国际教育"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "href": "/courses/business-ai",
+                  "status": "规划中",
+                  "category": "企业培训"
+                }
+              ],
+              "variant": "directory"
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "咨询课程建设",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/programs": {
+          "seo": {
+            "title": "培养路径｜知习行教育",
+            "description": "按能力阶段组织学习和项目成果。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "让学习成为逐步积累的能力",
+              "body": "按年龄、基础与职业目标设计适合的成长阶段。",
+              "assetId": "engineering",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "timeline",
+              "title": "培养路径",
+              "items": [
+                {
+                  "title": "AI 素养与基础"
+                },
+                {
+                  "title": "专业应用与工程实践"
+                },
+                {
+                  "title": "真实任务项目"
+                },
+                {
+                  "title": "学习反思与能力评价"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "solutions",
+              "title": "按对象探索",
+              "items": [
+                {
+                  "title": "中小学 AI 教育",
+                  "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+                  "assetId": "k12",
+                  "href": "/k12"
+                },
+                {
+                  "title": "大中专与高校 AI 人才培养",
+                  "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+                  "assetId": "college",
+                  "href": "/college"
+                },
+                {
+                  "title": "职业培训与成人学习",
+                  "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+                  "assetId": "enterprise",
+                  "href": "/training"
+                },
+                {
+                  "title": "国际教育与留学辅助",
+                  "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+                  "assetId": "international",
+                  "href": "/study-abroad"
+                }
+              ],
+              "variant": "editorial"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/contact": {
+          "seo": {
+            "title": "联系知习行教育",
+            "description": "咨询合作与方案交流"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "一起规划您的 AI 项目",
+              "body": "请留下必要联系方式与需求，便于团队进一步沟通。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "lead_form"
+            }
+          ]
+        },
+        "/k12": {
+          "seo": {
+            "title": "中小学 AI 教育｜知习行",
+            "description": "让 AI 通识与学科学习形成可实践的成长路径。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "中小学 AI 教育",
+              "body": "让 AI 通识与学科学习形成可实践的成长路径。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "学生缺少适龄 AI 实践机会"
+                },
+                {
+                  "title": "老师难以及时掌握学习过程"
+                },
+                {
+                  "title": "学校需要可审核的课程资源"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "AI 素养课程与项目实践"
+                },
+                {
+                  "title": "课程绑定 AI 导师，提供分步提示"
+                },
+                {
+                  "title": "形成学习记录与教师反馈，重大判断由教师负责"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "课程方案、教师培训、试点班级和阶段评估；未成年人须遵循监护与学校授权。",
+              "assetId": "k12"
+            },
+            {
+              "id": "b05",
+              "type": "course_catalog",
+              "title": "相关课程方向",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "href": "/courses/gen-101",
+                  "status": "规划中",
+                  "category": "通识"
+                },
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "href": "/courses/k12-literacy",
+                  "status": "规划中",
+                  "category": "素养"
+                }
+              ],
+              "variant": "grid"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/college": {
+          "seo": {
+            "title": "大中专与高校 AI 人才培养｜知习行",
+            "description": "从 AI 通识、专业融合到工程项目与就业准备。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "大中专与高校 AI 人才培养",
+              "body": "从 AI 通识、专业融合到工程项目与就业准备。",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "课程内容跟随行业变化困难"
+                },
+                {
+                  "title": "实训项目与能力评价脱节"
+                },
+                {
+                  "title": "学生缺少贯通的职业路径"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "分层课程与项目任务"
+                },
+                {
+                  "title": "企业真实场景的脱敏案例演练"
+                },
+                {
+                  "title": "能力测评与职业发展衔接"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "专业课程地图、项目实训包、评价量表及教师使用指南。",
+              "assetId": "college"
+            },
+            {
+              "id": "b05",
+              "type": "course_catalog",
+              "title": "相关课程方向",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "href": "/courses/gen-101",
+                  "status": "规划中",
+                  "category": "通识"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "href": "/courses/aigc-101",
+                  "status": "规划中",
+                  "category": "应用"
+                },
+                {
+                  "title": "AI 应用工程师培养路径",
+                  "body": "有编程基础的职业院校与高校学习者",
+                  "href": "/courses/fde-path",
+                  "status": "规划中",
+                  "category": "工程"
+                }
+              ],
+              "variant": "grid"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/training": {
+          "seo": {
+            "title": "职业培训与成人学习｜知习行",
+            "description": "让职业技能培训围绕岗位任务和实际成果展开。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "职业培训与成人学习",
+              "body": "让职业技能培训围绕岗位任务和实际成果展开。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "培训内容与岗位活动脱节"
+                },
+                {
+                  "title": "学员进度和成果难跟踪"
+                },
+                {
+                  "title": "机构运营工作重复"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "岗位能力路径与课程组合"
+                },
+                {
+                  "title": "学习助理与督学提醒"
+                },
+                {
+                  "title": "教务安排和运营任务协作"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "培训项目设计、课程路径、过程反馈及运营工作流试点。",
+              "assetId": "enterprise"
+            },
+            {
+              "id": "b05",
+              "type": "course_catalog",
+              "title": "相关课程方向",
+              "items": [
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "href": "/courses/agent-101",
+                  "status": "规划中",
+                  "category": "工程"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "href": "/courses/business-ai",
+                  "status": "规划中",
+                  "category": "企业培训"
+                }
+              ],
+              "variant": "grid"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/study-abroad": {
+          "seo": {
+            "title": "国际教育与留学辅助｜知习行",
+            "description": "以语言能力、学术衔接及规划信息支持留学准备。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "国际教育与留学辅助",
+              "body": "以语言能力、学术衔接及规划信息支持留学准备。",
+              "assetId": "international",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询实施方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "典型需求",
+              "items": [
+                {
+                  "title": "语言和专业学习目标不明确"
+                },
+                {
+                  "title": "信息多而难辨别时效"
+                },
+                {
+                  "title": "材料准备与进度管理复杂"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "方案设计",
+              "items": [
+                {
+                  "title": "语言及学术写作训练"
+                },
+                {
+                  "title": "院校与专业信息整理、来源日期标注"
+                },
+                {
+                  "title": "申请清单与时间规划，人工复核重要结论"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "实施与交付",
+              "body": "语言训练方案、学术衔接规划与材料任务清单；不承诺录取或代替资质顾问。",
+              "assetId": "international"
+            },
+            {
+              "id": "b05",
+              "type": "course_catalog",
+              "title": "相关课程方向",
+              "items": [
+                {
+                  "title": "国际学术英语与学习衔接",
+                  "body": "有留学准备需求的高中及大学学生",
+                  "href": "/courses/academic-bridge",
+                  "status": "规划中",
+                  "category": "国际教育"
+                }
+              ],
+              "variant": "grid"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/curriculum": {
+          "seo": {
+            "title": "课程体系｜知习行教育",
+            "description": "课程建设和培养路径的总览。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "课程体系与能力发展",
+              "body": "课程主题、学习成果及适用对象均须教研审核。",
+              "assetId": "engineering",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "href": "/courses/gen-101",
+                  "status": "规划中",
+                  "category": "通识"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "href": "/courses/aigc-101",
+                  "status": "规划中",
+                  "category": "应用"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "href": "/courses/agent-101",
+                  "status": "规划中",
+                  "category": "工程"
+                },
+                {
+                  "title": "AI 应用工程师培养路径",
+                  "body": "有编程基础的职业院校与高校学习者",
+                  "href": "/courses/fde-path",
+                  "status": "规划中",
+                  "category": "工程"
+                },
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "href": "/courses/k12-literacy",
+                  "status": "规划中",
+                  "category": "素养"
+                },
+                {
+                  "title": "国际学术英语与学习衔接",
+                  "body": "有留学准备需求的高中及大学学生",
+                  "href": "/courses/academic-bridge",
+                  "status": "规划中",
+                  "category": "国际教育"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "href": "/courses/business-ai",
+                  "status": "规划中",
+                  "category": "企业培训"
+                }
+              ],
+              "variant": "grid"
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "预约方案交流",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses/gen-101": {
+          "seo": {
+            "title": "AI 通识与人工智能基础｜知习行教育",
+            "description": "零基础高中生（需适龄与监护安排）、大学生及成人；课程建设方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 通识与人工智能基础",
+              "body": "规划中 · 零基础高中生（需适龄与监护安排）、大学生及成人",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "AI 基本概念"
+                },
+                {
+                  "title": "模型能力与限制"
+                },
+                {
+                  "title": "提示表达"
+                },
+                {
+                  "title": "应用伦理"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "完成一个有来源核验的小型 AI 应用报告"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "开班及报名说明",
+              "body": "本页为拟定课程介绍，课时、师资、价格、班期以 AICourse 正式发布记录为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses/aigc-101": {
+          "seo": {
+            "title": "AIGC 创意与办公实践｜知习行教育",
+            "description": "大学生及成年人；课程建设方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AIGC 创意与办公实践",
+              "body": "规划中 · 大学生及成年人",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "文本创作"
+                },
+                {
+                  "title": "图像创意"
+                },
+                {
+                  "title": "办公流程"
+                },
+                {
+                  "title": "版权与事实核验"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "完成可审核的内容或办公作品集"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "开班及报名说明",
+              "body": "本页为拟定课程介绍，课时、师资、价格、班期以 AICourse 正式发布记录为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses/agent-101": {
+          "seo": {
+            "title": "AI Agent 与工作流入门｜知习行教育",
+            "description": "具备基本计算机操作能力的大学生及成人；课程建设方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI Agent 与工作流入门",
+              "body": "规划中 · 具备基本计算机操作能力的大学生及成人",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "任务拆解"
+                },
+                {
+                  "title": "工具调用"
+                },
+                {
+                  "title": "工作流"
+                },
+                {
+                  "title": "评估与安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "完成一个沙箱内可复现的工作流项目"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "开班及报名说明",
+              "body": "本页为拟定课程介绍，课时、师资、价格、班期以 AICourse 正式发布记录为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses/fde-path": {
+          "seo": {
+            "title": "AI 应用工程师培养路径｜知习行教育",
+            "description": "有编程基础的职业院校与高校学习者；课程建设方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 应用工程师培养路径",
+              "body": "规划中 · 有编程基础的职业院校与高校学习者",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "Python"
+                },
+                {
+                  "title": "模型 API"
+                },
+                {
+                  "title": "RAG"
+                },
+                {
+                  "title": "Agent"
+                },
+                {
+                  "title": "部署与评估"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "完成端到端应用原型及工程报告"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "开班及报名说明",
+              "body": "本页为拟定课程介绍，课时、师资、价格、班期以 AICourse 正式发布记录为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses/k12-literacy": {
+          "seo": {
+            "title": "青少年 AI 素养与项目实践｜知习行教育",
+            "description": "中小学学段按年龄分层；课程建设方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "青少年 AI 素养与项目实践",
+              "body": "规划中 · 中小学学段按年龄分层",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "AI 认知"
+                },
+                {
+                  "title": "信息判断"
+                },
+                {
+                  "title": "创意任务"
+                },
+                {
+                  "title": "隐私安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "完成教师指导下的项目展示"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "开班及报名说明",
+              "body": "本页为拟定课程介绍，课时、师资、价格、班期以 AICourse 正式发布记录为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses/academic-bridge": {
+          "seo": {
+            "title": "国际学术英语与学习衔接｜知习行教育",
+            "description": "有留学准备需求的高中及大学学生；课程建设方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "国际学术英语与学习衔接",
+              "body": "规划中 · 有留学准备需求的高中及大学学生",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "学术阅读"
+                },
+                {
+                  "title": "表达"
+                },
+                {
+                  "title": "写作"
+                },
+                {
+                  "title": "学习计划与引用规范"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "形成学习计划及经教师反馈的练习作品"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "开班及报名说明",
+              "body": "本页为拟定课程介绍，课时、师资、价格、班期以 AICourse 正式发布记录为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        },
+        "/courses/business-ai": {
+          "seo": {
+            "title": "企业 AI 应用与岗位提效｜知习行教育",
+            "description": "企业员工与管理人员；课程建设方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "企业 AI 应用与岗位提效",
+              "body": "规划中 · 企业员工与管理人员",
+              "assetId": "college",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "业务场景识别"
+                },
+                {
+                  "title": "AI 工具"
+                },
+                {
+                  "title": "流程设计"
+                },
+                {
+                  "title": "数据安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "完成岗位场景改进提案"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "开班及报名说明",
+              "body": "本页为拟定课程介绍，课时、师资、价格、班期以 AICourse 正式发布记录为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "告诉我们您的业务需求，共同评估适合的产品与实施路径。",
+              "href": "/contact",
+              "label": "提交咨询"
+            }
+          ]
+        }
+      },
+      "state": "draft"
+    }
+  ]
+}

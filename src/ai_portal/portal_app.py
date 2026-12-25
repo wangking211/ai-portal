@@ -11,20 +11,23 @@ from urllib.parse import urlparse
 from xml.sax.saxutils import escape
 
 from fastapi import FastAPI, Form, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .audit import write_audit
 from .catalog import entitled_products, launch_allowed, load_catalog, product_by_id
+from .cms_import import MAX_BUNDLE_BYTES, load_candidate_products, validate_bundle
 from .clients import load_client_secret
 from .config import Settings, load_settings
+from .content_schema import ID_RE, SCHEMA_V2, iter_block_references, normalize_route, validate_locale
 from .crypto import contact_hmac, ensure_fernet, ensure_text_secret, payload_hash
 from .db import apply_migrations, connect
 from .directory import DirectoryClient, DirectoryUnavailable
 from .hosts import SINGLE_HOSTS, normalize_host, resolve_request_host, surface_allows
+from .media_upload import MAX_UPLOAD_BYTES, MediaRejected, inspect_image, sha256_hex, store_blob
 from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pkce_pair, verify_id_token
-from .portal_store import PortalStore
+from .portal_store import PortalStore, PublishBlocked
 from .sanitize import sanitize_contact, sanitize_text
 from .seed import seed_portal
 
@@ -82,6 +85,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="AI Portal", version="0.2.0")
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
+    # Portal shares one SQLite connection across FastAPI's worker threads. Serialize requests
+    # (except the deliberate /api/test/* stall fixtures) to avoid cross-thread cursor misuse.
+    db_request_lock = asyncio.Lock()
     app.state.settings = settings
     app.state.store = store
     app.state.db = conn
@@ -329,6 +335,56 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             base = settings.portal_public_base
         return f"{base.rstrip('/')}{route}"
 
+    def referenced_media_ids(pages: dict[str, Any]) -> set[str]:
+        found: set[str] = set()
+        for page in pages.values():
+            for kind, value, _location in iter_block_references(page.get("blocks") or []):
+                if kind == "assetId" and isinstance(value, str):
+                    found.add(value)
+        return found
+
+    def media_map_for(site_id: str, pages: dict[str, Any], *, preview: bool = False) -> dict[str, dict[str, Any]]:
+        media: dict[str, dict[str, Any]] = {}
+        for asset_id in sorted(referenced_media_ids(pages)):
+            row = store.get_media(site_id, asset_id)
+            if not row:
+                continue
+            if not preview and row["approval_state"] != "approved":
+                continue
+            url = f"/media/{asset_id}?v={str(row['sha256'])[:12]}"
+            if preview:
+                url += "&preview=1"
+            entry = {
+                "url": url,
+                "alt": row["alt"] or row["filename"],
+                "width": int(row["width"]),
+                "height": int(row["height"]),
+                "mime": row["mime"],
+            }
+            if preview:
+                entry["approvalState"] = row["approval_state"]
+            media[asset_id] = entry
+        return media
+
+    def approved_workspace_url(config: dict[str, Any]) -> str | None:
+        candidate = str(config.get("appOrigin") or "").strip().rstrip("/")
+        if not candidate:
+            return None
+        if candidate not in settings.frontend_origins:
+            return None
+        return f"{candidate}/workspace"
+
+    def site_payload(site: dict[str, Any], *, preview: bool = False) -> dict[str, Any]:
+        pages = site.get("pages") or {}
+        payload = {
+            **site,
+            "media": media_map_for(site.get("siteId") or "", pages, preview=preview),
+            "workspaceUrl": None if preview else approved_workspace_url(site),
+        }
+        if preview:
+            payload["preview"] = True
+        return payload
+
     def start_oidc(request: Request, client_id: str, redirect_uri: str, return_to: str) -> RedirectResponse:
         binding = binding_or_404(request)
         verifier, challenge = pkce_pair()
@@ -401,11 +457,25 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             ):
                 return JSONResponse({"detail": "unknown host"}, status_code=404)
             request.state.binding = binding
-        response = await call_next(request)
+        if path.startswith("/api/test/"):
+            response = await call_next(request)
+        else:
+            async with db_request_lock:
+                response = await call_next(request)
         for key, value in SECURITY_HEADERS.items():
             response.headers.setdefault(key, value)
-        if path.startswith("/api/") or path.startswith("/preview") or path.startswith("/admin") or path.startswith("/workspace"):
+        if (
+            (path.startswith("/api/") and path not in {"/api/public/site", "/api/public/pages"})
+            or path.startswith("/preview")
+            or path.startswith("/admin")
+            or path.startswith("/workspace")
+        ):
             response.headers["Cache-Control"] = "no-store"
+        elif path in {"/api/public/site", "/api/public/pages"}:
+            response.headers.setdefault(
+                "Cache-Control",
+                "public, max-age=60" if settings.app_env == "production" else "no-store",
+            )
         if settings.app_env != "production":
             response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
         return response
@@ -449,10 +519,92 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             for item in ("zh-CN", "en-US")
             if store.published_site(binding.site_id, item)
         ]
-        payload = {**site, "availableLocales": locales, "canonical": canonical_for(binding, "/")}
+        payload = site_payload(site)
+        payload.update({"availableLocales": locales, "canonical": canonical_for(binding, "/")})
+        cache = "public, max-age=60" if settings.app_env == "production" else "no-store"
+        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}"'
         if request.method == "HEAD":
-            return Response(status_code=200, headers={"Cache-Control": "no-store"})
-        return payload
+            return Response(status_code=200, headers={"Cache-Control": cache, "ETag": etag})
+        return JSONResponse(payload, headers={"Cache-Control": cache, "ETag": etag})
+
+    @app.api_route("/api/public/pages", methods=["GET", "HEAD"])
+    def public_page_payload(request: Request, route: str = "/", locale: str | None = None):
+        binding = binding_or_404(request)
+        if binding.surface != "public" and not (settings.dev_single_host and binding.host in SINGLE_HOSTS):
+            raise HTTPException(status_code=404, detail="unknown host")
+        try:
+            normalized = normalize_route(route)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="invalid route") from exc
+        chosen = _public_locale(binding, locale)
+        site = store.published_site(binding.site_id, chosen)
+        if not site or normalized not in site["pages"]:
+            raise HTTPException(status_code=404, detail="page not found")
+        page = site["pages"][normalized]
+        cache = "public, max-age=60" if settings.app_env == "production" else "no-store"
+        root_canonical = canonical_for(binding, "/")
+        languages = {
+            item: (root_canonical if item == binding.locale else f"{root_canonical}?locale={item}")
+            for item in ("zh-CN", "en-US")
+            if store.published_site(binding.site_id, item)
+        }
+        payload = {
+            "siteId": binding.site_id,
+            "locale": chosen,
+            "revision": site["revision"],
+            "route": normalized,
+            "page": page,
+            "site": {
+                "brand": site.get("brand"),
+                "theme": site.get("theme"),
+                "navigation": site.get("navigation") or [],
+                "icp": site.get("icp"),
+                "copyright": site.get("copyright"),
+                "locale": chosen,
+                "workspaceUrl": approved_workspace_url(site),
+            },
+            "media": media_map_for(binding.site_id, {normalized: page}, preview=False),
+            "canonical": canonical_for(binding, normalized),
+            "languages": languages,
+            "robots": "index,follow" if settings.app_env == "production" else "noindex,nofollow",
+        }
+        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-{normalized.strip("/") or "home"}"'
+        if request.method == "HEAD":
+            return Response(status_code=200, headers={"Cache-Control": cache, "ETag": etag})
+        return JSONResponse(payload, headers={"Cache-Control": cache, "ETag": etag})
+
+    @app.get("/media/{asset_id}")
+    def public_media(request: Request, asset_id: str):
+        binding = binding_or_404(request)
+        if not ID_RE.fullmatch(asset_id):
+            raise HTTPException(status_code=404, detail="media not found")
+        row = store.get_media(binding.site_id, asset_id)
+        if not row:
+            raise HTTPException(status_code=404, detail="media not found")
+        preview = request.query_params.get("preview") == "1"
+        if preview:
+            session, user = require_session(request)
+            if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish")):
+                raise HTTPException(status_code=403, detail="forbidden")
+            require_site_permission(binding.site_id, user, session)
+        elif row["approval_state"] != "approved":
+            raise HTTPException(status_code=404, detail="media not found")
+        base = (settings.data_dir / "media").resolve()
+        target = (settings.data_dir / str(row["storage_path"])).resolve()
+        try:
+            target.relative_to(base)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail="media not found") from exc
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="media not found")
+        headers = {
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": f"inline; filename=\"{asset_id}{target.suffix}\"",
+            "Cache-Control": "private, no-store" if preview else ("public, max-age=300" if settings.app_env == "production" else "no-store"),
+        }
+        if preview or settings.app_env != "production":
+            headers["X-Robots-Tag"] = "noindex, nofollow"
+        return FileResponse(target, media_type=row["mime"], headers=headers)
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request, locale: str | None = None):
@@ -535,6 +687,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "session": session,
                 "canonical": canonical_for(binding, route),
                 "preview": preview,
+                "media": media_map_for(binding.site_id, {route: page}, preview=preview),
             },
         )
         if preview:
@@ -842,23 +995,324 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail="reviewer cannot edit drafts")
         payload = await request.json()
         try:
-            version, edit_version = store.save_draft(
+            if "changes" in payload or "config" in payload:
+                version, edit_version = store.apply_draft_changes(
+                    site_id,
+                    payload.get("locale") or site["locale"],
+                    payload.get("changes") or [],
+                    expected_edit_version=payload.get("expectedEditVersion"),
+                    base_published_revision=payload.get("basePublishedRevision"),
+                    config=payload.get("config"),
+                    mode=payload.get("mode") or "merge",
+                    replace_confirm=bool(payload.get("confirmReplace")),
+                    schema_version=payload.get("schemaVersion") or SCHEMA_V2,
+                    known_products=load_candidate_products(),
+                )
+                action = "draft_batch"
+            else:
+                version, edit_version = store.save_draft(
+                    site_id,
+                    payload.get("locale") or site["locale"],
+                    payload.get("route") or "/",
+                    payload.get("seo") or {"title": "draft", "description": "draft"},
+                    payload.get("blocks") or [],
+                    expected_version=payload.get("expectedVersion"),
+                    expected_edit_version=payload.get("expectedEditVersion"),
+                    base_published_revision=payload.get("basePublishedRevision"),
+                    schema_version=payload.get("schemaVersion"),
+                )
+                action = "draft"
+        except ValueError as exc:
+            status = 428 if "required" in str(exc) else 400
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        except RuntimeError:
+            raise HTTPException(status_code=409, detail="revision conflict")
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action=action)
+        return {"revision": version, "editVersion": edit_version, "state": "draft"}
+
+    @app.post("/api/admin/sites/{site_id}/pages/batch")
+    async def draft_pages_batch(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        site = require_site_permission(site_id, user, session)
+        payload = await request.json()
+        try:
+            version, edit_version = store.apply_draft_changes(
                 site_id,
                 payload.get("locale") or site["locale"],
-                payload.get("route") or "/",
-                payload.get("seo") or {"title": "draft", "description": "draft"},
-                payload.get("blocks") or [],
-                expected_version=payload.get("expectedVersion"),
+                payload.get("changes") or [],
                 expected_edit_version=payload.get("expectedEditVersion"),
                 base_published_revision=payload.get("basePublishedRevision"),
+                config=payload.get("config"),
+                mode=payload.get("mode") or "merge",
+                replace_confirm=bool(payload.get("confirmReplace")),
+                schema_version=payload.get("schemaVersion") or SCHEMA_V2,
+                known_products=load_candidate_products(),
             )
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
             raise HTTPException(status_code=status, detail=str(exc)) from exc
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="draft")
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="draft_batch")
         return {"revision": version, "editVersion": edit_version, "state": "draft"}
+
+    @app.post("/api/admin/sites/{site_id}/config")
+    async def save_site_config(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        site = require_site_permission(site_id, user, session)
+        payload = await request.json()
+        try:
+            version, edit_version = store.save_site_config(
+                site_id,
+                payload.get("locale") or site["locale"],
+                payload.get("config") if isinstance(payload.get("config"), dict) else {},
+                expected_edit_version=payload.get("expectedEditVersion"),
+                base_published_revision=payload.get("basePublishedRevision"),
+                known_products=load_candidate_products(),
+            )
+        except ValueError as exc:
+            status = 428 if "required" in str(exc) else 400
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        except RuntimeError:
+            raise HTTPException(status_code=409, detail="revision conflict")
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="site_config")
+        return {"revision": version, "editVersion": edit_version, "state": "draft"}
+
+    def _import_existing_pages(site_id: str, locale: str) -> dict[str, Any]:
+        current = store.draft_site(site_id, locale) or store.published_site(site_id, locale)
+        return (current or {}).get("pages", {})
+
+    @app.post("/api/admin/sites/{site_id}/imports/validate")
+    async def validate_import(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        site = require_site_permission(site_id, user, session)
+        raw_body = await request.body()
+        if len(raw_body) > MAX_BUNDLE_BYTES:
+            raise HTTPException(status_code=413, detail="bundle too large")
+        try:
+            bundle = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=400, detail="invalid JSON bundle") from exc
+        locale = str((bundle or {}).get("locale") or site["locale"]) if isinstance(bundle, dict) else site["locale"]
+        try:
+            locale = validate_locale(locale)
+        except ValueError:
+            locale = site["locale"]
+        result = validate_bundle(
+            bundle,
+            site_id=site_id,
+            media_ids=store.media_ids(site_id),
+            known_products=load_candidate_products(),
+            existing_pages=_import_existing_pages(site_id, locale),
+        )
+        status = 200 if result["ok"] else 400
+        return JSONResponse(result, status_code=status)
+
+    @app.post("/api/admin/sites/{site_id}/imports/draft")
+    async def import_draft(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        site = require_site_permission(site_id, user, session)
+        raw_body = await request.body()
+        if len(raw_body) > MAX_BUNDLE_BYTES:
+            raise HTTPException(status_code=413, detail="bundle too large")
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=400, detail="invalid JSON bundle") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="bundle must be an object")
+        controls: dict[str, Any] = {}
+        for key in ("mode", "confirmReplace", "expectedEditVersion", "basePublishedRevision"):
+            if key in payload:
+                controls[key] = payload.get(key)
+            elif key in request.query_params:
+                raw_value = request.query_params[key]
+                controls[key] = raw_value.lower() in {"1", "true", "yes"} if key == "confirmReplace" else raw_value
+        if "expectedEditVersion" in controls and controls["expectedEditVersion"] not in {None, ""}:
+            try:
+                controls["expectedEditVersion"] = int(controls["expectedEditVersion"])
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="invalid expectedEditVersion")
+        if "basePublishedRevision" in controls and controls["basePublishedRevision"] not in {None, ""}:
+            try:
+                controls["basePublishedRevision"] = int(controls["basePublishedRevision"])
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="invalid basePublishedRevision")
+        bundle = payload.get("bundle") if isinstance(payload.get("bundle"), dict) else payload
+        locale = site["locale"]
+        result = validate_bundle(
+            bundle,
+            site_id=site_id,
+            media_ids=store.media_ids(site_id),
+            known_products=load_candidate_products(),
+            existing_pages=_import_existing_pages(site_id, locale),
+        )
+        if not result["ok"]:
+            return JSONResponse({"ok": False, "errors": result["errors"], "diff": result["diff"]}, status_code=400)
+        mode = str(controls.get("mode") or "merge")
+        if mode not in {"merge", "replace"}:
+            raise HTTPException(status_code=400, detail="mode must be merge or replace")
+        if mode == "replace" and controls.get("confirmReplace") is not True:
+            raise HTTPException(status_code=400, detail="replace requires confirmReplace=true")
+        site_data = result["site"]
+        changes = [{"action": "upsert", "route": route, "page": page} for route, page in result["pages"].items()]
+        config = {
+            "brand": site_data["brand"],
+            "theme": site_data["theme"],
+            "navigation": site_data["navigation"],
+        }
+        try:
+            version, edit_version = store.apply_draft_changes(
+                site_id,
+                locale,
+                changes,
+                expected_edit_version=controls.get("expectedEditVersion"),
+                base_published_revision=controls.get("basePublishedRevision"),
+                config=config,
+                mode=mode,
+                replace_confirm=controls.get("confirmReplace") is True,
+                schema_version=SCHEMA_V2,
+                known_products=load_candidate_products(),
+            )
+        except ValueError as exc:
+            status = 428 if "required" in str(exc) else 400
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        except RuntimeError:
+            raise HTTPException(status_code=409, detail="revision conflict")
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="import_draft")
+        return {
+            "revision": version,
+            "editVersion": edit_version,
+            "state": "draft",
+            "summary": result["summary"],
+            "diff": result["diff"],
+            "warnings": result["warnings"],
+        }
+
+    @app.get("/api/admin/sites/{site_id}/media")
+    def admin_media_list(request: Request, site_id: str):
+        session, user = require_session(request)
+        if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish")):
+            raise HTTPException(status_code=403, detail="forbidden")
+        site_row = require_site_permission(site_id, user, session)
+        items = []
+        current = store.draft_site(site_id, site_row["locale"] or "zh-CN") or store.published_site(site_id, site_row["locale"] or "zh-CN")
+        refs: dict[str, int] = {}
+        for page in ((current or {}).get("pages") or {}).values():
+            for kind, value, _loc in iter_block_references(page.get("blocks") or []):
+                if kind == "assetId":
+                    refs[value] = refs.get(value, 0) + 1
+        for row in store.list_media(site_id):
+            item = dict(row)
+            item["approvalState"] = item.pop("approval_state")
+            item["assetId"] = item.pop("asset_id")
+            item["siteId"] = item.pop("site_id")
+            item["tenantId"] = item.pop("tenant_id")
+            item["createdBy"] = item.pop("created_by")
+            item["approvedBy"] = item.pop("approved_by")
+            item["approvedAt"] = item.pop("approved_at")
+            item["createdAt"] = item.pop("created_at")
+            item["references"] = refs.get(item["assetId"], 0)
+            item["previewUrl"] = f"/media/{item['assetId']}?v={str(item['sha256'])[:12]}&preview=1"
+            items.append(item)
+        return {"media": items}
+
+    @app.post("/api/admin/sites/{site_id}/media")
+    async def admin_media_upload(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        site = require_site_permission(site_id, user, session)
+        if "site_reviewer" in user["roles"] and "site_editor" not in user["roles"] and "tenant_admin" not in user["roles"] and "platform_admin" not in user["roles"]:
+            raise HTTPException(status_code=403, detail="reviewer cannot upload media")
+        content_type = request.headers.get("content-type") or ""
+        if "multipart/form-data" not in content_type:
+            raise HTTPException(status_code=400, detail="multipart/form-data required")
+        try:
+            form = await request.form()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="invalid multipart form") from exc
+        upload = form.get("file")
+        if upload is None or not hasattr(upload, "read"):
+            raise HTTPException(status_code=400, detail="file field required")
+        data = await upload.read(MAX_UPLOAD_BYTES + 1)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="file too large")
+        try:
+            mime, ext, width, height = inspect_image(data)
+        except MediaRejected as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        digest = sha256_hex(data)
+        requested = sanitize_text(str(form.get("assetId") or ""), max_length=64)
+        if requested and not ID_RE.fullmatch(requested):
+            raise HTTPException(status_code=400, detail="invalid assetId")
+        existing = None
+        asset_id = requested or f"m-{digest[:12]}"
+        if store.get_media(site_id, asset_id):
+            existing = store.get_media(site_id, asset_id)
+            if existing and existing["sha256"] == digest:
+                return {
+                    "assetId": asset_id,
+                    "duplicate": True,
+                    "approvalState": existing["approval_state"],
+                    "width": existing["width"],
+                    "height": existing["height"],
+                }
+            if requested:
+                raise HTTPException(status_code=409, detail="assetId already exists")
+            asset_id = f"m-{digest[:10]}-{uuid.uuid4().hex[:6]}"
+        filename = sanitize_text(str(getattr(upload, "filename", "upload") or "upload"), max_length=120)
+        filename = Path(filename).name or "upload"
+        alt = sanitize_text(str(form.get("alt") or ""), max_length=200)
+        source = sanitize_text(str(form.get("source") or ""), max_length=200)
+        license_text = sanitize_text(str(form.get("license") or ""), max_length=200)
+        relative = store_blob(settings.data_dir, site_id, asset_id, ext, data)
+        store.register_media(
+            site_id=site_id,
+            tenant_id=site["tenant_id"],
+            asset_id=asset_id,
+            filename=filename,
+            mime=mime,
+            size=len(data),
+            sha256=digest,
+            width=width,
+            height=height,
+            alt=alt,
+            source=source,
+            license=license_text,
+            storage_path=relative,
+            created_by=user["subjectId"],
+            approval_state="pending",
+        )
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="media_upload")
+        return JSONResponse(
+            {
+                "assetId": asset_id,
+                "mime": mime,
+                "size": len(data),
+                "width": width,
+                "height": height,
+                "sha256": digest,
+                "approvalState": "pending",
+                "previewUrl": f"/media/{asset_id}?v={digest[:12]}&preview=1",
+            },
+            status_code=201,
+        )
+
+    @app.post("/api/admin/sites/{site_id}/media/{asset_id}/approve")
+    async def admin_media_approve(request: Request, site_id: str, asset_id: str):
+        session, user = require_perm(request, "site.publish")
+        require_csrf(request, session)
+        require_site_permission(site_id, user, session)
+        if not ID_RE.fullmatch(asset_id):
+            raise HTTPException(status_code=404, detail="media not found")
+        if not store.approve_media(site_id, asset_id, user["subjectId"]):
+            raise HTTPException(status_code=404, detail="media not found")
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=f"{site_id}:{asset_id}", action="media_approve")
+        return {"assetId": asset_id, "approvalState": "approved"}
 
     @app.post("/api/admin/sites/{site_id}/submit")
     async def submit_review(request: Request, site_id: str):
@@ -933,6 +1387,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "route": route,
                 "page": page,
                 "brand": payload.get("brand"),
+                "theme": payload.get("theme"),
+                "navigation": payload.get("navigation") or [],
+                "icp": payload.get("icp"),
+                "copyright": payload.get("copyright"),
+                "workspaceUrl": None,
+                "media": media_map_for(site_id, {route: page}, preview=True),
             },
             headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"},
         )
@@ -956,6 +1416,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="revision not found")
+        except PublishBlocked as exc:
+            return JSONResponse({"detail": "publish blocked", "issues": exc.issues}, status_code=409)
         except ValueError as exc:
             raise HTTPException(status_code=428, detail=str(exc)) from exc
         except RuntimeError:

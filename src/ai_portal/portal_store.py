@@ -1,19 +1,41 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import sqlite3
 import time
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
-from .content_schema import normalize_route, validate_blocks, validate_locale, validate_seo
+from .content_schema import (
+    ID_RE,
+    RESERVED_ROUTE_PREFIXES,
+    SCHEMA_V1,
+    SCHEMA_V2,
+    iter_block_references,
+    normalize_route,
+    validate_blocks,
+    validate_locale,
+    validate_seo,
+)
 from .hosts import HostBinding
 
 
 def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+class PublishBlocked(RuntimeError):
+    def __init__(self, issues: list[str]):
+        self.issues = issues
+        super().__init__("publish blocked")
+
+
+CONFIG_KEYS = {"siteId", "tenantId", "hosts", "locale", "theme", "navigation", "revision", "brand", "icp", "copyright", "defaultSeo"}
+THEME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 
 
 class PortalStore:
@@ -59,7 +81,7 @@ class PortalStore:
         if not revision:
             return None
         pages = self.conn.execute(
-            "SELECT route, seo, blocks FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ?",
+            "SELECT route, seo, blocks, schema_version FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ?",
             (site_id, locale, pointer["version"]),
         ).fetchall()
         config = json.loads(revision["configuration"])
@@ -71,9 +93,17 @@ class PortalStore:
             "navigation": config.get("navigation") or [],
             "brand": config.get("brand"),
             "icp": config.get("icp"),
+            "copyright": config.get("copyright"),
+            "defaultSeo": config.get("defaultSeo"),
+            "appOrigin": config.get("appOrigin"),
+            "schemaVersion": revision["schema_version"] if "schema_version" in revision.keys() else SCHEMA_V1,
             "revision": pointer["version"],
             "pages": {
-                page["route"]: {"seo": json.loads(page["seo"]), "blocks": json.loads(page["blocks"])}
+                page["route"]: {
+                    "seo": json.loads(page["seo"]),
+                    "blocks": json.loads(page["blocks"]),
+                    "schemaVersion": page["schema_version"] if "schema_version" in page.keys() else SCHEMA_V1,
+                }
                 for page in pages
             },
         }
@@ -112,7 +142,7 @@ class PortalStore:
         if not row:
             return None
         pages = self.conn.execute(
-            "SELECT route, seo, blocks FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ?",
+            "SELECT route, seo, blocks, schema_version FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ?",
             (site_id, locale, revision),
         ).fetchall()
         config = json.loads(row["configuration"])
@@ -122,12 +152,21 @@ class PortalStore:
             "theme": config.get("theme"),
             "navigation": config.get("navigation") or [],
             "brand": config.get("brand"),
+            "icp": config.get("icp"),
+            "copyright": config.get("copyright"),
+            "defaultSeo": config.get("defaultSeo"),
+            "appOrigin": config.get("appOrigin"),
+            "schemaVersion": row["schema_version"] if "schema_version" in row.keys() else SCHEMA_V1,
             "revision": row["version"],
             "editVersion": int(row["edit_version"]) if "edit_version" in row.keys() and row["edit_version"] is not None else 1,
             "state": row["state"],
             "reviewNote": row["review_note"] if "review_note" in row.keys() else None,
             "pages": {
-                page["route"]: {"seo": json.loads(page["seo"]), "blocks": json.loads(page["blocks"])}
+                page["route"]: {
+                    "seo": json.loads(page["seo"]),
+                    "blocks": json.loads(page["blocks"]),
+                    "schemaVersion": page["schema_version"] if "schema_version" in page.keys() else SCHEMA_V1,
+                }
                 for page in pages
             },
         }
@@ -143,6 +182,184 @@ class PortalStore:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def _prepare_blocks_for_save(
+        self,
+        blocks: list,
+        schema_version: str | None,
+        *,
+        current_v2: bool,
+        media_ids: set[str] | None = None,
+        known_routes: set[str] | None = None,
+        known_products: set[str] | None = None,
+        allowed_external_hosts: set[str] | None = None,
+    ) -> tuple[list[dict[str, Any]], str]:
+        kwargs = {
+            "media_ids": media_ids,
+            "known_routes": known_routes,
+            "known_products": known_products,
+            "allowed_external_hosts": allowed_external_hosts or set(),
+        }
+        explicit = schema_version if schema_version in {SCHEMA_V1, SCHEMA_V2} else None
+        if explicit:
+            return validate_blocks(blocks, schema_version=explicit, **kwargs), explicit
+        if current_v2:
+            try:
+                return validate_blocks(blocks, schema_version=SCHEMA_V2, **kwargs), SCHEMA_V2
+            except ValueError as exc:
+                message = str(exc)
+                if "stable id required" not in message and "duplicate block id" not in message:
+                    raise
+                migrated = validate_blocks(blocks, schema_version=SCHEMA_V1)
+                return validate_blocks(migrated, schema_version=SCHEMA_V2, **kwargs), SCHEMA_V2
+        inferred_v2 = any(
+            isinstance(block, dict)
+            and ("id" in block or block.get("type") in {"feature_split", "feature_list", "timeline"})
+            for block in blocks
+        )
+        chosen = SCHEMA_V2 if inferred_v2 else SCHEMA_V1
+        return validate_blocks(blocks, schema_version=chosen, **kwargs), chosen
+
+    def _ensure_draft_tx(
+        self,
+        site_id: str,
+        locale: str,
+        *,
+        expected_edit_version: int | None,
+        base_published_revision: int | None,
+        schema_version: str = SCHEMA_V1,
+    ) -> tuple[int, int]:
+        reviewing = self.conn.execute(
+            "SELECT version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'in_review'",
+            (site_id, locale),
+        ).fetchone()
+        if reviewing:
+            raise RuntimeError("revision is in review")
+        current_draft = self.conn.execute(
+            "SELECT version, edit_version, schema_version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'draft' ORDER BY version DESC LIMIT 1",
+            (site_id, locale),
+        ).fetchone()
+        if current_draft and current_draft["version"]:
+            version = int(current_draft["version"])
+            current_edit = int(current_draft["edit_version"] or 1)
+            if expected_edit_version is None:
+                raise ValueError("expectedEditVersion required")
+            if int(expected_edit_version) != current_edit:
+                raise RuntimeError("revision conflict")
+            edit_version = current_edit + 1
+            next_schema = schema_version if schema_version == SCHEMA_V2 else (current_draft["schema_version"] or SCHEMA_V1)
+            self.conn.execute(
+                "UPDATE site_revisions SET edit_version = ?, schema_version = ? WHERE site_id = ? AND locale = ? AND version = ? AND state = 'draft'",
+                (edit_version, next_schema, site_id, locale, version),
+            )
+            return version, edit_version
+        pointer = self.conn.execute(
+            "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
+            (site_id, locale),
+        ).fetchone()
+        current_pointer = int(pointer["version"]) if pointer else 0
+        if base_published_revision is None:
+            raise ValueError("basePublishedRevision required")
+        if int(base_published_revision) != current_pointer:
+            raise RuntimeError("revision conflict")
+        max_row = self.conn.execute(
+            "SELECT MAX(version) AS version FROM site_revisions WHERE site_id = ? AND locale = ?",
+            (site_id, locale),
+        ).fetchone()
+        version = int(max_row["version"] or 0) + 1
+        published = self.published_site(site_id, locale)
+        base = published or {"theme": "brand", "navigation": [], "brand": site_id, "tenantId": ""}
+        config = {
+            "siteId": site_id,
+            "tenantId": base.get("tenantId"),
+            "locale": locale,
+            "theme": base.get("theme"),
+            "navigation": base.get("navigation") or [],
+            "revision": version,
+            "brand": base.get("brand"),
+            "icp": base.get("icp"),
+        }
+        for key in ("copyright", "defaultSeo"):
+            if base.get(key) is not None:
+                config[key] = base.get(key)
+        self.conn.execute(
+            """
+            INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at, edit_version, schema_version)
+            VALUES (?, ?, 'draft', ?, ?, NULL, 1, ?)
+            """,
+            (site_id, version, locale, json.dumps(config, ensure_ascii=False), schema_version),
+        )
+        if published:
+            for existing_route, page in published["pages"].items():
+                self.conn.execute(
+                    """
+                    INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks, schema_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        site_id,
+                        existing_route,
+                        version,
+                        locale,
+                        json.dumps(page["seo"], ensure_ascii=False),
+                        json.dumps(page["blocks"], ensure_ascii=False),
+                        page.get("schemaVersion") or SCHEMA_V1,
+                    ),
+                )
+        return version, 1
+
+    def _merge_validated_config(self, existing: dict[str, Any], patch: dict[str, Any], routes: set[str]) -> dict[str, Any]:
+        if not isinstance(patch, dict):
+            raise ValueError("config must be an object")
+        allowed = {"brand", "theme", "navigation", "icp", "copyright", "defaultSeo"}
+        unknown = set(patch) - allowed
+        if unknown:
+            raise ValueError(f"unknown config field: {sorted(unknown)}")
+        out = dict(existing)
+        if "brand" in patch:
+            brand = patch["brand"]
+            if not isinstance(brand, str) or not brand.strip() or len(brand.strip()) > 80 or "\x00" in brand:
+                raise ValueError("invalid brand")
+            out["brand"] = brand.strip()
+        if "theme" in patch:
+            theme = patch["theme"]
+            if not isinstance(theme, str) or not THEME_RE.fullmatch(theme):
+                raise ValueError("invalid theme")
+            out["theme"] = theme
+        for key, limit in (("icp", 120), ("copyright", 160)):
+            if key in patch:
+                value = patch[key]
+                if not isinstance(value, str) or len(value.strip()) > limit:
+                    raise ValueError(f"invalid {key}")
+                out[key] = value.strip()
+        if "defaultSeo" in patch:
+            seo_patch = patch["defaultSeo"]
+            if isinstance(seo_patch, dict) and not str(seo_patch.get("title") or "").strip() and not str(seo_patch.get("description") or "").strip():
+                out.pop("defaultSeo", None)
+            else:
+                out["defaultSeo"] = validate_seo(seo_patch)
+        if "navigation" in patch:
+            navigation = patch["navigation"]
+            if not isinstance(navigation, list) or not navigation or len(navigation) > 12:
+                raise ValueError("navigation must contain 1-12 items")
+            cleaned_nav: list[dict[str, str]] = []
+            for index, item in enumerate(navigation):
+                if isinstance(item, (list, tuple)) and len(item) == 2:
+                    label, path = item
+                elif isinstance(item, dict) and set(item) <= {"label", "path"}:
+                    label, path = item.get("label"), item.get("path")
+                else:
+                    raise ValueError(f"invalid navigation item {index}")
+                if not isinstance(label, str) or not label.strip() or len(label.strip()) > 40:
+                    raise ValueError(f"invalid navigation label {index}")
+                if not isinstance(path, str):
+                    raise ValueError(f"invalid navigation path {index}")
+                normalized = normalize_route(path)
+                if normalized not in routes:
+                    raise ValueError(f"navigation route missing: {normalized}")
+                cleaned_nav.append({"label": label.strip(), "path": normalized})
+            out["navigation"] = cleaned_nav
+        return out
+
     def save_draft(
         self,
         site_id: str,
@@ -154,98 +371,351 @@ class PortalStore:
         expected_version: int | None = None,
         expected_edit_version: int | None = None,
         base_published_revision: int | None = None,
+        schema_version: str | None = None,
     ) -> tuple[int, int]:
         locale = validate_locale(locale)
         route = normalize_route(route)
         seo = validate_seo(seo)
-        blocks = validate_blocks(blocks)
+        current = self.draft_site(site_id, locale)
+        current_v2 = bool(current and current.get("schemaVersion") == SCHEMA_V2)
+        chosen_media = self.media_ids(site_id)
+        cleaned, chosen_schema = self._prepare_blocks_for_save(
+            blocks,
+            schema_version,
+            current_v2=current_v2,
+            media_ids=chosen_media,
+        )
         self.conn.execute("BEGIN IMMEDIATE")
         try:
-            reviewing = self.conn.execute(
-                "SELECT version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'in_review'",
-                (site_id, locale),
-            ).fetchone()
-            if reviewing:
-                raise RuntimeError("revision is in review")
-            current_draft = self.conn.execute(
-                "SELECT version, edit_version FROM site_revisions WHERE site_id = ? AND locale = ? AND state = 'draft' ORDER BY version DESC LIMIT 1",
-                (site_id, locale),
-            ).fetchone()
-            edit_version = 1
-            if current_draft and current_draft["version"]:
-                version = int(current_draft["version"])
-                current_edit = int(current_draft["edit_version"] or 1)
-                if expected_edit_version is None:
-                    raise ValueError("expectedEditVersion required")
-                if int(expected_edit_version) != current_edit:
-                    raise RuntimeError("revision conflict")
-                edit_version = current_edit + 1
-                self.conn.execute(
-                    "UPDATE site_revisions SET edit_version = ? WHERE site_id = ? AND locale = ? AND version = ? AND state = 'draft'",
-                    (edit_version, site_id, locale, version),
-                )
-            else:
-                pointer = self.conn.execute(
-                    "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
-                    (site_id, locale),
-                ).fetchone()
-                current_pointer = int(pointer["version"]) if pointer else 0
-                if base_published_revision is None:
-                    raise ValueError("basePublishedRevision required")
-                if int(base_published_revision) != current_pointer:
-                    raise RuntimeError("revision conflict")
-                max_row = self.conn.execute(
-                    "SELECT MAX(version) AS version FROM site_revisions WHERE site_id = ? AND locale = ?",
-                    (site_id, locale),
-                ).fetchone()
-                version = int(max_row["version"] or 0) + 1
-                published = self.published_site(site_id, locale)
-                base = published or {"theme": "brand", "navigation": [], "brand": site_id, "tenantId": ""}
-                config = {
-                    "siteId": site_id,
-                    "tenantId": base.get("tenantId"),
-                    "locale": locale,
-                    "theme": base.get("theme"),
-                    "navigation": base.get("navigation"),
-                    "revision": version,
-                    "brand": base.get("brand"),
-                    "icp": base.get("icp"),
-                }
-                self.conn.execute(
-                    """
-                    INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at, edit_version)
-                    VALUES (?, ?, 'draft', ?, ?, NULL, 1)
-                    """,
-                    (site_id, version, locale, json.dumps(config, ensure_ascii=False)),
-                )
-                if published:
-                    for existing_route, page in published["pages"].items():
-                        self.conn.execute(
-                            """
-                            INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks)
-                            VALUES (?, ?, ?, ?, ?, ?)
-                            """,
-                            (
-                                site_id,
-                                existing_route,
-                                version,
-                                locale,
-                                json.dumps(page["seo"], ensure_ascii=False),
-                                json.dumps(page["blocks"], ensure_ascii=False),
-                            ),
-                        )
+            version, edit_version = self._ensure_draft_tx(
+                site_id,
+                locale,
+                expected_edit_version=expected_edit_version,
+                base_published_revision=base_published_revision,
+                schema_version=chosen_schema,
+            )
             self.conn.execute(
                 """
-                INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks, schema_version)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (site_id, route, version, locale, json.dumps(seo, ensure_ascii=False), json.dumps(blocks, ensure_ascii=False)),
+                (
+                    site_id,
+                    route,
+                    version,
+                    locale,
+                    json.dumps(seo, ensure_ascii=False),
+                    json.dumps(cleaned, ensure_ascii=False),
+                    chosen_schema,
+                ),
             )
             self.conn.commit()
             return version, edit_version
         except Exception:
             self.conn.rollback()
             raise
+
+    def apply_draft_changes(
+        self,
+        site_id: str,
+        locale: str,
+        changes: list[dict[str, Any]],
+        *,
+        expected_edit_version: int | None = None,
+        base_published_revision: int | None = None,
+        config: dict[str, Any] | None = None,
+        mode: str = "merge",
+        replace_confirm: bool = False,
+        schema_version: str = SCHEMA_V2,
+        known_products: set[str] | None = None,
+        allowed_external_hosts: set[str] | None = None,
+    ) -> tuple[int, int]:
+        locale = validate_locale(locale)
+        if not isinstance(changes, list) or len(changes) > 200:
+            raise ValueError("changes must be a list of at most 200 entries")
+        if mode not in {"merge", "replace"}:
+            raise ValueError("mode must be merge or replace")
+        if mode == "replace" and not replace_confirm:
+            raise ValueError("replace confirmation required")
+        current = self.draft_site(site_id, locale) or self.published_site(site_id, locale)
+        base_routes = set((current or {}).get("pages", {}).keys())
+        upserts: dict[str, dict[str, Any]] = {}
+        deletes: list[str] = []
+        for index, change in enumerate(changes):
+            if not isinstance(change, dict):
+                raise ValueError(f"change[{index}] must be an object")
+            action = change.get("action") or "upsert"
+            route = normalize_route(change.get("route"))
+            if action == "delete":
+                if route == "/":
+                    raise ValueError("home page cannot be deleted")
+                deletes.append(route)
+            elif action == "upsert":
+                page_payload = change.get("page") if isinstance(change.get("page"), dict) else change
+                seo = validate_seo(page_payload.get("seo"))
+                upserts[route] = {"seo": seo, "blocks": page_payload.get("blocks")}
+            else:
+                raise ValueError(f"change[{index}] unsupported action")
+        final_routes = set(upserts) if mode == "replace" else (base_routes - set(deletes)) | set(upserts)
+        if "/" not in final_routes:
+            raise ValueError("home page required")
+        media_ids = self.media_ids(site_id)
+        selected_schema = SCHEMA_V2 if schema_version == SCHEMA_V2 else SCHEMA_V1
+        for route, page in list(upserts.items()):
+            cleaned, chosen = self._prepare_blocks_for_save(
+                page["blocks"],
+                selected_schema,
+                current_v2=True,
+                media_ids=media_ids,
+                known_routes=final_routes,
+                known_products=known_products,
+                allowed_external_hosts=allowed_external_hosts,
+            )
+            page["blocks"] = cleaned
+            page["schemaVersion"] = chosen
+        config_patch = config if config is not None else {}
+        existing_config: dict[str, Any] = {}
+        if current:
+            existing_config = {
+                "siteId": site_id,
+                "tenantId": current.get("tenantId"),
+                "locale": locale,
+                "theme": current.get("theme"),
+                "navigation": current.get("navigation") or [],
+                "brand": current.get("brand"),
+                "icp": current.get("icp"),
+            }
+            for key in ("copyright", "defaultSeo"):
+                if current.get(key) is not None:
+                    existing_config[key] = current.get(key)
+        merged_config = self._merge_validated_config(existing_config, config_patch, final_routes) if config is not None else None
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            version, edit_version = self._ensure_draft_tx(
+                site_id,
+                locale,
+                expected_edit_version=expected_edit_version,
+                base_published_revision=base_published_revision,
+                schema_version=SCHEMA_V2,
+            )
+            if mode == "replace":
+                self.conn.execute(
+                    "DELETE FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ?",
+                    (site_id, locale, version),
+                )
+            else:
+                for route in set(deletes):
+                    self.conn.execute(
+                        "DELETE FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ? AND route = ?",
+                        (site_id, locale, version, route),
+                    )
+            for route, page in upserts.items():
+                self.conn.execute(
+                    """
+                    INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks, schema_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        site_id,
+                        route,
+                        version,
+                        locale,
+                        json.dumps(page["seo"], ensure_ascii=False),
+                        json.dumps(page["blocks"], ensure_ascii=False),
+                        page.get("schemaVersion") or SCHEMA_V2,
+                    ),
+                )
+            if merged_config is not None:
+                merged_config["revision"] = version
+                self.conn.execute(
+                    "UPDATE site_revisions SET configuration = ?, schema_version = ? WHERE site_id = ? AND locale = ? AND version = ?",
+                    (json.dumps(merged_config, ensure_ascii=False), SCHEMA_V2, site_id, locale, version),
+                )
+            self.conn.commit()
+            return version, edit_version
+        except Exception:
+            self.conn.rollback()
+            raise
+
+    def save_site_config(
+        self,
+        site_id: str,
+        locale: str,
+        config: dict[str, Any],
+        *,
+        expected_edit_version: int | None = None,
+        base_published_revision: int | None = None,
+        known_products: set[str] | None = None,
+    ) -> tuple[int, int]:
+        return self.apply_draft_changes(
+            site_id,
+            locale,
+            [],
+            expected_edit_version=expected_edit_version,
+            base_published_revision=base_published_revision,
+            config=config,
+            known_products=known_products,
+        )
+
+    def media_ids(self, site_id: str) -> set[str]:
+        rows = self.conn.execute("SELECT asset_id FROM media_assets WHERE site_id = ?", (site_id,)).fetchall()
+        return {row["asset_id"] for row in rows}
+
+    def approved_media_ids(self, site_id: str) -> set[str]:
+        rows = self.conn.execute(
+            "SELECT asset_id FROM media_assets WHERE site_id = ? AND approval_state = 'approved'",
+            (site_id,),
+        ).fetchall()
+        return {row["asset_id"] for row in rows}
+
+    def list_media(self, site_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            """
+            SELECT site_id, asset_id, tenant_id, filename, mime, size, sha256, width, height, alt, source, license,
+                   approval_state, created_by, approved_by, approved_at, created_at
+            FROM media_assets WHERE site_id = ? ORDER BY created_at DESC, asset_id
+            """,
+            (site_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_media(self, site_id: str, asset_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT * FROM media_assets WHERE site_id = ? AND asset_id = ?",
+            (site_id, asset_id),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def register_media(
+        self,
+        *,
+        site_id: str,
+        tenant_id: str,
+        asset_id: str,
+        filename: str,
+        mime: str,
+        size: int,
+        sha256: str,
+        width: int,
+        height: int,
+        alt: str,
+        source: str,
+        license: str,
+        storage_path: str,
+        created_by: str | None = None,
+        approval_state: str = "pending",
+        approved_by: str | None = None,
+        approved_at: str | None = None,
+    ) -> None:
+        if not ID_RE.fullmatch(asset_id):
+            raise ValueError("invalid assetId")
+        if not isinstance(storage_path, str) or not storage_path or ".." in storage_path or Path(storage_path).is_absolute():
+            raise ValueError("invalid media storage path")
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO media_assets (
+                  site_id, asset_id, tenant_id, filename, mime, size, sha256, width, height, alt, source, license,
+                  approval_state, created_by, approved_by, approved_at, created_at, storage_path
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(site_id, asset_id) DO UPDATE SET
+                  filename = excluded.filename, mime = excluded.mime, size = excluded.size, sha256 = excluded.sha256,
+                  width = excluded.width, height = excluded.height, alt = excluded.alt, source = excluded.source,
+                  license = excluded.license, storage_path = excluded.storage_path
+                """,
+                (
+                    site_id,
+                    asset_id,
+                    tenant_id,
+                    filename,
+                    mime,
+                    int(size),
+                    sha256,
+                    int(width),
+                    int(height),
+                    alt,
+                    source,
+                    license,
+                    approval_state,
+                    created_by,
+                    approved_by,
+                    approved_at,
+                    utcnow(),
+                    storage_path,
+                ),
+            )
+
+    def approve_media(self, site_id: str, asset_id: str, actor: str) -> bool:
+        with self.conn:
+            cursor = self.conn.execute(
+                "UPDATE media_assets SET approval_state = 'approved', approved_by = ?, approved_at = ? WHERE site_id = ? AND asset_id = ?",
+                (actor, utcnow(), site_id, asset_id),
+            )
+        return cursor.rowcount > 0
+
+    def publish_issues(self, site_id: str, locale: str, revision: int) -> list[str]:
+        row = self.conn.execute(
+            "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
+            (site_id, locale, revision),
+        ).fetchone()
+        if not row:
+            return ["revision not found"]
+        pages = self.conn.execute(
+            "SELECT route, seo, blocks, schema_version FROM page_revisions WHERE site_id = ? AND locale = ? AND revision = ? ORDER BY route",
+            (site_id, locale, revision),
+        ).fetchall()
+        routes = {page["route"] for page in pages}
+        issues: list[str] = []
+        config = json.loads(row["configuration"])
+        revision_schema = row["schema_version"] if "schema_version" in row.keys() else SCHEMA_V1
+        if revision_schema == SCHEMA_V2:
+            for item in config.get("navigation") or []:
+                try:
+                    path = normalize_route(item.get("path"))
+                except (ValueError, AttributeError):
+                    issues.append(f"navigation: invalid path {item!r}")
+                    continue
+                if path not in routes:
+                    issues.append(f"navigation: missing route {path}")
+        if "/" not in routes:
+            issues.append("missing home page")
+        approved = self.approved_media_ids(site_id)
+        seen_titles: dict[str, str] = {}
+        for page in pages:
+            if (page["schema_version"] if "schema_version" in page.keys() else SCHEMA_V1) != SCHEMA_V2:
+                continue
+            route = page["route"]
+            try:
+                seo = json.loads(page["seo"])
+                blocks = json.loads(page["blocks"])
+            except json.JSONDecodeError:
+                issues.append(f"{route}: malformed page content")
+                continue
+            if not isinstance(blocks, list):
+                issues.append(f"{route}: blocks must be a list")
+                continue
+            for kind, value, location in iter_block_references(blocks):
+                if kind == "assetId" and value not in approved:
+                    issues.append(f"{route}.{location}: media not approved ({value})")
+            try:
+                validate_blocks(
+                    blocks,
+                    schema_version=SCHEMA_V2,
+                    media_ids=None,
+                    known_routes=routes,
+                    allowed_external_hosts=set(),
+                )
+            except ValueError as exc:
+                issues.append(f"{route}: {exc}")
+            if sum(1 for block in blocks if isinstance(block, dict) and block.get("type") == "hero") != 1:
+                issues.append(f"{route}: exactly one hero block required")
+            title = str((seo or {}).get("title") or "").strip()
+            if title:
+                if title in seen_titles:
+                    issues.append(f"{route}: duplicate SEO title with {seen_titles[title]}")
+                else:
+                    seen_titles[title] = route
+        return issues
 
     def publish(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None, reviewer: str | None = None) -> None:
         locale = validate_locale(locale)
@@ -270,6 +740,9 @@ class PortalStore:
                 raise RuntimeError("revision conflict")
             if pointer and current > revision:
                 raise RuntimeError("revision conflict")
+            issues = self.publish_issues(site_id, locale, revision)
+            if issues:
+                raise PublishBlocked(issues)
             self.conn.execute(
                 """
                 UPDATE site_revisions

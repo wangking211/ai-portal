@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Blocks } from "@/components/Blocks";
+import { SiteChrome } from "@/components/SiteChrome";
 import { fetchMe } from "@/lib/api";
-import { headers } from "next/headers";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -59,16 +60,26 @@ export default async function AdminPreviewPage({
     );
   }
   const payload = await response.json();
+  const route = payload.route || "/";
   return (
-    <div className="shell">
-      <header className="top">
-        <a className="brand" href="/admin">运营后台</a>
-        <nav className="nav"><span>预览 {payload.siteId} r{payload.revision} · {payload.state}</span></nav>
-      </header>
-      <main>
-        <p className="banner">鉴权预览，不进入公开缓存，匿名不可读。</p>
-        <Blocks blocks={payload.page.blocks} />
-      </main>
-    </div>
+    <SiteChrome
+      site={{
+        brand: payload.brand || siteId,
+        theme: payload.theme || "corporate-blue",
+        locale: payload.locale,
+        navigation: payload.navigation || [{ label: "首页", path: "/" }],
+        icp: payload.icp,
+        copyright: payload.copyright,
+        workspaceUrl: null,
+      }}
+      currentPath={route}
+    >
+      <div className="site-wrap" style={{ paddingTop: 16 }}>
+        <p className="banner">
+          鉴权预览 · {payload.siteId} r{payload.revision} · {payload.state} · 草稿不会进入公开缓存或搜索引擎。
+        </p>
+      </div>
+      <Blocks blocks={payload.page.blocks} media={payload.media} />
+    </SiteChrome>
   );
 }

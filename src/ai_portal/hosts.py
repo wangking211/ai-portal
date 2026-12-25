@@ -28,6 +28,7 @@ ADMIN_PREFIXES = (
     "/auth",
     "/preview",
     "/admin/preview",
+    "/media",
 )
 RP_PREFIXES = ("/rp",)
 

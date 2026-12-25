@@ -13,27 +13,82 @@ function internalHeaders(host: string, extra: Record<string, string> = {}) {
   };
 }
 
-export type SitePayload = {
-  siteId: string;
-  locale: string;
-  theme: string;
-  brand: string;
-  icp?: string;
-  revision: number;
-  navigation: { label: string; path: string }[];
-  pages: Record<string, { seo: { title: string; description: string }; blocks: Block[] }>;
-  availableLocales?: string[];
-  canonical?: string;
+export type MediaAsset = {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  mime: string;
+  approvalState?: string;
+};
+
+export type BlockAction = { label: string; href: string };
+
+export type BlockItem = {
+  title?: string;
+  name?: string;
+  body?: string;
+  summary?: string;
+  category?: string;
+  href?: string;
+  status?: string;
+  assetId?: string;
+  productId?: string;
 };
 
 export type Block = {
+  id?: string;
   type: string;
   kicker?: string;
   title?: string;
   body?: string;
   href?: string;
   label?: string;
-  items?: { title?: string; name?: string; body?: string; summary?: string; href?: string; status?: string }[];
+  assetId?: string;
+  variant?: string;
+  actions?: BlockAction[];
+  items?: BlockItem[];
+};
+
+export type PagePayload = { seo: { title: string; description: string }; blocks: Block[]; schemaVersion?: string };
+
+export type SitePayload = {
+  siteId: string;
+  locale: string;
+  theme: string;
+  brand: string;
+  icp?: string;
+  copyright?: string;
+  defaultSeo?: { title: string; description: string } | null;
+  workspaceUrl?: string | null;
+  revision: number;
+  schemaVersion?: string;
+  navigation: { label: string; path: string }[];
+  pages: Record<string, PagePayload>;
+  media?: Record<string, MediaAsset>;
+  availableLocales?: string[];
+  canonical?: string;
+};
+
+export type PublicPagePayload = {
+  siteId: string;
+  locale: string;
+  revision: number;
+  route: string;
+  page: PagePayload;
+  site: {
+    brand: string;
+    theme: string;
+    navigation: { label: string; path: string }[];
+    icp?: string;
+    copyright?: string;
+    locale: string;
+    workspaceUrl?: string | null;
+  };
+  media: Record<string, MediaAsset>;
+  canonical: string;
+  languages: Record<string, string>;
+  robots: string;
 };
 
 export async function requestHost(): Promise<string> {
@@ -45,6 +100,20 @@ export async function fetchPublicSite(locale?: string): Promise<SitePayload | nu
   const host = await requestHost();
   const query = locale ? `?locale=${encodeURIComponent(locale)}` : "";
   const response = await fetch(`${API_BASE}/api/public/site${query}`, {
+    headers: internalHeaders(host),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    return null;
+  }
+  return response.json();
+}
+
+export async function fetchPublicPage(route: string, locale?: string): Promise<PublicPagePayload | null> {
+  const host = await requestHost();
+  const query = new URLSearchParams({ route });
+  if (locale) query.set("locale", locale);
+  const response = await fetch(`${API_BASE}/api/public/pages?${query.toString()}`, {
     headers: internalHeaders(host),
     cache: "no-store",
   });

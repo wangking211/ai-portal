@@ -1,0 +1,175 @@
+[
+  {
+    "id": "k12",
+    "title": "中小学 AI 教育",
+    "summary": "让 AI 通识与学科学习形成可实践的成长路径。",
+    "asset": "k12",
+    "challenges": [
+      "学生缺少适龄 AI 实践机会",
+      "老师难以及时掌握学习过程",
+      "学校需要可审核的课程资源"
+    ],
+    "approach": [
+      "AI 素养课程与项目实践",
+      "课程绑定 AI 导师，提供分步提示",
+      "形成学习记录与教师反馈，重大判断由教师负责"
+    ],
+    "products": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "reading-intelligence"
+    ],
+    "deliverables": "课程方案、教师培训、试点班级和阶段评估；未成年人须遵循监护与学校授权。",
+    "publicationState": "draft"
+  },
+  {
+    "id": "college",
+    "title": "大中专与高校 AI 人才培养",
+    "summary": "从 AI 通识、专业融合到工程项目与就业准备。",
+    "asset": "college",
+    "challenges": [
+      "课程内容跟随行业变化困难",
+      "实训项目与能力评价脱节",
+      "学生缺少贯通的职业路径"
+    ],
+    "approach": [
+      "分层课程与项目任务",
+      "企业真实场景的脱敏案例演练",
+      "能力测评与职业发展衔接"
+    ],
+    "products": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "assessment",
+      "career-platform",
+      "mind-os"
+    ],
+    "deliverables": "专业课程地图、项目实训包、评价量表及教师使用指南。",
+    "publicationState": "draft"
+  },
+  {
+    "id": "training",
+    "title": "职业培训与成人学习",
+    "summary": "让职业技能培训围绕岗位任务和实际成果展开。",
+    "asset": "enterprise",
+    "challenges": [
+      "培训内容与岗位活动脱节",
+      "学员进度和成果难跟踪",
+      "机构运营工作重复"
+    ],
+    "approach": [
+      "岗位能力路径与课程组合",
+      "学习助理与督学提醒",
+      "教务安排和运营任务协作"
+    ],
+    "products": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "mind-os"
+    ],
+    "deliverables": "培训项目设计、课程路径、过程反馈及运营工作流试点。",
+    "publicationState": "draft"
+  },
+  {
+    "id": "study-abroad",
+    "title": "国际教育与留学辅助",
+    "summary": "以语言能力、学术衔接及规划信息支持留学准备。",
+    "asset": "international",
+    "challenges": [
+      "语言和专业学习目标不明确",
+      "信息多而难辨别时效",
+      "材料准备与进度管理复杂"
+    ],
+    "approach": [
+      "语言及学术写作训练",
+      "院校与专业信息整理、来源日期标注",
+      "申请清单与时间规划，人工复核重要结论"
+    ],
+    "products": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "assessment",
+      "career-platform"
+    ],
+    "deliverables": "语言训练方案、学术衔接规划与材料任务清单；不承诺录取或代替资质顾问。",
+    "publicationState": "draft"
+  },
+  {
+    "id": "education-ops",
+    "title": "教育机构 AI 运营",
+    "summary": "从招生咨询到教务和助教督学，减少重复操作。",
+    "asset": "hero",
+    "challenges": [
+      "官网、咨询及报名信息割裂",
+      "教务安排需要反复协调",
+      "学习跟进耗费运营时间"
+    ],
+    "approach": [
+      "门户获客与授权留资，AICourse 承接招生主记录",
+      "MindOS 协助生成计划、提醒与异常任务",
+      "DeepTutor 支持学习答疑和反馈，人工处理异常"
+    ],
+    "products": [
+      "ai-course",
+      "mind-os",
+      "deeptutor-platform",
+      "assessment"
+    ],
+    "deliverables": "机构运营流程盘点、招生线索联调、教务与督学工作流；自动化功能按实际集成验收。",
+    "publicationState": "draft"
+  },
+  {
+    "id": "enterprise-talent",
+    "title": "企业学习与人才发展",
+    "summary": "围绕组织战略、岗位能力和人才培养建立连接。",
+    "asset": "enterprise",
+    "challenges": [
+      "人才能力与培养资源脱节",
+      "人才发展难以跟踪",
+      "培训结果难关联业务目标"
+    ],
+    "approach": [
+      "人才盘点和能力测评",
+      "个性化培养路径与课程订阅",
+      "职业发展和内部机会探索"
+    ],
+    "products": [
+      "ai-talent",
+      "assessment",
+      "ai-course",
+      "career-platform",
+      "mind-os"
+    ],
+    "deliverables": "岗位能力模型、培养方案、人才发展评估及试点实施。",
+    "publicationState": "draft"
+  },
+  {
+    "id": "knowledge-ai",
+    "title": "企业知识与智能协作",
+    "summary": "把授权知识和任务执行能力组织为团队的智能工作空间。",
+    "asset": "engineering",
+    "challenges": [
+      "资料分散、检索困难",
+      "知识难转化为可执行任务",
+      "团队智能应用重复接入"
+    ],
+    "approach": [
+      "建立来源清晰的知识资产",
+      "生成审核后的技能包",
+      "通过 MindOS 组织任务和协作"
+    ],
+    "products": [
+      "reading-intelligence",
+      "skillseekers",
+      "mind-os",
+      "ai-platform",
+      "content-intelligence"
+    ],
+    "deliverables": "知识库建设、技能包、Agent 工作流及安全授权方案。",
+    "publicationState": "draft"
+  }
+]

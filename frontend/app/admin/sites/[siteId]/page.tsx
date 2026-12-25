@@ -14,8 +14,8 @@ export default async function AdminSitePage({ params }: { params: Promise<{ site
         <a className="brand" href="/admin">运营后台</a>
         <nav className="nav"><a href="/admin">站点列表</a></nav>
       </header>
-      <main>
-        <h1 className="page-title">{siteId}</h1>
+      <main className="cms-admin-main">
+        <h1 className="page-title cms-page-title">{siteId} · 内容管理</h1>
         <CmsEditor siteId={siteId} csrfToken={me.csrfToken} roles={me.roles} />
       </main>
     </div>

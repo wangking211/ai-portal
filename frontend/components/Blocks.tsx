@@ -1,45 +1,69 @@
 import { LeadForm } from "./LeadForm";
-import type { Block } from "@/lib/api";
+import type { Block, MediaAsset } from "@/lib/api";
+import { PublicHero } from "./public/PublicHero";
+import { ContentCards } from "./public/ContentCards";
+import { ProductGrid } from "./public/ProductGrid";
+import { SolutionEditorial } from "./public/SolutionEditorial";
+import { FeatureSplit } from "./public/FeatureSplit";
+import { Timeline } from "./public/Timeline";
+import { ContactCTA } from "./public/ContactCTA";
 
-export function Blocks({ blocks }: { blocks: Block[] }) {
+const CARD_TYPES = ["cards", "product_matrix", "solutions", "course_catalog"];
+
+export function Blocks({
+  blocks,
+  media,
+}: {
+  blocks: Block[];
+  media?: Record<string, MediaAsset>;
+}) {
   return (
-    <div className="stack">
+    <div className="site-blocks">
       {blocks.map((block, index) => {
+        const key = block.id || `${block.type}-${index}`;
         if (block.type === "hero") {
-          return (
-            <section className="hero" key={index}>
-              {block.kicker ? <div className="kicker">{block.kicker}</div> : null}
-              <h1>{block.title}</h1>
-              <p>{block.body}</p>
-            </section>
-          );
+          return <PublicHero key={key} block={block} media={media} />;
         }
-        if (["cards", "product_matrix", "solutions", "course_catalog", "program_path", "faq"].includes(block.type)) {
+        if (CARD_TYPES.includes(block.type)) {
+          if (block.type === "product_matrix") return <ProductGrid key={key} block={block} media={media} />;
+          if (block.type === "solutions") return <SolutionEditorial key={key} block={block} media={media} />;
+          return <ContentCards key={key} block={block} media={media} />;
+        }
+        if (block.type === "feature_split") {
+          return <FeatureSplit key={key} block={block} media={media} />;
+        }
+        if (block.type === "feature_list" || block.type === "timeline" || block.type === "program_path") {
+          return <Timeline key={key} block={{ ...block, type: block.type === "program_path" ? "timeline" : block.type }} />;
+        }
+        if (block.type === "cta") {
+          return <ContactCTA key={key} block={block} />;
+        }
+        if (block.type === "lead_form") {
           return (
-            <section key={index}>
-              {block.title ? <h2>{block.title}</h2> : null}
-              <div className="row">
-                {(block.items || []).map((item, itemIndex) => (
-                  <article className="item" key={itemIndex}>
-                    <h3>{item.title || item.name}</h3>
-                    {item.status ? <p className="status">{item.status}</p> : null}
-                    <p>{item.body || item.summary}</p>
-                  </article>
-                ))}
+            <section className="site-section" key={key}>
+              <div className="site-wrap site-lead-wrap">
+                <h2>需求咨询</h2>
+                <LeadForm />
               </div>
             </section>
           );
         }
-        if (block.type === "cta") {
+        if (block.type === "faq") {
           return (
-            <section className="hero" key={index}>
-              <h2>{block.title}</h2>
-              <a className="btn" href={block.href || "/contact"}>{block.label || "继续"}</a>
+            <section className="site-section" key={key}>
+              <div className="site-wrap">
+                <h2>{block.title}</h2>
+                <div className="site-faq">
+                  {(block.items || []).map((item, itemIndex) => (
+                    <details key={`${item.title || itemIndex}-${itemIndex}`}>
+                      <summary>{item.title || item.name}</summary>
+                      {item.body || item.summary ? <p>{item.body || item.summary}</p> : null}
+                    </details>
+                  ))}
+                </div>
+              </div>
             </section>
           );
-        }
-        if (block.type === "lead_form") {
-          return <LeadForm key={index} />;
         }
         return null;
       })}

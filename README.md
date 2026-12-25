@@ -34,6 +34,13 @@ python scripts/run_local.py
 
 `APP_ENV=staging|production` 缺少真实配置时拒绝启动。
 
+## AP-PORTAL-004A 品牌官网 CMS 内容（本地草稿）
+
+- 候选配置与示意素材：`content/004a/config`、`content/004a/assets`（2 站点、41 页、12 产品、7 方案、7 课程方向、6 素材）。
+- `APP_ENV=development` 且 `DEMO_SEED=true` 时，`AI_PORTAL_CATALOG_SEED` 默认为 true：服务启动时为 `corporate`、`education` 写入 rev2 CMS v2 草稿，保留已发布 rev1；`test/staging/production` 不自动写入。也可显式设置 `AI_PORTAL_CATALOG_SEED=false` 关闭。
+- 种子素材状态为 `review_required`，草稿鉴权预览可见；审核员需在后台「素材库」批准素材后，草稿才能通过发布门禁。发布后公开站点与 `/api/public/pages?route=&locale=` 才返回新页面。
+- 编辑器入口：登录 `admin.portal.test:3010/admin/sites/corporate`（editor 编辑/提交，reviewer 批准素材/发布/回滚）。执行回执与验收矩阵见 `docs/REPORT-004A.md`、`tests/acceptance-004a.csv`。
+
 ## 测试
 
 ```powershell

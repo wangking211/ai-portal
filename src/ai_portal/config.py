@@ -71,6 +71,7 @@ class Settings:
     staging_access_token: str
     course_rp_base: str
     tutor_rp_base: str
+    catalog_seed: bool = False
 
     @property
     def is_dev_like(self) -> bool:
@@ -189,6 +190,7 @@ def load_settings() -> Settings:
         staging_access_token=staging_access_token,
         course_rp_base=course_rp_base,
         tutor_rp_base=tutor_rp_base,
+        catalog_seed=_flag("AI_PORTAL_CATALOG_SEED", app_env == "development" and demo_seed),
     )
     if settings.jwks_overlap_seconds < settings.token_ttl_seconds + CLOCK_SKEW_SECONDS:
         raise RuntimeError("JWKS overlap must cover token TTL and clock skew")
@@ -204,6 +206,8 @@ def _assert_safe_boot(settings: Settings) -> None:
     problems: list[str] = []
     if settings.demo_seed:
         problems.append("DEMO_SEED must be false")
+    if settings.catalog_seed:
+        problems.append("AI_PORTAL_CATALOG_SEED must be false")
     if settings.local_rp_enabled:
         problems.append("LOCAL_RP_ENABLED must be false")
     if settings.independent_rp_enabled:

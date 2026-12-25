@@ -1,0 +1,108 @@
+[
+  {
+    "id": "gen-101",
+    "title": "AI 通识与人工智能基础",
+    "category": "通识",
+    "audience": "零基础高中生（需适龄与监护安排）、大学生及成人",
+    "outline": [
+      "AI 基本概念",
+      "模型能力与限制",
+      "提示表达",
+      "应用伦理"
+    ],
+    "outcome": "完成一个有来源核验的小型 AI 应用报告",
+    "status": "规划中",
+    "publicationState": "draft"
+  },
+  {
+    "id": "aigc-101",
+    "title": "AIGC 创意与办公实践",
+    "category": "应用",
+    "audience": "大学生及成年人",
+    "outline": [
+      "文本创作",
+      "图像创意",
+      "办公流程",
+      "版权与事实核验"
+    ],
+    "outcome": "完成可审核的内容或办公作品集",
+    "status": "规划中",
+    "publicationState": "draft"
+  },
+  {
+    "id": "agent-101",
+    "title": "AI Agent 与工作流入门",
+    "category": "工程",
+    "audience": "具备基本计算机操作能力的大学生及成人",
+    "outline": [
+      "任务拆解",
+      "工具调用",
+      "工作流",
+      "评估与安全"
+    ],
+    "outcome": "完成一个沙箱内可复现的工作流项目",
+    "status": "规划中",
+    "publicationState": "draft"
+  },
+  {
+    "id": "fde-path",
+    "title": "AI 应用工程师培养路径",
+    "category": "工程",
+    "audience": "有编程基础的职业院校与高校学习者",
+    "outline": [
+      "Python",
+      "模型 API",
+      "RAG",
+      "Agent",
+      "部署与评估"
+    ],
+    "outcome": "完成端到端应用原型及工程报告",
+    "status": "规划中",
+    "publicationState": "draft"
+  },
+  {
+    "id": "k12-literacy",
+    "title": "青少年 AI 素养与项目实践",
+    "category": "素养",
+    "audience": "中小学学段按年龄分层",
+    "outline": [
+      "AI 认知",
+      "信息判断",
+      "创意任务",
+      "隐私安全"
+    ],
+    "outcome": "完成教师指导下的项目展示",
+    "status": "规划中",
+    "publicationState": "draft"
+  },
+  {
+    "id": "academic-bridge",
+    "title": "国际学术英语与学习衔接",
+    "category": "国际教育",
+    "audience": "有留学准备需求的高中及大学学生",
+    "outline": [
+      "学术阅读",
+      "表达",
+      "写作",
+      "学习计划与引用规范"
+    ],
+    "outcome": "形成学习计划及经教师反馈的练习作品",
+    "status": "规划中",
+    "publicationState": "draft"
+  },
+  {
+    "id": "business-ai",
+    "title": "企业 AI 应用与岗位提效",
+    "category": "企业培训",
+    "audience": "企业员工与管理人员",
+    "outline": [
+      "业务场景识别",
+      "AI 工具",
+      "流程设计",
+      "数据安全"
+    ],
+    "outcome": "完成岗位场景改进提案",
+    "status": "规划中",
+    "publicationState": "draft"
+  }
+]

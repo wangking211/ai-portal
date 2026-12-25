@@ -1,0 +1,44 @@
+[
+  {
+    "id": "hero",
+    "path": "assets/hero.png",
+    "alt": "教师与学习者在智能实验室进行项目讨论",
+    "source": "既有知习行宣传方案生成的场景示意图；非客户实拍",
+    "approval": "review_required"
+  },
+  {
+    "id": "enterprise",
+    "path": "assets/enterprise.png",
+    "alt": "企业培训团队协作讨论",
+    "source": "既有知习行宣传方案生成的场景示意图；非客户实拍",
+    "approval": "review_required"
+  },
+  {
+    "id": "k12",
+    "path": "assets/k12.png",
+    "alt": "教师指导中小学生开展人工智能项目实践",
+    "source": "既有知习行宣传方案生成的场景示意图；非客户实拍",
+    "approval": "review_required"
+  },
+  {
+    "id": "college",
+    "path": "assets/college.png",
+    "alt": "职业院校学生与教师在实训课堂协作",
+    "source": "既有知习行宣传方案生成的场景示意图；非客户实拍",
+    "approval": "review_required"
+  },
+  {
+    "id": "international",
+    "path": "assets/international.png",
+    "alt": "不同文化背景的学生在大学图书馆讨论",
+    "source": "既有知习行宣传方案生成的场景示意图；非客户实拍",
+    "approval": "review_required"
+  },
+  {
+    "id": "engineering",
+    "path": "assets/engineering.png",
+    "alt": "高校学生开展机器人与人工智能工程项目",
+    "source": "既有知习行宣传方案生成的场景示意图；非客户实拍",
+    "approval": "review_required"
+  }
+]

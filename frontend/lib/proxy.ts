@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 const API_BASE = process.env.PORTAL_API_BASE || "http://127.0.0.1:8080";
 const MAX_BODY_BYTES = 256 * 1024;
+const MAX_MEDIA_UPLOAD_BYTES = 6 * 1024 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 8000;
 const HOP_BY_HOP = new Set([
@@ -19,12 +20,12 @@ const HOP_BY_HOP = new Set([
 ]);
 
 const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site|public\/pages)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit)(\/.*)?$/ },
-  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback))?$/ },
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/(revisions|preview)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback|config|pages\/batch|imports\/validate|imports\/draft|media|media\/[a-z0-9][a-z0-9-]{0,63}\/approve))?$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/(revisions|preview|media)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/leads\/[0-9a-f-]+\/handoff$/ },
   { methods: new Set(["GET", "HEAD", "POST"]), pattern: /^\/auth\/(login|callback|logout)$/ },
 ];
@@ -92,8 +93,10 @@ export async function proxyToPortal(request: NextRequest, path: string) {
   if (!allowed(request.method, path)) {
     return new Response(JSON.stringify({ detail: "proxy path rejected" }), { status: 404 });
   }
+  const mediaUpload = request.method === "POST" && /^\/api\/admin\/sites\/[a-z0-9-]+\/media$/.test(path);
+  const maxBodyBytes = mediaUpload ? MAX_MEDIA_UPLOAD_BYTES : MAX_BODY_BYTES;
   const declared = request.headers.get("content-length");
-  if (declared && Number(declared) > MAX_BODY_BYTES) {
+  if (declared && Number(declared) > maxBodyBytes) {
     return new Response(JSON.stringify({ detail: "request body too large" }), { status: 413 });
   }
   const host = request.headers.get("host") || "";
@@ -136,7 +139,7 @@ export async function proxyToPortal(request: NextRequest, path: string) {
   };
   if (request.method !== "GET" && request.method !== "HEAD") {
     try {
-      init.body = await readLimited(request.body, MAX_BODY_BYTES, deadline);
+      init.body = await readLimited(request.body, maxBodyBytes, deadline);
     } catch (error) {
       const timeout = isTimeoutError(error);
       return new Response(JSON.stringify({ detail: timeout ? "request timeout" : "request body too large" }), {

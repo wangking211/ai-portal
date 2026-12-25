@@ -1,0 +1,68 @@
+[
+  {
+    "id": "corporate",
+    "brand": "知习行",
+    "theme": "corporate-blue",
+    "locale": "zh-CN",
+    "proposedDomain": "www.zxixing.com",
+    "navigation": [
+      [
+        "首页",
+        "/"
+      ],
+      [
+        "产品中心",
+        "/products"
+      ],
+      [
+        "解决方案",
+        "/solutions"
+      ],
+      [
+        "关于我们",
+        "/about"
+      ],
+      [
+        "合作咨询",
+        "/contact"
+      ]
+    ]
+  },
+  {
+    "id": "education",
+    "brand": "知习行教育",
+    "theme": "education-blue",
+    "locale": "zh-CN",
+    "proposedDomain": "edu.zxixing.com",
+    "navigation": [
+      [
+        "首页",
+        "/"
+      ],
+      [
+        "课程中心",
+        "/courses"
+      ],
+      [
+        "培养路径",
+        "/programs"
+      ],
+      [
+        "中小学",
+        "/k12"
+      ],
+      [
+        "大中专",
+        "/college"
+      ],
+      [
+        "国际教育",
+        "/study-abroad"
+      ],
+      [
+        "咨询",
+        "/contact"
+      ]
+    ]
+  }
+]

@@ -28,28 +28,49 @@
     <main id="content">
       {% if preview %}<p class="banner">草稿预览，不会对匿名访客公开。</p>{% endif %}
       {% for block in page.blocks %}
+        {% set block_id = block.id or ('b' ~ loop.index) %}
         {% if block.type == "hero" %}
-          <section class="hero">
-            <div class="kicker">{{ block.kicker }}</div>
+          <section class="hero" id="{{ block_id }}">
+            {% if block.kicker %}<div class="kicker">{{ block.kicker }}</div>{% endif %}
             <h1>{{ block.title }}</h1>
-            <p>{{ block.body }}</p>
+            {% if block.body %}<p>{{ block.body }}</p>{% endif %}
+            {% if block.assetId and media.get(block.assetId) %}
+              <img src="{{ media[block.assetId].url }}" alt="{{ media[block.assetId].alt }}" width="{{ media[block.assetId].width }}" height="{{ media[block.assetId].height }}" fetchpriority="high">
+            {% endif %}
+            {% if block.actions %}
+              <div class="actions">
+                {% for action in block.actions %}<a class="btn" href="{{ action.href }}">{{ action.label }}</a>{% endfor %}
+              </div>
+            {% endif %}
           </section>
-        {% elif block.type in ["cards", "product_matrix", "solutions", "course_catalog", "program_path", "faq"] %}
-          <section>
+        {% elif block.type in ["cards", "product_matrix", "solutions", "course_catalog", "program_path", "faq", "feature_list", "timeline"] %}
+          <section id="{{ block_id }}">
             {% if block.title %}<h2>{{ block.title }}</h2>{% endif %}
             <div class="grid">
               {% for item in block["items"] %}
                 <article class="tile">
-                  <h3>{{ item.title or item.name }}</h3>
-                  {% if item.status %}<p class="muted">{{ item.status }}</p>{% endif %}
+                  {% if item.assetId and media.get(item.assetId) %}
+                    <img src="{{ media[item.assetId].url }}" alt="{{ media[item.assetId].alt }}" width="{{ media[item.assetId].width }}" height="{{ media[item.assetId].height }}" loading="lazy">
+                  {% endif %}
+                  {% if item.href %}<a href="{{ item.href }}"><h3>{{ item.title or item.name }}</h3></a>{% else %}<h3>{{ item.title or item.name }}</h3>{% endif %}
+                  {% if item.category or item.status %}<p class="muted">{{ item.category or item.status }}</p>{% endif %}
                   <p>{{ item.body or item.summary }}</p>
                 </article>
               {% endfor %}
             </div>
           </section>
-        {% elif block.type == "cta" %}
-          <section class="hero">
+        {% elif block.type == "feature_split" %}
+          <section class="split" id="{{ block_id }}">
             <h2>{{ block.title }}</h2>
+            {% if block.body %}<p>{{ block.body }}</p>{% endif %}
+            {% if block.assetId and media.get(block.assetId) %}
+              <img src="{{ media[block.assetId].url }}" alt="{{ media[block.assetId].alt }}" width="{{ media[block.assetId].width }}" height="{{ media[block.assetId].height }}" loading="lazy">
+            {% endif %}
+          </section>
+        {% elif block.type == "cta" %}
+          <section class="hero" id="{{ block_id }}">
+            <h2>{{ block.title }}</h2>
+            {% if block.body %}<p>{{ block.body }}</p>{% endif %}
             <a class="btn" href="{{ block.href }}">{{ block.label }}</a>
           </section>
         {% elif block.type == "lead_form" %}
