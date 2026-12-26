@@ -115,6 +115,7 @@ export default async function WorkspacePage() {
         {apps.some((app) => app.launchable && (app.productId === "aicourse" || app.productId === "ai-course")) ? (
           <a href="/workspace">我的学习</a>
         ) : null}
+        <a href="/workspace/works">我的成果</a>
         <a href="/workspace">我的</a>
       </nav>
     </div>

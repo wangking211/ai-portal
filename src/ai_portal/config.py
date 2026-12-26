@@ -72,6 +72,11 @@ class Settings:
     course_rp_base: str
     tutor_rp_base: str
     catalog_seed: bool = False
+    showcase_enabled: bool = False
+    showcase_course_base: str = ""
+    showcase_career_base: str = ""
+    showcase_service_token: str = ""
+    showcase_link_hosts: tuple[str, ...] = ()
 
     @property
     def is_dev_like(self) -> bool:
@@ -191,6 +196,11 @@ def load_settings() -> Settings:
         course_rp_base=course_rp_base,
         tutor_rp_base=tutor_rp_base,
         catalog_seed=_flag("AI_PORTAL_CATALOG_SEED", app_env == "development" and demo_seed),
+        showcase_enabled=_flag("AI_PORTAL_SHOWCASE_ENABLED", False),
+        showcase_course_base=_env("AI_PORTAL_SHOWCASE_COURSE_BASE", "").rstrip("/"),
+        showcase_career_base=_env("AI_PORTAL_SHOWCASE_CAREER_BASE", "").rstrip("/"),
+        showcase_service_token=_env("AI_PORTAL_SHOWCASE_SERVICE_TOKEN", ""),
+        showcase_link_hosts=_split_csv("AI_PORTAL_SHOWCASE_LINK_HOSTS"),
     )
     if settings.jwks_overlap_seconds < settings.token_ttl_seconds + CLOCK_SKEW_SECONDS:
         raise RuntimeError("JWKS overlap must cover token TTL and clock skew")

@@ -24,6 +24,7 @@ V2_BLOCK_TYPES = {
 LEGACY_BLOCK_TYPES = {"faq", "program_path"}
 ALLOWED_BLOCK_TYPES = V2_BLOCK_TYPES | LEGACY_BLOCK_TYPES
 RESERVED_ROUTE_PREFIXES = {"api", "auth", "admin", "workspace", "rp", "preview", "static", "_next"}
+SHOWCASE_ROUTE_PREFIXES = {"works", "u", "org", "market"}
 
 ROUTE_RE = re.compile(r"^/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?(?:/(?:[a-z0-9]+(?:-[a-z0-9]+)*))*$")
 SAFE_INTERNAL = re.compile(r"^/(?!/)(?!api(?:/|$))(?!auth(?:/|$))(?!admin(?:/|$))[A-Za-z0-9/_-]*$")
@@ -67,7 +68,7 @@ def normalize_route(route: str | None) -> str:
     segments = [item for item in value.split("/") if item]
     if any(item in {".", ".."} for item in segments):
         raise ValueError("invalid route")
-    if segments and segments[0] in RESERVED_ROUTE_PREFIXES:
+    if segments and segments[0] in RESERVED_ROUTE_PREFIXES | SHOWCASE_ROUTE_PREFIXES:
         raise ValueError("reserved route")
     return value
 

@@ -17,6 +17,7 @@ WORKSPACE_PREFIXES = (
     "/api/apps",
     "/api/org",
     "/api/csrf",
+    "/api/workspace",
     "/auth",
 )
 ADMIN_PREFIXES = (

@@ -184,4 +184,66 @@ export async function fetchAdminSites(cookie: string | null) {
   return response.json();
 }
 
+export type ShowcasePublic = {
+  schema_version: string;
+  slug: string;
+  title: string;
+  summary: string;
+  category: string;
+  creators: { display_name: string; profile_slug: string; role: string }[];
+  preview?: { media_id: string; alt: string } | null;
+  review_kind: string;
+  institution_display_name?: string | null;
+  published_at?: string | null;
+  commercial_availability: string;
+  profile_slug?: string | null;
+  experience_href?: string | null;
+};
+
+export async function fetchPublicWorks(params: { category?: string; q?: string } = {}): Promise<{ status: number; items: ShowcasePublic[]; total: number }> {
+  const host = await requestHost();
+  const query = new URLSearchParams();
+  if (params.category) query.set("category", params.category);
+  if (params.q) query.set("q", params.q);
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  const response = await fetch(`${API_BASE}/api/public/works${suffix}`, {
+    headers: internalHeaders(host),
+    cache: "no-store",
+  });
+  if (!response.ok) return { status: response.status, items: [], total: 0 };
+  const payload = (await response.json()) as { items?: ShowcasePublic[]; total?: number };
+  return { status: 200, items: payload.items || [], total: payload.total || 0 };
+}
+
+export async function fetchPublicWork(slug: string): Promise<{ status: number; item: ShowcasePublic | null }> {
+  const host = await requestHost();
+  const response = await fetch(`${API_BASE}/api/public/works/${encodeURIComponent(slug)}`, {
+    headers: internalHeaders(host),
+    cache: "no-store",
+  });
+  if (!response.ok) return { status: response.status, item: null };
+  return { status: 200, item: (await response.json()) as ShowcasePublic };
+}
+
+export async function fetchPublicProfile(slug: string): Promise<{ status: number; profile: { slug: string; display_name: string; headline: string; works: ShowcasePublic[]; career_works?: Array<{ title: string; summary: string; category: string; role: string }> } | null }> {
+  const host = await requestHost();
+  const response = await fetch(`${API_BASE}/api/public/profiles/${encodeURIComponent(slug)}`, {
+    headers: internalHeaders(host),
+    cache: "no-store",
+  });
+  if (!response.ok) return { status: response.status, profile: null };
+  return { status: 200, profile: await response.json() };
+}
+
+export async function fetchOrgWorks(slug: string): Promise<{ status: number; items: ShowcasePublic[] }> {
+  const host = await requestHost();
+  const response = await fetch(`${API_BASE}/api/public/orgs/${encodeURIComponent(slug)}/works`, {
+    headers: internalHeaders(host),
+    cache: "no-store",
+  });
+  if (!response.ok) return { status: response.status, items: [] };
+  const payload = (await response.json()) as { items?: ShowcasePublic[] };
+  return { status: 200, items: payload.items || [] };
+}
+
 export { API_BASE };

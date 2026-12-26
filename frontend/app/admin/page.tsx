@@ -37,6 +37,7 @@ export default async function AdminPage() {
         <aside className="admin-side" aria-label="后台导航">
           <nav>
             {canManageSite ? <a className="active" href="/admin">站点与页面</a> : null}
+            {canManageSite ? <a href="/admin/works">成果运营</a> : null}
             {canReadLeads ? <span className="admin-menu-note">线索管理（按站点授权）</span> : null}
             {canReadAudit ? <span className="admin-menu-note">审计事件（按站点授权）</span> : null}
             {!canManageSite && !canReadLeads && !canReadAudit ? <span className="admin-menu-note">当前角色无后台模块权限</span> : null}

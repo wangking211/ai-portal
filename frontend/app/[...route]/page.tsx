@@ -5,7 +5,7 @@ import { SiteChrome } from "@/components/SiteChrome";
 import { fetchPublicPage } from "@/lib/api";
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next"]);
+const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next", "works", "u", "org", "market"]);
 
 function normalizePath(segments: string[]): string | null {
   if (!segments.length) return "/";

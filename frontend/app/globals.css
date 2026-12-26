@@ -242,6 +242,27 @@ fieldset { min-width: 0; max-width: 100%; }
   .site-cards, .site-cards.variant-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-split { grid-template-columns: 1fr; }
 }
+.site-section h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.02em; margin: 0 0 16px; line-height: 1.25; color: var(--p-ink); }
+.works-kicker { color: var(--p-muted); font-size: 13px; font-weight: 700; letter-spacing: .08em; margin: 0 0 10px; }
+.works-filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin-bottom: 1.25rem; }
+.works-filters label { display: grid; gap: 0.35rem; font-size: 0.95rem; }
+.works-filters input, .works-filters select { min-height: 44px; min-width: 10rem; padding: 0.45rem 0.6rem; }
+.works-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: 1fr; }
+.works-card { display: grid; gap: 0.45rem; padding: 0.9rem; border: 1px solid var(--line); background: var(--panel); color: inherit; text-decoration: none; min-height: 44px; }
+.works-card:focus-visible, .works-filters button:focus-visible, .works-filters a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.works-cover { min-height: 8rem; display: grid; place-items: center; background: #e7eef0; color: var(--ink); }
+.works-cover-large { min-height: 14rem; }
+.works-meta, .works-empty { color: var(--muted); }
+.works-detail-grid { display: grid; gap: 1.25rem; }
+.works-admin-list, .works-actions { display: grid; gap: 0.6rem; }
+.works-actions { grid-auto-flow: column; justify-content: start; }
+@media (min-width: 768px) {
+  .works-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .works-detail-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+}
+@media (min-width: 1280px) {
+  .works-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .site-menu-toggle, .site-drawer, .site-drawer-backdrop, .site-bottom-nav { display: none; }
 .site-shell.theme-talent-engineer { --navy: #0d1933; --blue: #1b5ef1; --p-bg: #f1f5fc; }
 .site-shell.theme-talent-college { --navy: #123f47; --blue: #176f70; --p-bg: #eff7f5; }

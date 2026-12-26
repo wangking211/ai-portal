@@ -21,7 +21,11 @@ const HOP_BY_HOP = new Set([
 ]);
 
 const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site|public\/pages|public\/talent-directory|public\/canonical)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site|public\/pages|public\/talent-directory|public\/canonical|public\/works(?:\/[a-z0-9-]+)?|public\/profiles\/[a-z0-9-]+|public\/orgs\/[a-z0-9-]+\/works)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/workspace\/works$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/workspace\/works(?:\/[0-9a-f-]+\/(submit|withdraw))?$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/works$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/works\/[0-9a-f-]+\/(approve|reject|publish|withdraw)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit|talent-profiles)(\/.*)?$/ },

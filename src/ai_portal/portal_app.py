@@ -33,6 +33,8 @@ from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pk
 from .portal_store import PortalStore, PublishBlocked
 from .sanitize import sanitize_contact, sanitize_text
 from .seed import seed_portal
+from .showcase_routes import build_source, register_showcase_routes, showcase_nav
+from .showcase_store import ShowcaseStore
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 SESSION_COOKIE = "portal_session"
@@ -410,6 +412,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             **site,
             "media": media_map_for(site.get("siteId") or "", pages, preview=preview),
             "workspaceUrl": None if preview else approved_workspace_url(site),
+            "navigation": showcase_nav(site.get("navigation") or [], settings.showcase_enabled),
         }
         if preview:
             payload["preview"] = True
@@ -506,6 +509,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             response.headers.setdefault(key, value)
         if (
             (path.startswith("/api/") and path not in {"/api/public/site", "/api/public/pages"})
+            or path.startswith("/api/public/works")
+            or path.startswith("/api/public/profiles")
+            or path.startswith("/api/public/orgs")
             or path.startswith("/preview")
             or path.startswith("/admin")
             or path.startswith("/workspace")
@@ -628,7 +634,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "site": {
                 "brand": site.get("brand"),
                 "theme": site.get("theme"),
-                "navigation": site.get("navigation") or [],
+                "navigation": showcase_nav(site.get("navigation") or [], settings.showcase_enabled),
                 "icp": site.get("icp"),
                 "copyright": site.get("copyright"),
                 "locale": chosen,
@@ -736,7 +742,35 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             alt for alt in ("zh-CN", "en-US") if cached_published_site(binding.site_id, alt)
         ]
         urls = []
-        for route in site["pages"]:
+        routes = list(site["pages"])
+        if settings.showcase_enabled:
+            routes.append("/works")
+            listing_rows = conn.execute(
+                "SELECT slug, owner_product, work_id, revision_id, digest, grant_ref, grant_version, state FROM showcase_listings WHERE site_id = ? AND state = 'published'",
+                (binding.site_id,),
+            ).fetchall()
+            source = getattr(app.state, "showcase_source", None) or build_source(settings)
+            from .showcase_source import SourceDenied, SourceUnavailable, assert_showcase_grant
+
+            for listing in listing_rows:
+                try:
+                    projection = source.resolve_publishable(
+                        owner_product=listing["owner_product"],
+                        work_id=listing["work_id"],
+                        revision_id=listing["revision_id"],
+                        purpose="public_showcase",
+                    )
+                    assert_showcase_grant(
+                        projection,
+                        purpose="public_showcase",
+                        digest=listing["digest"],
+                        grant_ref=listing["grant_ref"],
+                        grant_version=int(listing["grant_version"]),
+                    )
+                except (SourceDenied, SourceUnavailable):
+                    continue
+                routes.append(f"/works/{listing['slug']}")
+        for route in routes:
             loc = canonical_for(binding, route)
             if chosen != binding.locale:
                 loc = f"{loc}?locale={chosen}"
@@ -2028,6 +2062,21 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 yield b'{"ok":true}'
 
             return StreamingResponse(generate(), media_type="application/json")
+
+    listings = ShowcaseStore(conn)
+    app.state.showcase_source = build_source(settings)
+    register_showcase_routes(
+        app,
+        settings=settings,
+        conn=conn,
+        listings=listings,
+        binding_or_404=binding_or_404,
+        require_session=require_session,
+        require_perm=require_perm,
+        require_csrf=require_csrf,
+        require_site_permission=require_site_permission,
+        has_perm=has_perm,
+    )
 
     @app.get("/{route:path}", response_class=HTMLResponse)
     def public_page(request: Request, route: str, locale: str | None = None):
