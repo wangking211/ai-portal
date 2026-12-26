@@ -85,6 +85,9 @@ export type PublicPagePayload = {
     copyright?: string;
     locale: string;
     workspaceUrl?: string | null;
+    mobileNav?: { label: string; path: string }[];
+    layout?: string;
+    youthGate?: boolean;
   };
   media: Record<string, MediaAsset>;
   canonical: string;
@@ -95,6 +98,17 @@ export type PublicPagePayload = {
 export async function requestHost(): Promise<string> {
   const incoming = await headers();
   return incoming.get("host") || "127.0.0.1";
+}
+
+export async function fetchTalentDirectory(): Promise<{ siteId: string; brand: string; href: string; phase?: string }[]> {
+  const host = await requestHost();
+  const response = await fetch(`${API_BASE}/api/public/talent-directory`, {
+    headers: internalHeaders(host),
+    cache: "no-store",
+  });
+  if (!response.ok) return [];
+  const payload = (await response.json()) as { items?: { siteId: string; brand: string; href: string; phase?: string }[] };
+  return payload.items || [];
 }
 
 export async function fetchPublicSite(locale?: string): Promise<SitePayload | null> {

@@ -13,9 +13,11 @@ const CARD_TYPES = ["cards", "product_matrix", "solutions", "course_catalog"];
 export function Blocks({
   blocks,
   media,
+  youthGate = false,
 }: {
   blocks: Block[];
   media?: Record<string, MediaAsset>;
+  youthGate?: boolean;
 }) {
   return (
     <div className="site-blocks">
@@ -43,7 +45,7 @@ export function Blocks({
             <section className="site-section" key={key}>
               <div className="site-wrap site-lead-wrap">
                 <h2>需求咨询</h2>
-                <LeadForm />
+                <LeadForm youthGate={youthGate} />
               </div>
             </section>
           );

@@ -242,6 +242,59 @@ fieldset { min-width: 0; max-width: 100%; }
   .site-cards, .site-cards.variant-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-split { grid-template-columns: 1fr; }
 }
+.site-menu-toggle, .site-drawer, .site-drawer-backdrop, .site-bottom-nav { display: none; }
+.site-shell.theme-talent-engineer { --navy: #0d1933; --blue: #1b5ef1; --p-bg: #f1f5fc; }
+.site-shell.theme-talent-college { --navy: #123f47; --blue: #176f70; --p-bg: #eff7f5; }
+.site-shell.theme-talent-youth { --navy: #165b7d; --blue: #176b9c; --p-bg: #f2f9fd; }
+.site-shell.theme-talent-career { --navy: #263c71; --blue: #395ac9; --p-bg: #f4f5fd; }
+.site-shell.theme-talent-global { --navy: #262751; --blue: #5143a7; --p-bg: #f6f4fb; }
+.site-shell.theme-talent-enterprise { --navy: #142941; --blue: #244a94; --p-bg: #f3f6fa; }
+.site-shell.theme-talent-educator { --navy: #1c4943; --blue: #246b64; --p-bg: #f1f7f2; }
+.site-shell.layout-technical .site-hero { border-radius: 8px; background-image: linear-gradient(90deg, rgba(67,200,214,.12) 1px, transparent 1px), linear-gradient(rgba(67,200,214,.12) 1px, transparent 1px); background-size: 28px 28px; }
+.site-shell.layout-academic .site-hero { grid-template-columns: 42% 58%; }
+.site-shell.layout-warm .site-hero { border-radius: 28px; }
+.site-shell.layout-warm .site-hero h1 { font-size: clamp(34px, 6vw, 52px); }
+.site-shell.layout-practical .site-cards { gap: 18px; }
+.site-shell.layout-international .site-hero { grid-template-columns: 1fr; }
+.site-shell.layout-international .site-hero-image { min-height: 220px; order: -1; }
+.site-shell.layout-executive .site-section { padding-top: 48px; }
+.site-shell.layout-editorial .site-hero { background: var(--p-bg); color: var(--p-ink); }
+.site-shell.layout-editorial .site-hero h1, .site-shell.layout-editorial .site-hero p { color: var(--p-ink); }
+.cms-mobile-steps { display: none; }
+.ws-bottom-nav { display: none; }
+@media (max-width: 920px) {
+  .site-nav, .site-header-actions .site-utility, .site-header-actions .site-btn-small { display: none; }
+  .site-menu-toggle {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+    border: 1px solid var(--p-line); border-radius: 10px; background: #fff; color: var(--p-ink); padding: 8px 12px;
+  }
+  .site-drawer-backdrop { display: block; position: fixed; inset: 0; background: rgba(16, 35, 61, .45); z-index: 40; }
+  .site-drawer {
+    display: block; position: absolute; top: 0; right: 0; width: min(320px, 88vw); height: 100%;
+    background: #fff; padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); overflow: auto;
+  }
+  .site-drawer nav { display: grid; gap: 8px; }
+  .site-drawer a { display: flex; align-items: center; min-height: 44px; padding: 8px 4px; border-bottom: 1px solid var(--p-line); }
+  .site-bottom-nav {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: sticky; bottom: 0; z-index: 30;
+    background: #fff; border-top: 1px solid var(--p-line); padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .site-bottom-nav a { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 13px; }
+  .site-main { padding-bottom: 12px; }
+  .site-lead-wrap, .site-cta { scroll-margin-bottom: 84px; }
+}
+@media (max-width: 760px) {
+  .cms-mobile-steps { display: flex; gap: 8px; }
+  .cms-mobile-steps button.active { background: #eaf2fc; border-color: #1760c7; }
+  .cms-columns.mobile-step-pages .cms-center, .cms-columns.mobile-step-pages .cms-right { display: none; }
+  .cms-columns.mobile-step-preview .cms-left, .cms-columns.mobile-step-preview .cms-right { display: none; }
+  .cms-columns.mobile-step-props .cms-left, .cms-columns.mobile-step-props .cms-center { display: none; }
+  .ws-bottom-nav {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: sticky; bottom: 0;
+    background: #fff; border-top: 1px solid #dde5ef; padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .ws-bottom-nav a { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+}
 @media (max-width: 560px) {
   .site-wrap { padding: 0 16px; }
   .site-section { padding: 34px 0; }

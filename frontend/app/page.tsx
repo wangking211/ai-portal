@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
-import { fetchPublicPage } from "@/lib/api";
+import { TalentDirectory } from "@/components/public/TalentDirectory";
+import { fetchPublicPage, fetchTalentDirectory } from "@/lib/api";
 
 export async function generateMetadata({
   searchParams,
@@ -37,9 +38,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const { locale } = await searchParams;
   const payload = await fetchPublicPage("/", locale);
   if (!payload) notFound();
+  const talentItems = payload.siteId === "education" ? await fetchTalentDirectory() : [];
   return (
     <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath="/">
-      <Blocks blocks={payload.page.blocks} media={payload.media} />
+      <Blocks blocks={payload.page.blocks} media={payload.media} youthGate={payload.site.youthGate} />
+      {payload.siteId === "education" ? <TalentDirectory items={talentItems} /> : null}
     </SiteChrome>
   );
 }

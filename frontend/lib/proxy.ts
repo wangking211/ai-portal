@@ -21,12 +21,12 @@ const HOP_BY_HOP = new Set([
 ]);
 
 const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site|public\/pages)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site|public\/pages|public\/talent-directory|public\/canonical)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit)(\/.*)?$/ },
-  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback|config|pages\/batch|imports\/validate|imports\/draft|media|media\/[a-z0-9][a-z0-9-]{0,63}\/approve))?$/ },
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/(revisions|preview|media)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit|talent-profiles)(\/.*)?$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/from-template|\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback|config|pages\/batch|imports\/validate|imports\/draft|media|media\/[a-z0-9][a-z0-9-]{0,63}\/approve|domains\/(request|verify|activate|disable)))?$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/(revisions|preview|media|domains)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/leads\/[0-9a-f-]+\/handoff$/ },
   { methods: new Set(["GET", "HEAD", "POST"]), pattern: /^\/auth\/(login|callback|logout)$/ },
 ];

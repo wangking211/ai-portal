@@ -1,5 +1,6 @@
 import type { Block, BlockItem, MediaAsset } from "@/lib/api";
 import { CatalogDirectory } from "./CatalogDirectory";
+import { ResponsiveMedia } from "./ResponsiveMedia";
 
 function initials(title: string): string {
   const words = title.trim().split(/\s+/).filter(Boolean);
@@ -30,10 +31,10 @@ function CardItem({
   const body = item.body || item.summary || "";
   const image = item.assetId ? media?.[item.assetId] : undefined;
   const className = cardClass(variant, Boolean(image));
-  const tag = item.category || item.status || "";
+  const tag = item.status || item.category || "";
   const content = image ? (
     <>
-      <img src={image.url} srcSet={image.srcSet} sizes="(max-width: 900px) 100vw, 50vw" alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+      <ResponsiveMedia image={image} sizes="(max-width: 767px) 100vw, (max-width: 1200px) 50vw, 600px" />
       <div className="site-photo-text">
         {tag ? <span className="site-tag">{tag}</span> : null}
         <h3>{title}</h3>

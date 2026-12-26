@@ -1,0 +1,1097 @@
+{
+  "schemaVersion": "portal.cms/v2",
+  "publicationState": "draft",
+  "sites": [
+    {
+      "id": "youth-ai",
+      "brand": "知习行青少年 AI 学院",
+      "theme": "talent-youth",
+      "locale": "zh-CN",
+      "proposedDomain": "youth.mizhike.com",
+      "navigation": [
+        [
+          "首页",
+          "/"
+        ],
+        [
+          "培养方向",
+          "/programs"
+        ],
+        [
+          "课程中心",
+          "/courses"
+        ],
+        [
+          "家长",
+          "/parents"
+        ],
+        [
+          "产品",
+          "/products"
+        ],
+        [
+          "咨询",
+          "/contact"
+        ]
+      ],
+      "state": "draft",
+      "pages": {
+        "/": {
+          "seo": {
+            "title": "知习行青少年 AI 学院｜首页",
+            "description": "按年龄和基础分层设计 AI 素养、创意探索与项目实践，强调教师指导、信息判断和安全使用。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "让孩子在探索与实践中认识 AI",
+              "body": "按年龄和基础分层设计 AI 素养、创意探索与项目实践，强调教师指导、信息判断和安全使用。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "探索培养方向",
+                  "href": "/programs"
+                },
+                {
+                  "label": "咨询方案",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "知习行青少年 AI 学院"
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "青少年 AI 素养",
+                  "body": "在适龄任务中理解 AI 能力、局限与安全。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-literacy"
+                },
+                {
+                  "title": "创意项目与探究实践",
+                  "body": "按学段开展小组创意任务和成果展示。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/creative-project"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "status": "规划中",
+                  "category": "素养",
+                  "href": "/courses/k12-literacy"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "solutions",
+              "title": "特色服务",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "家长与学校指南",
+                  "body": "了解适龄 AI 使用、学习安全和家长学校协作机制。",
+                  "assetId": "k12",
+                  "href": "/parents"
+                },
+                {
+                  "title": "创意探究项目",
+                  "body": "从身边问题出发，以小组实践和教师指导探索 AI。",
+                  "assetId": "k12",
+                  "href": "/creative-lab"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "timeline",
+              "title": "培养过程",
+              "items": [
+                {
+                  "title": "了解需求"
+                },
+                {
+                  "title": "选择学习路径"
+                },
+                {
+                  "title": "实践与反馈"
+                },
+                {
+                  "title": "阶段成果"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "productId": "reading-intelligence",
+                  "href": "/products/reading-intelligence"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/programs": {
+          "seo": {
+            "title": "培养方向｜知习行青少年 AI 学院",
+            "description": "探索知习行青少年 AI 学院的不同培养路径。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "选择适合的培养方向",
+              "body": "中小学生、家长、学校及教研团队",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "培养方案",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "青少年 AI 素养",
+                  "body": "在适龄任务中理解 AI 能力、局限与安全。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-literacy"
+                },
+                {
+                  "title": "创意项目与探究实践",
+                  "body": "按学段开展小组创意任务和成果展示。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/creative-project"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "培养说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。 未成年人咨询由家长或学校授权流程承接，不在公开表单收集学生敏感信息。"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses": {
+          "seo": {
+            "title": "课程中心｜知习行青少年 AI 学院",
+            "description": "课程方向与学习成果介绍。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "课程与学习资源",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。 未成年人咨询由家长或学校授权流程承接，不在公开表单收集学生敏感信息。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "status": "规划中",
+                  "category": "素养",
+                  "href": "/courses/k12-literacy"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/learning-services": {
+          "seo": {
+            "title": "学习服务｜知习行青少年 AI 学院",
+            "description": "了解学习、辅导、测评和培养服务。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "在学习过程中获得持续支持",
+              "body": "通过适合的课程、AI 学习辅导及阶段评价支持实践。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "productId": "reading-intelligence",
+                  "href": "/products/reading-intelligence"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "服务说明",
+              "body": "展示产品能力方向与组合方案，不代表已授权或已完成单点登录，实际可用范围以正式接入验收为准。"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/contact": {
+          "seo": {
+            "title": "咨询｜知习行青少年 AI 学院",
+            "description": "咨询培养路径、课程与机构合作。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "一起规划学习及培养",
+              "body": "面向中小学生、家长、学校及教研团队。请按咨询目的提供最小必要联系方式。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "咨询须知",
+              "body": "请由家长或学校联系人咨询，不提交学生身份证件、成绩或健康等敏感信息。"
+            },
+            {
+              "id": "b03",
+              "type": "lead_form"
+            }
+          ]
+        },
+        "/programs/ai-literacy": {
+          "seo": {
+            "title": "青少年 AI 素养｜知习行青少年 AI 学院",
+            "description": "在适龄任务中理解 AI 能力、局限与安全。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "青少年 AI 素养",
+              "body": "在适龄任务中理解 AI 能力、局限与安全。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询培养方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "timeline",
+              "title": "培养阶段",
+              "items": [
+                {
+                  "title": "认识 AI"
+                },
+                {
+                  "title": "辨别信息"
+                },
+                {
+                  "title": "创意表达"
+                },
+                {
+                  "title": "教师指导反思"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "教师指导下的适龄项目或学习报告"
+            },
+            {
+              "id": "b04",
+              "type": "course_catalog",
+              "title": "关联课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "status": "规划中",
+                  "category": "素养",
+                  "href": "/courses/k12-literacy"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "实施说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。 未成年人咨询由家长或学校授权流程承接，不在公开表单收集学生敏感信息。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/programs/creative-project": {
+          "seo": {
+            "title": "创意项目与探究实践｜知习行青少年 AI 学院",
+            "description": "按学段开展小组创意任务和成果展示。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "创意项目与探究实践",
+              "body": "按学段开展小组创意任务和成果展示。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询培养方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "timeline",
+              "title": "培养阶段",
+              "items": [
+                {
+                  "title": "问题探索"
+                },
+                {
+                  "title": "创意方案"
+                },
+                {
+                  "title": "安全实践"
+                },
+                {
+                  "title": "成果展示"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "教师审核的作品及学习过程记录"
+            },
+            {
+              "id": "b04",
+              "type": "course_catalog",
+              "title": "关联课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "青少年 AI 素养与项目实践",
+                  "body": "中小学学段按年龄分层",
+                  "status": "规划中",
+                  "category": "素养",
+                  "href": "/courses/k12-literacy"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "实施说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。 未成年人咨询由家长或学校授权流程承接，不在公开表单收集学生敏感信息。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/k12-literacy": {
+          "seo": {
+            "title": "青少年 AI 素养与项目实践｜知习行青少年 AI 学院",
+            "description": "中小学学段按年龄分层；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "青少年 AI 素养与项目实践",
+              "body": "规划中 · 中小学学段按年龄分层",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "AI 认知"
+                },
+                {
+                  "title": "信息判断"
+                },
+                {
+                  "title": "创意任务"
+                },
+                {
+                  "title": "隐私安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成教师指导下的项目展示"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。 未成年人咨询由家长或学校授权流程承接，不在公开表单收集学生敏感信息。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products": {
+          "seo": {
+            "title": "产品与学习服务｜知习行青少年 AI 学院",
+            "description": "面向该培养方向的产品组合。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "面向培养的产品与服务",
+              "body": "以课程、辅导、评价与业务协作为核心，展示该门户使用的候选产品组合。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "productId": "reading-intelligence",
+                  "href": "/products/reading-intelligence"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/ai-course": {
+          "seo": {
+            "title": "AICourse｜知习行青少年 AI 学院",
+            "description": "适龄课程与班级主记录；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AICourse · AI 课程与培训平台",
+              "body": "适龄课程与班级主记录",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "适龄课程与班级主记录。围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "课程与学习路径"
+                },
+                {
+                  "title": "报名与班级管理"
+                },
+                {
+                  "title": "学员培训运营"
+                },
+                {
+                  "title": "课程资源与 AI 导师协作"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "课程发布"
+                },
+                {
+                  "title": "学员报名"
+                },
+                {
+                  "title": "教学学习"
+                },
+                {
+                  "title": "培训反馈"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/deeptutor-platform": {
+          "seo": {
+            "title": "DeepTutor｜知习行青少年 AI 学院",
+            "description": "教师审核的分步学习提示；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "DeepTutor · AI 导师与学习辅导",
+              "body": "教师审核的分步学习提示",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "教师审核的分步学习提示。面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "课程绑定 AI 导师"
+                },
+                {
+                  "title": "答疑与学习过程"
+                },
+                {
+                  "title": "交互式学习"
+                },
+                {
+                  "title": "助教督学与学习反馈规划"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "进入课程"
+                },
+                {
+                  "title": "提问与练习"
+                },
+                {
+                  "title": "过程反馈"
+                },
+                {
+                  "title": "教师干预"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/assessment": {
+          "seo": {
+            "title": "Assessment｜知习行青少年 AI 学院",
+            "description": "适龄过程反馈，不自动作高风险评价；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Assessment · 测评与能力评价",
+              "body": "适龄过程反馈，不自动作高风险评价",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "适龄过程反馈，不自动作高风险评价。组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "测评设计"
+                },
+                {
+                  "title": "作答与评分"
+                },
+                {
+                  "title": "能力诊断"
+                },
+                {
+                  "title": "结果报告与培养建议"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "建立能力模型"
+                },
+                {
+                  "title": "组织测评"
+                },
+                {
+                  "title": "解释结果"
+                },
+                {
+                  "title": "跟踪发展"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/reading-intelligence": {
+          "seo": {
+            "title": "Reading Intelligence｜知习行青少年 AI 学院",
+            "description": "经过教师审核的学习和教研资料；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Reading Intelligence · 知识阅读与知识生产",
+              "body": "经过教师审核的学习和教研资料",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "经过教师审核的学习和教研资料。从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "多类型资料管理"
+                },
+                {
+                  "title": "阅读与知识提炼"
+                },
+                {
+                  "title": "知识库与 Wiki"
+                },
+                {
+                  "title": "专家知识包与课程素材"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "导入资料"
+                },
+                {
+                  "title": "阅读与提炼"
+                },
+                {
+                  "title": "审核知识"
+                },
+                {
+                  "title": "授权复用"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/parents": {
+          "seo": {
+            "title": "家长与学校指南｜知习行青少年 AI 学院",
+            "description": "了解适龄 AI 使用、学习安全和家长学校协作机制。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "家长与学校指南",
+              "body": "了解适龄 AI 使用、学习安全和家长学校协作机制。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看培养方向",
+                  "href": "/programs"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "服务内容",
+              "items": [
+                {
+                  "title": "适龄选择",
+                  "body": "按学段和教师建议确定学习活动。"
+                },
+                {
+                  "title": "隐私与监护",
+                  "body": "公开咨询由监护人或学校联系人办理，不收集不必要的未成年人信息。"
+                },
+                {
+                  "title": "学习反馈",
+                  "body": "教师审核过程与成果，家长关注理解和兴趣。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "关联培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "青少年 AI 素养",
+                  "body": "在适龄任务中理解 AI 能力、局限与安全。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-literacy"
+                },
+                {
+                  "title": "创意项目与探究实践",
+                  "body": "按学段开展小组创意任务和成果展示。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/creative-project"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/creative-lab": {
+          "seo": {
+            "title": "创意探究项目｜知习行青少年 AI 学院",
+            "description": "从身边问题出发，以小组实践和教师指导探索 AI。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "创意探究项目",
+              "body": "从身边问题出发，以小组实践和教师指导探索 AI。",
+              "assetId": "k12",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看培养方向",
+                  "href": "/programs"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "服务内容",
+              "items": [
+                {
+                  "title": "认识与提问",
+                  "body": "理解 AI 的用途和局限。"
+                },
+                {
+                  "title": "创意实践",
+                  "body": "使用适龄工具开展任务，不提交个人隐私。"
+                },
+                {
+                  "title": "展示与反思",
+                  "body": "教师指导解释作品、核验来源。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "关联培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "青少年 AI 素养",
+                  "body": "在适龄任务中理解 AI 能力、局限与安全。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-literacy"
+                },
+                {
+                  "title": "创意项目与探究实践",
+                  "body": "按学段开展小组创意任务和成果展示。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/creative-project"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

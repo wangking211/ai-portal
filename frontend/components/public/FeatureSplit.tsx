@@ -1,4 +1,5 @@
 import type { Block, MediaAsset } from "@/lib/api";
+import { ResponsiveMedia } from "./ResponsiveMedia";
 
 export function FeatureSplit({ block, media }: { block: Block; media?: Record<string, MediaAsset> }) {
   const image = block.assetId ? media?.[block.assetId] : undefined;
@@ -11,7 +12,7 @@ export function FeatureSplit({ block, media }: { block: Block; media?: Record<st
             {block.body ? <p>{block.body}</p> : null}
           </div>
           {image ? (
-            <img src={image.url} srcSet={image.srcSet} sizes="(max-width: 900px) 100vw, 50vw" alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+            <ResponsiveMedia image={image} sizes="(max-width: 767px) 100vw, (max-width: 1200px) 50vw, 600px" />
           ) : null}
         </div>
       </div>

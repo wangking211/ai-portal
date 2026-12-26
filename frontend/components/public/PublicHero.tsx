@@ -1,4 +1,5 @@
 import type { Block, MediaAsset } from "@/lib/api";
+import { ResponsiveMedia } from "./ResponsiveMedia";
 
 export function PublicHero({ block, media }: { block: Block; media?: Record<string, MediaAsset> }) {
   const image = block.assetId ? media?.[block.assetId] : undefined;
@@ -18,17 +19,7 @@ export function PublicHero({ block, media }: { block: Block; media?: Record<stri
       </div>
       {image ? (
         <div className="site-hero-image">
-          <img
-            src={image.url}
-            srcSet={image.srcSet}
-            sizes="(max-width: 900px) 100vw, 50vw"
-            alt={image.alt}
-            width={image.width}
-            height={image.height}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-          />
+          <ResponsiveMedia image={image} sizes="(max-width: 767px) 100vw, (max-width: 1200px) 50vw, 600px" priority />
         </div>
       ) : null}
     </section>

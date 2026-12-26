@@ -1,0 +1,15 @@
+{
+  "schemaVersion":"portal.mobile/v1-proposal",
+  "status":"candidate",
+  "strategy":"same-domain-responsive",
+  "breakpoints":{"small":360,"mobile":390,"largeMobile":430,"tablet":768,"desktop":1440},
+  "navigation":{
+    "public":{"variant":"drawer-and-optional-bottom-navigation","items":[{"label":"首页","route":"/"},{"label":"培养","route":"/programs"},{"label":"课程","route":"/courses"},{"label":"咨询","route":"/contact"}],"primaryCta":"咨询培养方案","workspaceEntry":"server_approved_workspace_origin_only"},
+    "workspace":{"variant":"bottom-navigation","items":[{"label":"工作台","route":"/workspace"},{"label":"我的学习","route":"approved_product_destination_only"},{"label":"我的","route":"identity_profile_when_implemented"}],"rule":"only_render_implemented_authorized_destinations"}
+  },
+  "layout":{"minTouchTargetPx":44,"safeArea":true,"gridMobileColumns":1,"gridTabletColumns":2,"maxContentWidthPx":1200,"fontSizeBodyMinPx":16,"noHorizontalScroll":true},
+  "media":{"candidateWidthsPx":[320,640,960,1280],"format":"webp","heroPriority":true,"otherImagesLazy":true,"sizes":"(max-width: 767px) 100vw, (max-width: 1200px) 50vw, 600px","fallback":"original_approved_asset"},
+  "performanceTargets":{"LCP_p75_ms":2500,"INP_p75_ms":200,"CLS_p75":0.1,"note":"engineering targets, measured on real mobile network; no claim of current performance"},
+  "form":{"requireConsent":true,"minorMode":"guardian_or_school_approved_flow_else_contact_guardian_only","avoidSensitiveData":true,"persistentIdempotencyKeyPerAttempt":true,"noCredentialInURL":true},
+  "pwa":{"phase":"later_optional","cachePublicOnly":true,"neverCache":["/auth","/api/me","/workspace","/admin","/preview","/api/public/leads"],"noOfflineSubmissionQueue":true}
+}

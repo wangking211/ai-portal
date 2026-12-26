@@ -56,6 +56,17 @@ if (process.argv.includes("--self-check-fail")) {
   process.exit(1);
 }
 
+async function waitTitleValue(page, expected, timeoutMs = 15000) {
+  const input = page.getByLabel("标题", { exact: true }).first();
+  await input.waitFor({ timeout: timeoutMs });
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if ((await input.inputValue()) === expected) return input;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`title not loaded: expected ${expected}, got ${await input.inputValue()}`);
+}
+
 async function login(page, username) {
   await page.waitForSelector("#username", { timeout: 15000 });
   await page.fill("#username", username);
@@ -105,6 +116,38 @@ try {
       ? "PASS"
       : "FAIL",
     `corp=${corpTitle}; edu=${eduTitle}; homeHasDazhongzhuan=${eduHomeBody.includes("大中专")}; college=${collegeBody.includes("职业高校")}; corpCta=${corpBody.includes("提交咨询")}; eduCta=${eduHomeBody.includes("申请试听或合作")}; desktopScroll=${corpScroll}; mobileScroll=${mobileScroll}; mobileEduScroll=${mobileEduScroll}; build=${process.env.AI_PORTAL_BUILD_ID || ""}; browser=${browser.version()}`,
+  );
+
+  const widths = [320, 360, 390, 430, 768, 1024, 1440];
+  const overflow = [];
+  for (const width of widths) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+    const view = await ctx.newPage();
+    for (const url of ["http://www.portal.test:3010/", "http://edu.portal.test:3010/", "http://edu.portal.test:3010/college", "http://edu.portal.test:3010/courses"]) {
+      await view.goto(url, { waitUntil: "networkidle" });
+      const scrollWidth = await view.evaluate(() => document.documentElement.scrollWidth);
+      overflow.push({ width, url, scrollWidth, ok: scrollWidth <= width });
+    }
+    await ctx.close();
+  }
+  const drawerCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const drawerPage = await drawerCtx.newPage();
+  await drawerPage.goto("http://www.portal.test:3010/", { waitUntil: "networkidle" });
+  const menuButton = drawerPage.getByRole("button", { name: "打开菜单" });
+  await menuButton.click();
+  const expanded = await drawerPage.getByRole("button", { name: "关闭菜单" }).getAttribute("aria-expanded");
+  const bottomCount = await drawerPage.locator(".site-bottom-nav a").count();
+  await drawerPage.keyboard.press("Escape");
+  const collapsed = await drawerPage.getByRole("button", { name: "打开菜单" }).getAttribute("aria-expanded");
+  const eduHome = await drawerPage.goto("http://edu.portal.test:3010/", { waitUntil: "networkidle" });
+  const eduDirectory = await drawerPage.locator("body").innerText();
+  await drawerCtx.close();
+  record(
+    "mobile-overflow-drawer",
+    overflow.every((item) => item.ok) && expanded === "true" && collapsed === "false" && bottomCount === 4 && eduHome && eduHome.ok() && eduDirectory.includes("专业人才学院")
+      ? "PASS"
+      : "FAIL",
+    `overflowFail=${overflow.filter((item) => !item.ok).map((item) => `${item.width}:${item.scrollWidth}`).join(",") || "none"}; expanded=${expanded}; collapsed=${collapsed}; bottom=${bottomCount}; eduDirectory=${eduDirectory.includes("专业人才学院")}`,
   );
 
   const rp = await context.newPage();
@@ -207,7 +250,7 @@ try {
   await adminPage.getByLabel("标题", { exact: true }).first().fill(editorTitle);
   await adminPage.getByRole("button", { name: "保存草稿" }).click();
   await adminPage.getByText("草稿已保存").waitFor({ timeout: 15000 });
-  const saveStatus = await adminPage.locator("[role=status]").innerText();
+  const saveStatus = await adminPage.locator(".cms-status").innerText();
   const previewLink = adminPage.locator("a", { hasText: "打开鉴权预览" });
   const previewHref = await previewLink.getAttribute("href");
   const previewPage = await adminContext.newPage();
@@ -254,7 +297,7 @@ try {
   await casPageA.getByText("草稿已保存").waitFor({ timeout: 15000 });
   await casPageB.getByRole("button", { name: "保存草稿" }).click();
   await casPageB.getByText("版本冲突").waitFor({ timeout: 15000 });
-  const casBStatus = await casPageB.locator("[role=status]").innerText();
+  const casBStatus = await casPageB.locator(".cms-status").innerText();
   await casA.close();
   await casB.close();
 
@@ -266,7 +309,7 @@ try {
   await adminPage.getByText("已提交审核").waitFor({ timeout: 15000 });
   await reviewerPage.reload({ waitUntil: "networkidle" });
   await reviewerPage.getByRole("button", { name: "发布已审核版本" }).click();
-  await reviewerPage.locator("[role=status]").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
+  await reviewerPage.locator(".cms-status").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
 
   const publicPage = await context.newPage();
   await publicPage.goto("http://www.portal.test:3010/", { waitUntil: "networkidle" });
@@ -335,13 +378,13 @@ try {
   const talentPage = await adminCreate.newPage();
   await talentPage.goto("http://talent.portal.test:3010/", { waitUntil: "networkidle" });
   const talentH1 = await talentPage.locator("h1").first().textContent();
-  const talentBrand = await talentPage.locator(".brand").first().textContent();
+  const talentBrand = ((await talentPage.locator(".site-brand").first().innerText()) || "").replace(/\s+/g, "");
   const talentTitle = await talentPage.title();
   const talentBody = await talentPage.locator("body").innerText();
   await adminCreate.close();
   record(
     "third-site",
-    createdText.includes("已创建 talent") && talentH1 === "知习行人才" && talentBrand === "知习行人才" && talentTitle.includes("知习行人才") && talentBody.includes("新站点已创建")
+    createdText.includes("已创建 talent") && talentH1 === "知习行人才" && talentBrand.includes("知习行人才") && talentTitle.includes("知习行人才") && talentBody.includes("新站点已创建")
       ? "PASS"
       : "FAIL",
     `created=${createdText.includes("已创建 talent")}; h1=${talentH1}; brand=${talentBrand}; title=${talentTitle}; build=${process.env.AI_PORTAL_BUILD_ID || ""}`,
@@ -477,7 +520,10 @@ try {
   await reviewerPage.getByText("已退回草稿").waitFor({ timeout: 15000 });
   await adminPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
   await adminPage.getByLabel("语言").selectOption("en-US");
+  await waitTitleValue(adminPage, englishTitle);
   await adminPage.getByLabel("标题", { exact: true }).first().fill(englishTitle);
+  const seoDescription = adminPage.getByLabel("SEO 描述");
+  await seoDescription.fill(`${(await seoDescription.inputValue()) || "English portal"} resubmit`);
   await adminPage.getByRole("button", { name: "保存草稿" }).click();
   await adminPage.getByText("草稿已保存").waitFor({ timeout: 15000 });
   await adminPage.getByRole("button", { name: "提交审核" }).click();
@@ -486,7 +532,7 @@ try {
   await reviewerPage.getByLabel("语言").selectOption("en-US");
   await reviewerPage.getByText("当前语言正在审核").waitFor({ timeout: 15000 });
   await reviewerPage.getByRole("button", { name: "发布已审核版本" }).click();
-  await reviewerPage.locator("[role=status]").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
+  await reviewerPage.locator(".cms-status").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
   await publicPage.goto("http://www.portal.test:3010/?locale=en-US", { waitUntil: "networkidle" });
   const englishPublic = await publicPage.locator("h1").first().textContent();
   const englishHreflang = await publicPage.locator('link[rel="alternate"][hreflang="en-US"]').getAttribute("href");
@@ -495,6 +541,7 @@ try {
   const englishTitleV2 = `${englishTitle}-v2`;
   await adminPage.goto("http://admin.portal.test:3010/admin/sites/corporate", { waitUntil: "networkidle" });
   await adminPage.getByLabel("语言").selectOption("en-US");
+  await waitTitleValue(adminPage, englishTitle);
   await adminPage.getByLabel("标题", { exact: true }).first().fill(englishTitleV2);
   await adminPage.getByRole("button", { name: "保存草稿" }).click();
   await adminPage.getByText("草稿已保存").waitFor({ timeout: 15000 });
@@ -504,7 +551,7 @@ try {
   await reviewerPage.getByLabel("语言").selectOption("en-US");
   await reviewerPage.getByText("当前语言正在审核").waitFor({ timeout: 15000 });
   await reviewerPage.getByRole("button", { name: "发布已审核版本" }).click();
-  await reviewerPage.locator("[role=status]").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
+  await reviewerPage.locator(".cms-status").filter({ hasText: "已发布版本" }).waitFor({ timeout: 15000 });
   await publicPage.goto("http://www.portal.test:3010/?locale=en-US", { waitUntil: "networkidle" });
   const englishPublicV2 = await publicPage.locator("h1").first().textContent();
   await reviewerPage.locator("tr").filter({ has: reviewerPage.getByRole("cell", { name: "1", exact: true }) }).getByRole("button", { name: "回滚到此版本" }).click();

@@ -17,6 +17,7 @@ from .content_schema import (
     SCHEMA_V2,
     iter_block_references,
     normalize_route,
+    normalize_legacy_blocks,
     validate_blocks,
     validate_locale,
     validate_seo,
@@ -45,15 +46,25 @@ class PortalStore:
     def binding_for_host(self, host: str) -> HostBinding | None:
         row = self.conn.execute(
             """
-            SELECT d.host, d.site_id, d.surface, s.tenant_id, s.locale, s.theme, s.status, s.canonical_base
+            SELECT d.host, d.site_id, d.surface, s.tenant_id, s.locale, s.theme, s.status, s.canonical_base,
+                   d.verified_at, d.is_primary, d.canonical_origin, d.redirect_policy,
+                   d.verification_state, d.tls_state
             FROM site_domains d
             JOIN sites s ON s.site_id = d.site_id
-            WHERE d.host = ? AND s.status = 'active'
+            WHERE d.host = ?
             """,
             (host,),
         ).fetchone()
         if not row:
             return None
+        keys = row.keys()
+        verification = row["verification_state"] if "verification_state" in keys else ("verified" if row["verified_at"] else "unverified")
+        tls_state = row["tls_state"] if "tls_state" in keys else "ready"
+        if row["status"] != "active" or not row["verified_at"] or verification in {"pending", "proposed", "disabled"}:
+            return None
+        if verification == "verified" and tls_state != "ready":
+            return None
+        canonical_origin = row["canonical_origin"] if "canonical_origin" in keys else None
         return HostBinding(
             host=row["host"],
             site_id=row["site_id"],
@@ -61,7 +72,10 @@ class PortalStore:
             tenant_id=row["tenant_id"],
             locale=row["locale"],
             theme=row["theme"],
-            canonical_base=row["canonical_base"],
+            canonical_base=canonical_origin or row["canonical_base"],
+            canonical_origin=canonical_origin or row["canonical_base"],
+            redirect_policy=(row["redirect_policy"] if "redirect_policy" in keys else "none") or "none",
+            is_primary=bool(row["is_primary"]) if "is_primary" in keys else True,
         )
 
     def published_revision(self, site_id: str, locale: str) -> int | None:
@@ -208,16 +222,18 @@ class PortalStore:
         }
         explicit = schema_version if schema_version in {SCHEMA_V1, SCHEMA_V2} else None
         if explicit:
-            return validate_blocks(blocks, schema_version=explicit, **kwargs), explicit
+            payload = normalize_legacy_blocks(blocks) if explicit == SCHEMA_V2 else blocks
+            return validate_blocks(payload, schema_version=explicit, **kwargs), explicit
         if current_v2:
+            payload = normalize_legacy_blocks(blocks)
             try:
-                return validate_blocks(blocks, schema_version=SCHEMA_V2, **kwargs), SCHEMA_V2
+                return validate_blocks(payload, schema_version=SCHEMA_V2, **kwargs), SCHEMA_V2
             except ValueError as exc:
                 message = str(exc)
                 if "stable id required" not in message and "duplicate block id" not in message:
                     raise
                 migrated = validate_blocks(blocks, schema_version=SCHEMA_V1)
-                return validate_blocks(migrated, schema_version=SCHEMA_V2, **kwargs), SCHEMA_V2
+                return validate_blocks(normalize_legacy_blocks(migrated), schema_version=SCHEMA_V2, **kwargs), SCHEMA_V2
         inferred_v2 = any(
             isinstance(block, dict)
             and ("id" in block or block.get("type") in {"feature_split", "feature_list", "timeline"})
@@ -296,7 +312,21 @@ class PortalStore:
             (site_id, version, locale, json.dumps(config, ensure_ascii=False), schema_version),
         )
         if published:
+            known_routes = set(published["pages"])
             for existing_route, page in published["pages"].items():
+                blocks = page["blocks"]
+                page_schema = page.get("schemaVersion") or SCHEMA_V1
+                if schema_version == SCHEMA_V2:
+                    try:
+                        blocks = validate_blocks(
+                            normalize_legacy_blocks(blocks),
+                            schema_version=SCHEMA_V2,
+                            media_ids=self.media_ids(site_id),
+                            known_routes=known_routes,
+                        )
+                        page_schema = SCHEMA_V2
+                    except ValueError:
+                        page_schema = page.get("schemaVersion") or SCHEMA_V1
                 self.conn.execute(
                     """
                     INSERT OR REPLACE INTO page_revisions (site_id, route, revision, locale, seo, blocks, schema_version)
@@ -308,8 +338,8 @@ class PortalStore:
                         version,
                         locale,
                         json.dumps(page["seo"], ensure_ascii=False),
-                        json.dumps(page["blocks"], ensure_ascii=False),
-                        page.get("schemaVersion") or SCHEMA_V1,
+                        json.dumps(blocks, ensure_ascii=False),
+                        page_schema,
                     ),
                 )
         return version, 1
@@ -877,25 +907,47 @@ class PortalStore:
         tenant_id: str,
         locale: str,
         theme: str,
-        host: str,
+        host: str | None,
         brand: str,
         organization_id: str,
+        activate: bool = True,
+        proposed_host: str | None = None,
     ) -> None:
         if not organization_id:
             raise ValueError("organization_id required")
         locale = validate_locale(locale)
-        existing = self.conn.execute("SELECT 1 FROM site_domains WHERE host = ?", (host,)).fetchone()
-        if existing:
-            raise RuntimeError("duplicate host")
+        bind_host = host or proposed_host
+        if bind_host:
+            existing = self.conn.execute("SELECT 1 FROM site_domains WHERE host = ?", (bind_host,)).fetchone()
+            if existing:
+                raise RuntimeError("duplicate host")
+        now = utcnow()
+        status = "active" if activate else "draft"
+        revision_state = "published" if activate else "draft"
         with self.conn:
             self.conn.execute(
-                "INSERT INTO sites (site_id, tenant_id, slug, status, locale, theme, organization_id) VALUES (?, ?, ?, 'active', ?, ?, ?)",
-                (site_id, tenant_id, site_id, locale, theme, organization_id),
+                "INSERT INTO sites (site_id, tenant_id, slug, status, locale, theme, organization_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (site_id, tenant_id, site_id, status, locale, theme, organization_id),
             )
-            self.conn.execute(
-                "INSERT INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 1, 'public')",
-                (host, site_id, utcnow()),
-            )
+            if bind_host:
+                if activate:
+                    self.conn.execute(
+                        """
+                        INSERT INTO site_domains (
+                          host, site_id, verified_at, is_primary, surface, verification_state, tls_state, last_checked_at
+                        ) VALUES (?, ?, ?, 1, 'public', 'verified', 'ready', ?)
+                        """,
+                        (bind_host, site_id, now, now),
+                    )
+                else:
+                    self.conn.execute(
+                        """
+                        INSERT INTO site_domains (
+                          host, site_id, verified_at, is_primary, surface, owner, verification_state, tls_state, redirect_policy
+                        ) VALUES (?, ?, NULL, 1, 'public', ?, 'proposed', 'pending', 'none')
+                        """,
+                        (bind_host, site_id, organization_id),
+                    )
             config = {
                 "siteId": site_id,
                 "tenantId": tenant_id,
@@ -908,27 +960,224 @@ class PortalStore:
             }
             self.conn.execute(
                 """
-                INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at)
-                VALUES (?, 1, 'published', ?, ?, ?)
+                INSERT INTO site_revisions (site_id, version, state, locale, configuration, published_at, schema_version)
+                VALUES (?, 1, ?, ?, ?, ?, 'portal.cms/v2')
                 """,
-                (site_id, locale, json.dumps(config, ensure_ascii=False), utcnow()),
+                (site_id, revision_state, locale, json.dumps(config, ensure_ascii=False), now if activate else None),
             )
-            self.conn.execute(
-                "INSERT INTO published_pointers (site_id, locale, version) VALUES (?, ?, 1)",
-                (site_id, locale),
-            )
+            if activate:
+                self.conn.execute(
+                    "INSERT INTO published_pointers (site_id, locale, version) VALUES (?, ?, 1)",
+                    (site_id, locale),
+                )
             self.conn.execute(
                 """
-                INSERT INTO page_revisions (site_id, route, revision, locale, seo, blocks)
-                VALUES (?, '/', 1, ?, ?, ?)
+                INSERT INTO page_revisions (site_id, route, revision, locale, seo, blocks, schema_version)
+                VALUES (?, '/', 1, ?, ?, ?, 'portal.cms/v2')
                 """,
                 (
                     site_id,
                     locale,
                     json.dumps({"title": brand, "description": brand}, ensure_ascii=False),
-                    json.dumps([{"type": "hero", "kicker": brand, "title": brand, "body": "新站点已创建，内容待编辑发布。"}], ensure_ascii=False),
+                    json.dumps(
+                        [{"id": "b01", "type": "hero", "kicker": brand, "title": brand, "body": "新站点已创建，内容待编辑发布。", "variant": "split", "actions": []}],
+                        ensure_ascii=False,
+                    ),
                 ),
             )
+
+    def list_domains(self, site_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            """
+            SELECT host, site_id, verified_at, is_primary, surface, owner, verification_state, challenge_expires_at,
+                   tls_state, canonical_origin, last_checked_at, redirect_policy
+            FROM site_domains WHERE site_id = ? ORDER BY is_primary DESC, host
+            """,
+            (site_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def list_published_talent_portals(self, *, scheme: str) -> list[dict[str, Any]]:
+        from .talent_profiles import list_profiles, profile_for_site
+
+        items: list[dict[str, Any]] = []
+        for profile in list_profiles():
+            site_id = str(profile.get("siteId") or "")
+            if not site_id:
+                continue
+            site_row = self.conn.execute(
+                "SELECT status, locale FROM sites WHERE site_id = ?",
+                (site_id,),
+            ).fetchone()
+            if not site_row or site_row["status"] != "active":
+                continue
+            published = self.published_site(site_id, site_row["locale"] or "zh-CN")
+            if not published:
+                continue
+            domains = self.conn.execute(
+                """
+                SELECT host, canonical_origin, is_primary, verified_at, verification_state, tls_state
+                FROM site_domains
+                WHERE site_id = ? AND surface = 'public'
+                ORDER BY is_primary DESC, host
+                """,
+                (site_id,),
+            ).fetchall()
+            chosen = None
+            for domain in domains:
+                binding = self.binding_for_host(domain["host"])
+                if binding and binding.site_id == site_id:
+                    chosen = domain
+                    break
+            if not chosen:
+                continue
+            origin = chosen["canonical_origin"] or f"{scheme}://{chosen['host']}"
+            design = profile_for_site(site_id) or {}
+            items.append(
+                {
+                    "siteId": site_id,
+                    "brand": published.get("brand") or profile.get("brand") or site_id,
+                    "theme": published.get("theme") or design.get("theme"),
+                    "href": origin.rstrip("/") + "/",
+                    "phase": profile.get("phase"),
+                }
+            )
+        return items
+
+    def request_domain(self, site_id: str, host: str, *, owner: str) -> dict[str, Any]:
+        from .domains import canonicalize_public_host, new_challenge
+
+        host = canonicalize_public_host(host)
+        existing = self.conn.execute("SELECT * FROM site_domains WHERE host = ?", (host,)).fetchone()
+        if existing and existing["site_id"] != site_id:
+            raise RuntimeError("duplicate host")
+        token, challenge_hash, expires = new_challenge()
+        with self.conn:
+            if existing:
+                self.conn.execute(
+                    """
+                    UPDATE site_domains
+                    SET owner = ?, verification_state = 'pending', challenge_hash = ?, challenge_expires_at = ?,
+                        tls_state = CASE WHEN tls_state = 'ready' THEN tls_state ELSE 'pending' END, last_checked_at = ?
+                    WHERE host = ? AND site_id = ?
+                    """,
+                    (owner, challenge_hash, expires, utcnow(), host, site_id),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    INSERT INTO site_domains (
+                      host, site_id, verified_at, is_primary, surface, owner, verification_state,
+                      challenge_hash, challenge_expires_at, tls_state, redirect_policy, last_checked_at
+                    ) VALUES (?, ?, NULL, 0, 'public', ?, 'pending', ?, ?, 'pending', 'none', ?)
+                    """,
+                    (host, site_id, owner, challenge_hash, expires, utcnow()),
+                )
+        return {"host": host, "challenge": token, "expiresAt": expires, "recordName": f"_ai-portal.{host}", "verificationState": "pending"}
+
+    def verify_domain(self, site_id: str, host: str, *, txt_value: str | None, preauthorized: bool) -> dict[str, Any]:
+        from .domains import canonicalize_public_host, hash_challenge, utcnow as domain_now
+
+        host = canonicalize_public_host(host)
+        row = self.conn.execute("SELECT * FROM site_domains WHERE host = ? AND site_id = ?", (host, site_id)).fetchone()
+        if not row:
+            raise KeyError("domain not found")
+        if row["verification_state"] == "verified" and row["verified_at"]:
+            return {"host": host, "verificationState": "verified"}
+        expires = row["challenge_expires_at"]
+        if expires and expires < domain_now().isoformat() and not preauthorized:
+            raise ValueError("challenge expired")
+        matched = False
+        if preauthorized:
+            matched = True
+        elif txt_value and row["challenge_hash"] and hash_challenge(txt_value.strip()) == row["challenge_hash"]:
+            matched = True
+        if not matched:
+            with self.conn:
+                self.conn.execute(
+                    "UPDATE site_domains SET last_checked_at = ? WHERE host = ?",
+                    (utcnow(), host),
+                )
+            raise ValueError("verification mismatch")
+        now = utcnow()
+        with self.conn:
+            self.conn.execute(
+                """
+                UPDATE site_domains
+                SET verification_state = 'verified', verified_at = ?, challenge_hash = NULL, last_checked_at = ?
+                WHERE host = ? AND site_id = ?
+                """,
+                (now, now, host, site_id),
+            )
+        return {"host": host, "verificationState": "verified", "tlsState": row["tls_state"]}
+
+    def mark_tls_ready(self, site_id: str, host: str) -> None:
+        from .domains import canonicalize_public_host
+
+        host = canonicalize_public_host(host)
+        row = self.conn.execute("SELECT 1 FROM site_domains WHERE host = ? AND site_id = ?", (host, site_id)).fetchone()
+        if not row:
+            raise KeyError("domain not found")
+        with self.conn:
+            self.conn.execute(
+                "UPDATE site_domains SET tls_state = 'ready', last_checked_at = ? WHERE host = ? AND site_id = ?",
+                (utcnow(), host, site_id),
+            )
+
+    def activate_domain(self, site_id: str, host: str, *, canonical_origin: str | None = None, primary: bool = False) -> dict[str, Any]:
+        from .domains import canonicalize_public_host
+
+        host = canonicalize_public_host(host)
+        row = self.conn.execute("SELECT * FROM site_domains WHERE host = ? AND site_id = ?", (host, site_id)).fetchone()
+        if not row:
+            raise KeyError("domain not found")
+        if row["verification_state"] != "verified" or not row["verified_at"]:
+            raise ValueError("domain is not verified")
+        if row["tls_state"] != "ready":
+            raise ValueError("tls is not ready")
+        site = self.conn.execute("SELECT status FROM sites WHERE site_id = ?", (site_id,)).fetchone()
+        if not site:
+            raise KeyError("site not found")
+        pointer = self.conn.execute(
+            "SELECT version FROM published_pointers WHERE site_id = ?",
+            (site_id,),
+        ).fetchone()
+        if not pointer:
+            raise ValueError("published revision required before domain activation")
+        origin = canonical_origin or f"https://{host}"
+        with self.conn:
+            if primary:
+                self.conn.execute("UPDATE site_domains SET is_primary = 0 WHERE site_id = ?", (site_id,))
+            self.conn.execute(
+                """
+                UPDATE site_domains
+                SET is_primary = CASE WHEN ? THEN 1 ELSE is_primary END,
+                    canonical_origin = ?, redirect_policy = CASE WHEN ? THEN 'none' ELSE 'canonical' END,
+                    last_checked_at = ?
+                WHERE host = ? AND site_id = ?
+                """,
+                (1 if primary or row["is_primary"] else 0, origin, 1 if primary or row["is_primary"] else 0, utcnow(), host, site_id),
+            )
+            self.conn.execute("UPDATE sites SET status = 'active' WHERE site_id = ?", (site_id,))
+        return {"host": host, "status": "active", "canonicalOrigin": origin}
+
+    def disable_domain(self, site_id: str, host: str) -> dict[str, Any]:
+        from .domains import canonicalize_public_host
+
+        host = canonicalize_public_host(host)
+        row = self.conn.execute("SELECT * FROM site_domains WHERE host = ? AND site_id = ?", (host, site_id)).fetchone()
+        if not row:
+            raise KeyError("domain not found")
+        with self.conn:
+            self.conn.execute(
+                """
+                UPDATE site_domains
+                SET verification_state = 'disabled', verified_at = NULL, tls_state = 'pending', last_checked_at = ?
+                WHERE host = ? AND site_id = ?
+                """,
+                (utcnow(), host, site_id),
+            )
+        return {"host": host, "verificationState": "disabled"}
 
     def create_session(
         self,

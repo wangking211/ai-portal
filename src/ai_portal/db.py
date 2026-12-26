@@ -155,6 +155,16 @@ def _ensure_portal_columns(conn: sqlite3.Connection, kind: str) -> None:
                 "canonical_base": "TEXT",
                 "organization_id": "TEXT",
             },
+            "site_domains": {
+                "owner": "TEXT",
+                "verification_state": "TEXT NOT NULL DEFAULT 'unverified'",
+                "challenge_hash": "TEXT",
+                "challenge_expires_at": "TEXT",
+                "tls_state": "TEXT NOT NULL DEFAULT 'pending'",
+                "canonical_origin": "TEXT",
+                "last_checked_at": "TEXT",
+                "redirect_policy": "TEXT NOT NULL DEFAULT 'none'",
+            },
             "site_revisions": {
                 "review_note": "TEXT",
                 "edit_version": "INTEGER NOT NULL DEFAULT 1",

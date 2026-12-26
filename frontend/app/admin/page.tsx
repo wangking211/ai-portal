@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { CreateSiteForm } from "@/components/CreateSiteForm";
+import { TemplateFactory } from "@/components/TemplateFactory";
 import { fetchAdminSites, fetchMe } from "@/lib/api";
 
 export default async function AdminPage() {
@@ -46,6 +47,7 @@ export default async function AdminPage() {
           <h1 className="page-title admin-page-title">站点</h1>
           <p className="muted">编辑、预览、审核和回滚都走 FastAPI。页面不展示原始 JSON；跨租户与跨组织访问由服务端拒绝。</p>
           {canCreate ? <CreateSiteForm csrfToken={me.csrfToken} /> : null}
+          {canCreate ? <TemplateFactory csrfToken={me.csrfToken} /> : null}
           <div className="admin-table-wrap">
             <table className="table">
               <thead><tr><th>站点</th><th>租户</th><th>语言</th><th>状态</th><th>操作</th></tr></thead>

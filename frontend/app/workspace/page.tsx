@@ -110,6 +110,13 @@ export default async function WorkspacePage() {
           ))
         )}
       </main>
+      <nav className="ws-bottom-nav" aria-label="工作台底部导航">
+        <a href="/workspace" aria-current="page">工作台</a>
+        {apps.some((app) => app.launchable && (app.productId === "aicourse" || app.productId === "ai-course")) ? (
+          <a href="/workspace">我的学习</a>
+        ) : null}
+        <a href="/workspace">我的</a>
+      </nav>
     </div>
   );
 }

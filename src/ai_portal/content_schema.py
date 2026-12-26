@@ -296,6 +296,83 @@ def _validate_v2_block(
     raise ValueError(f"unsupported block type: {block_type}")
 
 
+CARD_TITLE_DEFAULTS = {
+    "cards": "内容",
+    "product_matrix": "产品",
+    "solutions": "方案",
+    "course_catalog": "课程",
+}
+LIST_TITLE_DEFAULTS = {
+    "feature_list": "要点",
+    "timeline": "流程",
+    "faq": "常见问题",
+    "program_path": "培养路径",
+}
+
+
+def normalize_legacy_blocks(blocks: list[Any]) -> list[Any]:
+    """Map historical v1 snapshot fields onto CMS v2 before draft save.
+
+    Import bundles stay strict. This only lets editors save already-published
+    snapshots that still use name/summary, untitled card groups, or legacy
+    faq/program_path blocks.
+    """
+    if not isinstance(blocks, list):
+        return blocks
+    normalized: list[Any] = []
+    for index, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            normalized.append(block)
+            continue
+        item = dict(block)
+        block_type = item.get("type")
+        if not item.get("id"):
+            item["id"] = _deterministic_id(item, index)
+        if block_type == "faq":
+            item["type"] = "feature_list"
+            block_type = "feature_list"
+        elif block_type == "program_path":
+            item["type"] = "timeline"
+            block_type = "timeline"
+        if block_type in CARD_TYPES:
+            if not str(item.get("title") or "").strip():
+                item["title"] = CARD_TITLE_DEFAULTS.get(str(block_type), "内容")
+            item.setdefault("variant", "grid")
+            cleaned_items: list[Any] = []
+            for entry in item.get("items") or []:
+                if not isinstance(entry, dict):
+                    cleaned_items.append(entry)
+                    continue
+                next_item = dict(entry)
+                if not str(next_item.get("title") or "").strip() and next_item.get("name"):
+                    next_item["title"] = next_item.get("name")
+                next_item.pop("name", None)
+                if next_item.get("body") is None and next_item.get("summary") is not None:
+                    next_item["body"] = next_item.get("summary")
+                next_item.pop("summary", None)
+                cleaned_items.append(next_item)
+            item["items"] = cleaned_items
+        elif block_type in {"feature_list", "timeline"}:
+            if not str(item.get("title") or "").strip():
+                item["title"] = LIST_TITLE_DEFAULTS.get(str(block.get("type") or block_type), "要点")
+            cleaned_list: list[Any] = []
+            for entry in item.get("items") or []:
+                if not isinstance(entry, dict):
+                    cleaned_list.append(entry)
+                    continue
+                next_item = {"title": entry.get("title") or entry.get("name") or ""}
+                body = entry.get("body") if entry.get("body") is not None else entry.get("summary")
+                if body is not None:
+                    next_item["body"] = body
+                cleaned_list.append(next_item)
+            item["items"] = cleaned_list
+        elif block_type == "hero":
+            item.setdefault("variant", "split")
+            item.setdefault("actions", item.get("actions") or [])
+        normalized.append(item)
+    return normalized
+
+
 def validate_blocks(
     blocks: list[Any],
     *,

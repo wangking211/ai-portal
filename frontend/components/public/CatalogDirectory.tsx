@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { BlockItem, MediaAsset } from "@/lib/api";
+import { ResponsiveMedia } from "./ResponsiveMedia";
 
 function initials(title: string): string {
   const words = title.trim().split(/\s+/).filter(Boolean);
@@ -51,11 +52,11 @@ export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: 
           const title = item.title || item.name || "";
           const body = item.body || item.summary || "";
           const image = item.assetId ? media[item.assetId] : undefined;
-          const tag = item.category || item.status || "";
+          const tag = item.status || item.category || "";
           const className = image ? "site-card site-photo-card" : "site-card site-product-card";
           const inner = image ? (
             <>
-              <img src={image.url} srcSet={image.srcSet} sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw" alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+              <ResponsiveMedia image={image} sizes="(max-width: 767px) 100vw, (max-width: 1200px) 50vw, 33vw" />
               <div className="site-photo-text">
                 {tag ? <span className="site-tag">{tag}</span> : null}
                 <h3>{title}</h3>

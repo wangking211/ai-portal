@@ -86,13 +86,13 @@ def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> N
             )
         for host in site["hosts"]:
             conn.execute(
-                "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 1, 'public')",
-                (host, site["siteId"], _now()),
+                "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface, verification_state, tls_state, last_checked_at) VALUES (?, ?, ?, 1, 'public', 'verified', 'ready', ?)",
+                (host, site["siteId"], _now(), _now()),
             )
         for host, surface in extra_hosts.get(site["siteId"], []):
             conn.execute(
-                "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 0, ?)",
-                (host, site["siteId"], _now(), surface),
+                "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface, verification_state, tls_state, last_checked_at) VALUES (?, ?, ?, 0, ?, 'verified', 'ready', ?)",
+                (host, site["siteId"], _now(), surface, _now()),
             )
         brand = {"corporate": "知习行", "education": "知习行教育", "lab": "知行实验室"}.get(site["siteId"], site["siteId"])
         config = {
@@ -134,8 +134,8 @@ def seed_portal(conn: sqlite3.Connection, settings: Settings | None = None) -> N
             )
     for host, (site_id, surface) in surfaces.items():
         conn.execute(
-            "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface) VALUES (?, ?, ?, 0, ?)",
-            (host, site_id, _now(), surface),
+            "INSERT OR IGNORE INTO site_domains (host, site_id, verified_at, is_primary, surface, verification_state, tls_state, last_checked_at) VALUES (?, ?, ?, 0, ?, 'verified', 'ready', ?)",
+            (host, site_id, _now(), surface, _now()),
         )
     conn.commit()
     if settings is not None and settings.catalog_seed:

@@ -73,7 +73,7 @@ export default async function PublicRoute({
   return (
     <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath={path}>
       {crumbs}
-      <Blocks blocks={page.blocks} media={payload.media} />
+      <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} />
     </SiteChrome>
   );
 }

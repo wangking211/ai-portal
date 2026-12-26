@@ -42,6 +42,9 @@ class HostBinding:
     locale: str
     theme: str
     canonical_base: str | None = None
+    canonical_origin: str | None = None
+    redirect_policy: str = "none"
+    is_primary: bool = True
 
 
 def normalize_host(raw: str | None) -> str:

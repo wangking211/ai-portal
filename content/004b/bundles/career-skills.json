@@ -1,0 +1,1343 @@
+{
+  "schemaVersion": "portal.cms/v2",
+  "publicationState": "draft",
+  "sites": [
+    {
+      "id": "career-skills",
+      "brand": "知习行职业技能学院",
+      "theme": "talent-career",
+      "locale": "zh-CN",
+      "proposedDomain": "career.mizhike.com",
+      "navigation": [
+        [
+          "首页",
+          "/"
+        ],
+        [
+          "培养方向",
+          "/programs"
+        ],
+        [
+          "课程中心",
+          "/courses"
+        ],
+        [
+          "职业",
+          "/career-map"
+        ],
+        [
+          "产品",
+          "/products"
+        ],
+        [
+          "咨询",
+          "/contact"
+        ]
+      ],
+      "state": "draft",
+      "pages": {
+        "/": {
+          "seo": {
+            "title": "知习行职业技能学院｜首页",
+            "description": "围绕职业能力、AI 办公、岗位任务和作品集探索适合自己的发展路径。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "把 AI 工具能力转化为岗位实践",
+              "body": "围绕职业能力、AI 办公、岗位任务和作品集探索适合自己的发展路径。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "探索培养方向",
+                  "href": "/programs"
+                },
+                {
+                  "label": "咨询方案",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "知习行职业技能学院"
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 办公与数字应用",
+                  "body": "围绕工作中的内容、分析、协作任务建立可复用方法。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-office"
+                },
+                {
+                  "title": "职业能力成长路径",
+                  "body": "从能力自评、岗位探索到学习计划与项目成果。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/career-development"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "status": "规划中",
+                  "category": "通识",
+                  "href": "/courses/gen-101"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "status": "规划中",
+                  "category": "应用",
+                  "href": "/courses/aigc-101"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "status": "规划中",
+                  "category": "企业培训",
+                  "href": "/courses/business-ai"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "status": "规划中",
+                  "category": "工程",
+                  "href": "/courses/agent-101"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "solutions",
+              "title": "特色服务",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "岗位与职业成长地图",
+                  "body": "探索岗位任务和学习方向，发展计划需结合个人实际。",
+                  "assetId": "enterprise",
+                  "href": "/career-map"
+                },
+                {
+                  "title": "实践作品集",
+                  "body": "将学习成果整理为可展示且来源清楚的作品。",
+                  "assetId": "enterprise",
+                  "href": "/portfolio"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "timeline",
+              "title": "培养过程",
+              "items": [
+                {
+                  "title": "了解需求"
+                },
+                {
+                  "title": "选择学习路径"
+                },
+                {
+                  "title": "实践与反馈"
+                },
+                {
+                  "title": "阶段成果"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "职业发展与人才市场｜连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+                  "productId": "career-platform",
+                  "href": "/products/career-platform"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/programs": {
+          "seo": {
+            "title": "培养方向｜知习行职业技能学院",
+            "description": "探索知习行职业技能学院的不同培养路径。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "选择适合的培养方向",
+              "body": "大学生、求职者及在职学习者",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "培养方案",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "AI 办公与数字应用",
+                  "body": "围绕工作中的内容、分析、协作任务建立可复用方法。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-office"
+                },
+                {
+                  "title": "职业能力成长路径",
+                  "body": "从能力自评、岗位探索到学习计划与项目成果。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/career-development"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "培养说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses": {
+          "seo": {
+            "title": "课程中心｜知习行职业技能学院",
+            "description": "课程方向与学习成果介绍。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "课程与学习资源",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "status": "规划中",
+                  "category": "通识",
+                  "href": "/courses/gen-101"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "status": "规划中",
+                  "category": "应用",
+                  "href": "/courses/aigc-101"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "status": "规划中",
+                  "category": "企业培训",
+                  "href": "/courses/business-ai"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "status": "规划中",
+                  "category": "工程",
+                  "href": "/courses/agent-101"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/learning-services": {
+          "seo": {
+            "title": "学习服务｜知习行职业技能学院",
+            "description": "了解学习、辅导、测评和培养服务。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "在学习过程中获得持续支持",
+              "body": "通过适合的课程、AI 学习辅导及阶段评价支持实践。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "职业发展与人才市场｜连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+                  "productId": "career-platform",
+                  "href": "/products/career-platform"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "服务说明",
+              "body": "展示产品能力方向与组合方案，不代表已授权或已完成单点登录，实际可用范围以正式接入验收为准。"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/contact": {
+          "seo": {
+            "title": "咨询｜知习行职业技能学院",
+            "description": "咨询培养路径、课程与机构合作。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "一起规划学习及培养",
+              "body": "面向大学生、求职者及在职学习者。请按咨询目的提供最小必要联系方式。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "咨询须知",
+              "body": "请勿在公开表单提交身份证件、护照、客户机密等不必要的信息。"
+            },
+            {
+              "id": "b03",
+              "type": "lead_form"
+            }
+          ]
+        },
+        "/programs/ai-office": {
+          "seo": {
+            "title": "AI 办公与数字应用｜知习行职业技能学院",
+            "description": "围绕工作中的内容、分析、协作任务建立可复用方法。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 办公与数字应用",
+              "body": "围绕工作中的内容、分析、协作任务建立可复用方法。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询培养方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "timeline",
+              "title": "培养阶段",
+              "items": [
+                {
+                  "title": "AI 通识"
+                },
+                {
+                  "title": "办公工具"
+                },
+                {
+                  "title": "真实任务演练"
+                },
+                {
+                  "title": "成果审核"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "可核验的工作作品集"
+            },
+            {
+              "id": "b04",
+              "type": "course_catalog",
+              "title": "关联课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "status": "规划中",
+                  "category": "通识",
+                  "href": "/courses/gen-101"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "status": "规划中",
+                  "category": "应用",
+                  "href": "/courses/aigc-101"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "status": "规划中",
+                  "category": "企业培训",
+                  "href": "/courses/business-ai"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "实施说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/programs/career-development": {
+          "seo": {
+            "title": "职业能力成长路径｜知习行职业技能学院",
+            "description": "从能力自评、岗位探索到学习计划与项目成果。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "职业能力成长路径",
+              "body": "从能力自评、岗位探索到学习计划与项目成果。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询培养方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "timeline",
+              "title": "培养阶段",
+              "items": [
+                {
+                  "title": "发展目标"
+                },
+                {
+                  "title": "能力识别"
+                },
+                {
+                  "title": "学习与实践"
+                },
+                {
+                  "title": "复盘与规划"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "个人发展计划及项目作品；不承诺就业"
+            },
+            {
+              "id": "b04",
+              "type": "course_catalog",
+              "title": "关联课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "status": "规划中",
+                  "category": "应用",
+                  "href": "/courses/aigc-101"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "status": "规划中",
+                  "category": "工程",
+                  "href": "/courses/agent-101"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "实施说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/gen-101": {
+          "seo": {
+            "title": "AI 通识与人工智能基础｜知习行职业技能学院",
+            "description": "零基础高中生（需适龄与监护安排）、大学生及成人；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 通识与人工智能基础",
+              "body": "规划中 · 零基础高中生（需适龄与监护安排）、大学生及成人",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "AI 基本概念"
+                },
+                {
+                  "title": "模型能力与限制"
+                },
+                {
+                  "title": "提示表达"
+                },
+                {
+                  "title": "应用伦理"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成一个有来源核验的小型 AI 应用报告"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/aigc-101": {
+          "seo": {
+            "title": "AIGC 创意与办公实践｜知习行职业技能学院",
+            "description": "大学生及成年人；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AIGC 创意与办公实践",
+              "body": "规划中 · 大学生及成年人",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "文本创作"
+                },
+                {
+                  "title": "图像创意"
+                },
+                {
+                  "title": "办公流程"
+                },
+                {
+                  "title": "版权与事实核验"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成可审核的内容或办公作品集"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/business-ai": {
+          "seo": {
+            "title": "企业 AI 应用与岗位提效｜知习行职业技能学院",
+            "description": "企业员工与管理人员；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "企业 AI 应用与岗位提效",
+              "body": "规划中 · 企业员工与管理人员",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "业务场景识别"
+                },
+                {
+                  "title": "AI 工具"
+                },
+                {
+                  "title": "流程设计"
+                },
+                {
+                  "title": "数据安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成岗位场景改进提案"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/agent-101": {
+          "seo": {
+            "title": "AI Agent 与工作流入门｜知习行职业技能学院",
+            "description": "具备基本计算机操作能力的大学生及成人；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI Agent 与工作流入门",
+              "body": "规划中 · 具备基本计算机操作能力的大学生及成人",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "任务拆解"
+                },
+                {
+                  "title": "工具调用"
+                },
+                {
+                  "title": "工作流"
+                },
+                {
+                  "title": "评估与安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成一个沙箱内可复现的工作流项目"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products": {
+          "seo": {
+            "title": "产品与学习服务｜知习行职业技能学院",
+            "description": "面向该培养方向的产品组合。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "面向培养的产品与服务",
+              "body": "以课程、辅导、评价与业务协作为核心，展示该门户使用的候选产品组合。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "职业发展与人才市场｜连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+                  "productId": "career-platform",
+                  "href": "/products/career-platform"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/ai-course": {
+          "seo": {
+            "title": "AICourse｜知习行职业技能学院",
+            "description": "技能课程、学习路径和培训记录；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AICourse · AI 课程与培训平台",
+              "body": "技能课程、学习路径和培训记录",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "技能课程、学习路径和培训记录。围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "课程与学习路径"
+                },
+                {
+                  "title": "报名与班级管理"
+                },
+                {
+                  "title": "学员培训运营"
+                },
+                {
+                  "title": "课程资源与 AI 导师协作"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "课程发布"
+                },
+                {
+                  "title": "学员报名"
+                },
+                {
+                  "title": "教学学习"
+                },
+                {
+                  "title": "培训反馈"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/deeptutor-platform": {
+          "seo": {
+            "title": "DeepTutor｜知习行职业技能学院",
+            "description": "任务辅导与过程反馈；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "DeepTutor · AI 导师与学习辅导",
+              "body": "任务辅导与过程反馈",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "任务辅导与过程反馈。面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "课程绑定 AI 导师"
+                },
+                {
+                  "title": "答疑与学习过程"
+                },
+                {
+                  "title": "交互式学习"
+                },
+                {
+                  "title": "助教督学与学习反馈规划"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "进入课程"
+                },
+                {
+                  "title": "提问与练习"
+                },
+                {
+                  "title": "过程反馈"
+                },
+                {
+                  "title": "教师干预"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/assessment": {
+          "seo": {
+            "title": "Assessment｜知习行职业技能学院",
+            "description": "能力自评与阶段评价；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Assessment · 测评与能力评价",
+              "body": "能力自评与阶段评价",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "能力自评与阶段评价。组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "测评设计"
+                },
+                {
+                  "title": "作答与评分"
+                },
+                {
+                  "title": "能力诊断"
+                },
+                {
+                  "title": "结果报告与培养建议"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "建立能力模型"
+                },
+                {
+                  "title": "组织测评"
+                },
+                {
+                  "title": "解释结果"
+                },
+                {
+                  "title": "跟踪发展"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/career-platform": {
+          "seo": {
+            "title": "Career Platform｜知习行职业技能学院",
+            "description": "职业探索与发展计划；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Career Platform · 职业发展与人才市场",
+              "body": "职业探索与发展计划",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "职业探索与发展计划。连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "职业发展规划"
+                },
+                {
+                  "title": "技能画像"
+                },
+                {
+                  "title": "岗位机会匹配"
+                },
+                {
+                  "title": "内部人才市场规划"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "能力识别"
+                },
+                {
+                  "title": "路径建议"
+                },
+                {
+                  "title": "学习补足"
+                },
+                {
+                  "title": "岗位探索"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/career-map": {
+          "seo": {
+            "title": "岗位与职业成长地图｜知习行职业技能学院",
+            "description": "探索岗位任务和学习方向，发展计划需结合个人实际。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "岗位与职业成长地图",
+              "body": "探索岗位任务和学习方向，发展计划需结合个人实际。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看培养方向",
+                  "href": "/programs"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "服务内容",
+              "items": [
+                {
+                  "title": "能力识别",
+                  "body": "认识现有技能与发展意愿。"
+                },
+                {
+                  "title": "岗位场景",
+                  "body": "通过公开信息了解典型任务。"
+                },
+                {
+                  "title": "学习补足",
+                  "body": "结合课程实践和阶段反馈调整计划。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "关联培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 办公与数字应用",
+                  "body": "围绕工作中的内容、分析、协作任务建立可复用方法。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-office"
+                },
+                {
+                  "title": "职业能力成长路径",
+                  "body": "从能力自评、岗位探索到学习计划与项目成果。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/career-development"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/portfolio": {
+          "seo": {
+            "title": "实践作品集｜知习行职业技能学院",
+            "description": "将学习成果整理为可展示且来源清楚的作品。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "实践作品集",
+              "body": "将学习成果整理为可展示且来源清楚的作品。",
+              "assetId": "enterprise",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看培养方向",
+                  "href": "/programs"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "服务内容",
+              "items": [
+                {
+                  "title": "办公与内容",
+                  "body": "以脱敏数据制作可审查成果。"
+                },
+                {
+                  "title": "自动化任务",
+                  "body": "记录边界、流程和验证方法。"
+                },
+                {
+                  "title": "职业表达",
+                  "body": "整理项目说明和复盘，不保证就业。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "关联培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 办公与数字应用",
+                  "body": "围绕工作中的内容、分析、协作任务建立可复用方法。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-office"
+                },
+                {
+                  "title": "职业能力成长路径",
+                  "body": "从能力自评、岗位探索到学习计划与项目成果。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/career-development"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

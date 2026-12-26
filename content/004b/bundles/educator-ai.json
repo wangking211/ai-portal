@@ -1,0 +1,1434 @@
+{
+  "schemaVersion": "portal.cms/v2",
+  "publicationState": "draft",
+  "sites": [
+    {
+      "id": "educator-ai",
+      "brand": "知习行 AI 教师发展中心",
+      "theme": "talent-educator",
+      "locale": "zh-CN",
+      "proposedDomain": "educator.mizhike.com",
+      "navigation": [
+        [
+          "首页",
+          "/"
+        ],
+        [
+          "培养方向",
+          "/programs"
+        ],
+        [
+          "课程中心",
+          "/courses"
+        ],
+        [
+          "教研",
+          "/teaching-lab"
+        ],
+        [
+          "产品",
+          "/products"
+        ],
+        [
+          "咨询",
+          "/contact"
+        ]
+      ],
+      "state": "draft",
+      "pages": {
+        "/": {
+          "seo": {
+            "title": "知习行 AI 教师发展中心｜首页",
+            "description": "围绕课程开发、学习辅导、教学资源与反馈，探索 AI 在教学和机构运营中的合理应用。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "从教研到教学，让教师掌握 AI 实践能力",
+              "body": "围绕课程开发、学习辅导、教学资源与反馈，探索 AI 在教学和机构运营中的合理应用。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "探索培养方向",
+                  "href": "/programs"
+                },
+                {
+                  "label": "咨询方案",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "知习行 AI 教师发展中心"
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 教学与课程设计",
+                  "body": "面向教师的 AI 教学实践、资源核验和课程设计。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-teaching"
+                },
+                {
+                  "title": "AI 教研与教育运营",
+                  "body": "探索招生、教务、资源生产和学习反馈的协作流程。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-education-ops"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "status": "规划中",
+                  "category": "通识",
+                  "href": "/courses/gen-101"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "status": "规划中",
+                  "category": "应用",
+                  "href": "/courses/aigc-101"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "status": "规划中",
+                  "category": "工程",
+                  "href": "/courses/agent-101"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "status": "规划中",
+                  "category": "企业培训",
+                  "href": "/courses/business-ai"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "solutions",
+              "title": "特色服务",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "AI 教研与教学实践",
+                  "body": "围绕教师备课、教学活动与学生学习反馈开展实践。",
+                  "assetId": "hero",
+                  "href": "/teaching-lab"
+                },
+                {
+                  "title": "教育机构智能运营",
+                  "body": "探索招生、教务与学习支持的协作工作流。",
+                  "assetId": "hero",
+                  "href": "/operations"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "timeline",
+              "title": "培养过程",
+              "items": [
+                {
+                  "title": "了解需求"
+                },
+                {
+                  "title": "选择学习路径"
+                },
+                {
+                  "title": "实践与反馈"
+                },
+                {
+                  "title": "阶段成果"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "productId": "reading-intelligence",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "productId": "mind-os",
+                  "href": "/products/mind-os"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/programs": {
+          "seo": {
+            "title": "培养方向｜知习行 AI 教师发展中心",
+            "description": "探索知习行 AI 教师发展中心的不同培养路径。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "选择适合的培养方向",
+              "body": "教师、教研人员、培训师与教育机构管理者",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "培养方案",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "AI 教学与课程设计",
+                  "body": "面向教师的 AI 教学实践、资源核验和课程设计。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-teaching"
+                },
+                {
+                  "title": "AI 教研与教育运营",
+                  "body": "探索招生、教务、资源生产和学习反馈的协作流程。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-education-ops"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "培养说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses": {
+          "seo": {
+            "title": "课程中心｜知习行 AI 教师发展中心",
+            "description": "课程方向与学习成果介绍。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "课程与学习资源",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "course_catalog",
+              "title": "课程方向",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "status": "规划中",
+                  "category": "通识",
+                  "href": "/courses/gen-101"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "status": "规划中",
+                  "category": "应用",
+                  "href": "/courses/aigc-101"
+                },
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "status": "规划中",
+                  "category": "工程",
+                  "href": "/courses/agent-101"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "status": "规划中",
+                  "category": "企业培训",
+                  "href": "/courses/business-ai"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/learning-services": {
+          "seo": {
+            "title": "学习服务｜知习行 AI 教师发展中心",
+            "description": "了解学习、辅导、测评和培养服务。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "在学习过程中获得持续支持",
+              "body": "通过适合的课程、AI 学习辅导及阶段评价支持实践。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "productId": "reading-intelligence",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "productId": "mind-os",
+                  "href": "/products/mind-os"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "服务说明",
+              "body": "展示产品能力方向与组合方案，不代表已授权或已完成单点登录，实际可用范围以正式接入验收为准。"
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/contact": {
+          "seo": {
+            "title": "咨询｜知习行 AI 教师发展中心",
+            "description": "咨询培养路径、课程与机构合作。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "一起规划学习及培养",
+              "body": "面向教师、教研人员、培训师与教育机构管理者。请按咨询目的提供最小必要联系方式。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "咨询须知",
+              "body": "请勿在公开表单提交身份证件、护照、客户机密等不必要的信息。"
+            },
+            {
+              "id": "b03",
+              "type": "lead_form"
+            }
+          ]
+        },
+        "/programs/ai-teaching": {
+          "seo": {
+            "title": "AI 教学与课程设计｜知习行 AI 教师发展中心",
+            "description": "面向教师的 AI 教学实践、资源核验和课程设计。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 教学与课程设计",
+              "body": "面向教师的 AI 教学实践、资源核验和课程设计。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询培养方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "timeline",
+              "title": "培养阶段",
+              "items": [
+                {
+                  "title": "教学场景识别"
+                },
+                {
+                  "title": "资源设计"
+                },
+                {
+                  "title": "辅导实践"
+                },
+                {
+                  "title": "教学反思"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "经教研审核的教学方案及资源"
+            },
+            {
+              "id": "b04",
+              "type": "course_catalog",
+              "title": "关联课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 通识与人工智能基础",
+                  "body": "零基础高中生（需适龄与监护安排）、大学生及成人",
+                  "status": "规划中",
+                  "category": "通识",
+                  "href": "/courses/gen-101"
+                },
+                {
+                  "title": "AIGC 创意与办公实践",
+                  "body": "大学生及成年人",
+                  "status": "规划中",
+                  "category": "应用",
+                  "href": "/courses/aigc-101"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "实施说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/programs/ai-education-ops": {
+          "seo": {
+            "title": "AI 教研与教育运营｜知习行 AI 教师发展中心",
+            "description": "探索招生、教务、资源生产和学习反馈的协作流程。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 教研与教育运营",
+              "body": "探索招生、教务、资源生产和学习反馈的协作流程。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询培养方案",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "timeline",
+              "title": "培养阶段",
+              "items": [
+                {
+                  "title": "流程盘点"
+                },
+                {
+                  "title": "知识整理"
+                },
+                {
+                  "title": "工作流试点"
+                },
+                {
+                  "title": "教师与运营复核"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定学习成果",
+              "body": "教研或运营任务方案、角色与异常转人工清单"
+            },
+            {
+              "id": "b04",
+              "type": "course_catalog",
+              "title": "关联课程方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI Agent 与工作流入门",
+                  "body": "具备基本计算机操作能力的大学生及成人",
+                  "status": "规划中",
+                  "category": "工程",
+                  "href": "/courses/agent-101"
+                },
+                {
+                  "title": "企业 AI 应用与岗位提效",
+                  "body": "企业员工与管理人员",
+                  "status": "规划中",
+                  "category": "企业培训",
+                  "href": "/courses/business-ai"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "实施说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/gen-101": {
+          "seo": {
+            "title": "AI 通识与人工智能基础｜知习行 AI 教师发展中心",
+            "description": "零基础高中生（需适龄与监护安排）、大学生及成人；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 通识与人工智能基础",
+              "body": "规划中 · 零基础高中生（需适龄与监护安排）、大学生及成人",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "AI 基本概念"
+                },
+                {
+                  "title": "模型能力与限制"
+                },
+                {
+                  "title": "提示表达"
+                },
+                {
+                  "title": "应用伦理"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成一个有来源核验的小型 AI 应用报告"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/aigc-101": {
+          "seo": {
+            "title": "AIGC 创意与办公实践｜知习行 AI 教师发展中心",
+            "description": "大学生及成年人；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AIGC 创意与办公实践",
+              "body": "规划中 · 大学生及成年人",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "文本创作"
+                },
+                {
+                  "title": "图像创意"
+                },
+                {
+                  "title": "办公流程"
+                },
+                {
+                  "title": "版权与事实核验"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成可审核的内容或办公作品集"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/agent-101": {
+          "seo": {
+            "title": "AI Agent 与工作流入门｜知习行 AI 教师发展中心",
+            "description": "具备基本计算机操作能力的大学生及成人；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI Agent 与工作流入门",
+              "body": "规划中 · 具备基本计算机操作能力的大学生及成人",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "任务拆解"
+                },
+                {
+                  "title": "工具调用"
+                },
+                {
+                  "title": "工作流"
+                },
+                {
+                  "title": "评估与安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成一个沙箱内可复现的工作流项目"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/courses/business-ai": {
+          "seo": {
+            "title": "企业 AI 应用与岗位提效｜知习行 AI 教师发展中心",
+            "description": "企业员工与管理人员；拟定课程方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "企业 AI 应用与岗位提效",
+              "body": "规划中 · 企业员工与管理人员",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询课程",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "拟定课程大纲",
+              "items": [
+                {
+                  "title": "业务场景识别"
+                },
+                {
+                  "title": "AI 工具"
+                },
+                {
+                  "title": "流程设计"
+                },
+                {
+                  "title": "数据安全"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_split",
+              "title": "拟定成果",
+              "body": "完成岗位场景改进提案"
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "报名说明",
+              "body": "以下为待审核的培养方向，具体课程、课时、价格、班期及权益以 AICourse 后续正式发布为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "咨询课程",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products": {
+          "seo": {
+            "title": "产品与学习服务｜知习行 AI 教师发展中心",
+            "description": "面向该培养方向的产品组合。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "面向培养的产品与服务",
+              "body": "以课程、辅导、评价与业务协作为核心，展示该门户使用的候选产品组合。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": []
+            },
+            {
+              "id": "b02",
+              "type": "product_matrix",
+              "title": "协同产品",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "AI 课程与培训平台｜围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+                  "productId": "ai-course",
+                  "href": "/products/ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 导师与学习辅导｜面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+                  "productId": "deeptutor-platform",
+                  "href": "/products/deeptutor-platform"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "知识阅读与知识生产｜从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+                  "productId": "reading-intelligence",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI 操作系统｜将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+                  "productId": "mind-os",
+                  "href": "/products/mind-os"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "测评与能力评价｜组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+                  "productId": "assessment",
+                  "href": "/products/assessment"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/ai-course": {
+          "seo": {
+            "title": "AICourse｜知习行 AI 教师发展中心",
+            "description": "课程发布、培训班级和教务主记录；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AICourse · AI 课程与培训平台",
+              "body": "课程发布、培训班级和教务主记录",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "课程发布、培训班级和教务主记录。围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "课程与学习路径"
+                },
+                {
+                  "title": "报名与班级管理"
+                },
+                {
+                  "title": "学员培训运营"
+                },
+                {
+                  "title": "课程资源与 AI 导师协作"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "课程发布"
+                },
+                {
+                  "title": "学员报名"
+                },
+                {
+                  "title": "教学学习"
+                },
+                {
+                  "title": "培训反馈"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/deeptutor-platform": {
+          "seo": {
+            "title": "DeepTutor｜知习行 AI 教师发展中心",
+            "description": "AI 导师与教师指导的学习反馈；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "DeepTutor · AI 导师与学习辅导",
+              "body": "AI 导师与教师指导的学习反馈",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "AI 导师与教师指导的学习反馈。面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "课程绑定 AI 导师"
+                },
+                {
+                  "title": "答疑与学习过程"
+                },
+                {
+                  "title": "交互式学习"
+                },
+                {
+                  "title": "助教督学与学习反馈规划"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "进入课程"
+                },
+                {
+                  "title": "提问与练习"
+                },
+                {
+                  "title": "过程反馈"
+                },
+                {
+                  "title": "教师干预"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/reading-intelligence": {
+          "seo": {
+            "title": "Reading Intelligence｜知习行 AI 教师发展中心",
+            "description": "教研与课程知识资源；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Reading Intelligence · 知识阅读与知识生产",
+              "body": "教研与课程知识资源",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "教研与课程知识资源。从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "多类型资料管理"
+                },
+                {
+                  "title": "阅读与知识提炼"
+                },
+                {
+                  "title": "知识库与 Wiki"
+                },
+                {
+                  "title": "专家知识包与课程素材"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "导入资料"
+                },
+                {
+                  "title": "阅读与提炼"
+                },
+                {
+                  "title": "审核知识"
+                },
+                {
+                  "title": "授权复用"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/mind-os": {
+          "seo": {
+            "title": "MindOS｜知习行 AI 教师发展中心",
+            "description": "教研及运营任务智能协作；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "MindOS · 企业 AI 操作系统",
+              "body": "教研及运营任务智能协作",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "教研及运营任务智能协作。将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "智能助理与任务管理"
+                },
+                {
+                  "title": "多节点协同执行"
+                },
+                {
+                  "title": "知识与业务连接"
+                },
+                {
+                  "title": "行业工作流和数字员工"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "定义任务"
+                },
+                {
+                  "title": "选择助理与工具"
+                },
+                {
+                  "title": "协作执行"
+                },
+                {
+                  "title": "人工审核与反馈"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/products/assessment": {
+          "seo": {
+            "title": "Assessment｜知习行 AI 教师发展中心",
+            "description": "教师培训和课程学习评价；产品能力方向。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Assessment · 测评与能力评价",
+              "body": "教师培训和课程学习评价",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "咨询产品组合",
+                  "href": "/contact"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "在本培养门户中的角色",
+              "body": "教师培训和课程学习评价。组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "产品能力方向",
+              "items": [
+                {
+                  "title": "测评设计"
+                },
+                {
+                  "title": "作答与评分"
+                },
+                {
+                  "title": "能力诊断"
+                },
+                {
+                  "title": "结果报告与培养建议"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "服务流程",
+              "items": [
+                {
+                  "title": "建立能力模型"
+                },
+                {
+                  "title": "组织测评"
+                },
+                {
+                  "title": "解释结果"
+                },
+                {
+                  "title": "跟踪发展"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_split",
+              "title": "接入边界",
+              "body": "公开介绍不赋予产品权限，实际启动、课程、服务与授权以正式业务和可信目录为准。"
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/teaching-lab": {
+          "seo": {
+            "title": "AI 教研与教学实践｜知习行 AI 教师发展中心",
+            "description": "围绕教师备课、教学活动与学生学习反馈开展实践。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 教研与教学实践",
+              "body": "围绕教师备课、教学活动与学生学习反馈开展实践。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看培养方向",
+                  "href": "/programs"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "服务内容",
+              "items": [
+                {
+                  "title": "课程设计",
+                  "body": "按教学目标和资源来源构建课程。"
+                },
+                {
+                  "title": "辅导与反馈",
+                  "body": "教师审核 AI 导师策略和输出。"
+                },
+                {
+                  "title": "教研改进",
+                  "body": "基于观察与反馈改进教学。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "关联培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 教学与课程设计",
+                  "body": "面向教师的 AI 教学实践、资源核验和课程设计。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-teaching"
+                },
+                {
+                  "title": "AI 教研与教育运营",
+                  "body": "探索招生、教务、资源生产和学习反馈的协作流程。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-education-ops"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        },
+        "/operations": {
+          "seo": {
+            "title": "教育机构智能运营｜知习行 AI 教师发展中心",
+            "description": "探索招生、教务与学习支持的协作工作流。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "教育机构智能运营",
+              "body": "探索招生、教务与学习支持的协作工作流。",
+              "assetId": "hero",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看培养方向",
+                  "href": "/programs"
+                }
+              ]
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "服务内容",
+              "items": [
+                {
+                  "title": "招生",
+                  "body": "获授权咨询进入 AICourse 主记录。"
+                },
+                {
+                  "title": "教务",
+                  "body": "按班级与师资约束生成建议、异常人工处理。"
+                },
+                {
+                  "title": "学习跟进",
+                  "body": "DeepTutor 支持反馈，教师和运营复核。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "关联培养方向",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "AI 教学与课程设计",
+                  "body": "面向教师的 AI 教学实践、资源核验和课程设计。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-teaching"
+                },
+                {
+                  "title": "AI 教研与教育运营",
+                  "body": "探索招生、教务、资源生产和学习反馈的协作流程。",
+                  "status": "培养方案待审核",
+                  "href": "/programs/ai-education-ops"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "咨询培养方案",
+              "body": "请通过咨询入口了解适合的学习路径。正式报名、开班与授权以业务平台审核为准。",
+              "href": "/contact",
+              "label": "联系课程顾问"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

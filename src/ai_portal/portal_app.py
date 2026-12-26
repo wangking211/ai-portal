@@ -25,7 +25,9 @@ from .content_schema import ID_RE, SCHEMA_V2, iter_block_references, normalize_r
 from .crypto import contact_hmac, ensure_fernet, ensure_text_secret, payload_hash
 from .db import apply_migrations, thread_connection
 from .directory import DirectoryClient, DirectoryUnavailable
+from .domains import allowed_marketing_query, canonicalize_public_host
 from .hosts import SINGLE_HOSTS, normalize_host, resolve_request_host, surface_allows
+from .talent_profiles import profile_for_site, profile_for_theme
 from .media_upload import MAX_UPLOAD_BYTES, MediaRejected, generate_image_variants, inspect_image, sha256_hex, store_blob
 from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pkce_pair, verify_id_token
 from .portal_store import PortalStore, PublishBlocked
@@ -485,6 +487,20 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             ):
                 return JSONResponse({"detail": "unknown host"}, status_code=404)
             request.state.binding = binding
+            if (
+                binding.surface == "public"
+                and request.method in {"GET", "HEAD"}
+                and binding.redirect_policy == "canonical"
+                and binding.canonical_origin
+                and not path.startswith(("/api/", "/auth", "/admin", "/workspace", "/preview", "/media"))
+            ):
+                target_host = binding.canonical_origin.split("://", 1)[-1].split("/", 1)[0]
+                if target_host and target_host != host:
+                    query = allowed_marketing_query(request.url.query)
+                    location = f"{binding.canonical_origin.rstrip('/')}{path}"
+                    if query:
+                        location = f"{location}?{query}"
+                    return RedirectResponse(location, status_code=308)
         response = await call_next(request)
         for key, value in SECURITY_HEADERS.items():
             response.headers.setdefault(key, value)
@@ -528,6 +544,34 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             return validate_locale(locale)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/public/canonical")
+    def public_canonical(request: Request, path: str = "/"):
+        binding = binding_or_404(request)
+        if binding.surface != "public":
+            raise HTTPException(status_code=404, detail="unknown host")
+        try:
+            normalized = normalize_route(path)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="invalid route") from exc
+        location = None
+        if (
+            binding.redirect_policy == "canonical"
+            and binding.canonical_origin
+            and request.method in {"GET", "HEAD"}
+        ):
+            target_host = binding.canonical_origin.split("://", 1)[-1].split("/", 1)[0]
+            if target_host and target_host != binding.host:
+                location = f"{binding.canonical_origin.rstrip('/')}{normalized}"
+        return JSONResponse({"location": location}, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/public/talent-directory")
+    def public_talent_directory(request: Request):
+        binding = binding_or_404(request)
+        if binding.site_id != "education" or binding.surface != "public":
+            raise HTTPException(status_code=404, detail="unknown host")
+        items = store.list_published_talent_portals(scheme=settings.canonical_scheme)
+        return JSONResponse({"items": items}, headers={"Cache-Control": "no-store"})
 
     @app.api_route("/api/public/site", methods=["GET", "HEAD"])
     def public_site(request: Request, locale: str | None = None):
@@ -589,6 +633,15 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "copyright": site.get("copyright"),
                 "locale": chosen,
                 "workspaceUrl": approved_workspace_url(site),
+                "mobileNav": (profile_for_site(binding.site_id) or profile_for_theme(str(site.get("theme") or "")) or {}).get("mobileNav")
+                or [
+                    {"label": "首页", "path": "/"},
+                    {"label": "培养", "path": "/programs"},
+                    {"label": "课程", "path": "/courses"},
+                    {"label": "咨询", "path": "/contact"},
+                ],
+                "layout": (profile_for_site(binding.site_id) or profile_for_theme(str(site.get("theme") or "")) or {}).get("layout") or "institutional",
+                "youthGate": binding.site_id == "youth-ai",
             },
             "media": media_map_for(binding.site_id, {normalized: page}, preview=False),
             "canonical": canonical_for(binding, normalized),
@@ -1000,13 +1053,14 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         require_csrf(request, session)
         payload = await request.json()
         site_id = sanitize_text(str(payload.get("siteId") or ""), max_length=40)
-        host = sanitize_text(str(payload.get("host") or ""), max_length=120).lower()
+        raw_host = sanitize_text(str(payload.get("host") or ""), max_length=120).lower()
         brand = sanitize_text(str(payload.get("brand") or site_id), max_length=80)
         locale = str(payload.get("locale") or "zh-CN")
         theme = sanitize_text(str(payload.get("theme") or "brand"), max_length=40)
-        if not site_id or not host:
+        if not site_id or not raw_host:
             raise HTTPException(status_code=400, detail="siteId and host required")
         try:
+            host = raw_host if raw_host in SINGLE_HOSTS else canonicalize_public_host(raw_host)
             store.create_site(
                 site_id=site_id,
                 tenant_id=user["tenantId"],
@@ -1015,13 +1069,138 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 host=host,
                 brand=brand,
                 organization_id=session["organization_id"],
+                activate=settings.is_dev_like,
             )
         except RuntimeError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="site_create")
-        return {"siteId": site_id, "host": host}
+        return {"siteId": site_id, "host": host, "status": "active" if settings.is_dev_like else "draft"}
+
+    def _require_platform_domain_operator(user: dict[str, Any]) -> None:
+        if "platform_admin" not in user["roles"]:
+            raise HTTPException(status_code=403, detail="platform domain operator required")
+
+    @app.get("/api/admin/talent-profiles")
+    def talent_profiles(request: Request):
+        require_perm(request, "site.create")
+        from .talent_profiles import list_profiles
+
+        return {"profiles": list_profiles(), "publication": "draft_only"}
+
+    @app.post("/api/admin/sites/from-template")
+    async def create_from_template(request: Request):
+        session, user = require_perm(request, "site.create")
+        require_csrf(request, session)
+        payload = await request.json()
+        site_id = sanitize_text(str(payload.get("siteId") or ""), max_length=40)
+        profile_id = sanitize_text(str(payload.get("profileId") or site_id), max_length=40)
+        if not site_id:
+            raise HTTPException(status_code=400, detail="siteId required")
+        from .talent_factory import create_talent_draft
+
+        try:
+            created = create_talent_draft(
+                store,
+                settings,
+                site_id=site_id,
+                tenant_id=user["tenantId"],
+                organization_id=session["organization_id"],
+                actor=user["subjectId"],
+                locale=str(payload.get("locale") or "zh-CN"),
+                copy_from=profile_id,
+            )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="talent_template_draft")
+        return created
+
+    @app.get("/api/admin/sites/{site_id}/domains")
+    def list_site_domains(request: Request, site_id: str):
+        session, user = require_session(request)
+        if not any(has_perm(user, perm) for perm in ("site.draft", "site.publish", "site.create")):
+            raise HTTPException(status_code=403, detail="forbidden")
+        require_site_permission(site_id, user, session)
+        return {"domains": store.list_domains(site_id)}
+
+    @app.post("/api/admin/sites/{site_id}/domains/request")
+    async def request_site_domain(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        require_site_permission(site_id, user, session)
+        payload = await request.json()
+        try:
+            result = store.request_domain(site_id, str(payload.get("host") or ""), owner=session["organization_id"])
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_request")
+        return result
+
+    @app.post("/api/admin/sites/{site_id}/domains/verify")
+    async def verify_site_domain(request: Request, site_id: str):
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        require_site_permission(site_id, user, session)
+        payload = await request.json()
+        preauthorized = bool(payload.get("preauthorized")) and "platform_admin" in user["roles"]
+        try:
+            result = store.verify_domain(
+                site_id,
+                str(payload.get("host") or ""),
+                txt_value=str(payload.get("txtValue") or "") or None,
+                preauthorized=preauthorized,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_verify")
+        return result
+
+    @app.post("/api/admin/sites/{site_id}/domains/activate")
+    async def activate_site_domain(request: Request, site_id: str):
+        session, user = require_session(request)
+        require_csrf(request, session)
+        _require_platform_domain_operator(user)
+        require_site_permission(site_id, user, session)
+        payload = await request.json()
+        host = str(payload.get("host") or "")
+        try:
+            if payload.get("tlsReady") is True:
+                store.mark_tls_ready(site_id, host)
+            result = store.activate_domain(
+                site_id,
+                host,
+                canonical_origin=str(payload.get("canonicalOrigin") or "") or None,
+                primary=bool(payload.get("primary", True)),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_activate")
+        return result
+
+    @app.post("/api/admin/sites/{site_id}/domains/disable")
+    async def disable_site_domain(request: Request, site_id: str):
+        session, user = require_session(request)
+        require_csrf(request, session)
+        _require_platform_domain_operator(user)
+        require_site_permission(site_id, user, session)
+        payload = await request.json()
+        try:
+            result = store.disable_domain(site_id, str(payload.get("host") or ""))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_disable")
+        return result
 
     @app.get("/api/admin/sites/{site_id}/revisions")
     def site_revisions(request: Request, site_id: str, locale: str | None = None):
@@ -1546,6 +1725,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         purpose = sanitize_text(str(payload.get("purpose") or ""), max_length=500)
         if not purpose:
             raise HTTPException(status_code=400, detail="purpose required")
+        if binding.site_id == "youth-ai":
+            if payload.get("guardianConsent") is not True:
+                raise HTTPException(status_code=400, detail="guardian or school consent required")
+            lowered = purpose.lower()
+            if any(token in purpose for token in ("身份证", "护照", "成绩单", "病历")) or any(token in lowered for token in ("id card", "passport")):
+                raise HTTPException(status_code=400, detail="sensitive minor data is not accepted")
         body_hash = payload_hash(
             json.dumps({"contact": contact, "purpose": purpose, "consent": True, "noticeVersion": notice_version}, sort_keys=True)
         )

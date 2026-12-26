@@ -7,8 +7,67 @@ function stagingDenied() {
   });
 }
 
-export function proxy(request: NextRequest) {
-  const host = (request.headers.get("host") || "").split(":")[0];
+function hostOnly(value: string): string {
+  return value.split(":")[0].trim().toLowerCase();
+}
+
+function isPublicDocumentPath(path: string): boolean {
+  return !(
+    path.startsWith("/api/") ||
+    path.startsWith("/auth") ||
+    path.startsWith("/admin") ||
+    path.startsWith("/workspace") ||
+    path.startsWith("/preview") ||
+    path.startsWith("/media") ||
+    path.startsWith("/_next") ||
+    path === "/robots.txt" ||
+    path === "/sitemap.xml" ||
+    path === "/favicon.ico"
+  );
+}
+
+async function canonicalRedirect(request: NextRequest): Promise<NextResponse | null> {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const path = request.nextUrl.pathname;
+  if (!isPublicDocumentPath(path)) return null;
+  const host = request.headers.get("host") || "";
+  const token = process.env.AI_PORTAL_PROXY_TOKEN || "";
+  const apiBase = process.env.PORTAL_API_BASE || "http://127.0.0.1:8080";
+  try {
+    const lookup = new URL("/api/public/canonical", apiBase);
+    lookup.searchParams.set("path", path || "/");
+    const response = await fetch(lookup, {
+      headers: {
+        "X-Portal-Site-Host": host,
+        ...(token ? { "X-Portal-Internal-Token": token } : {}),
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { location?: string | null };
+    if (!payload.location) return null;
+    const target = new URL(payload.location);
+    const allowed = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"]);
+    request.nextUrl.searchParams.forEach((value, key) => {
+      if (allowed.has(key) && value) target.searchParams.set(key, value);
+    });
+    return NextResponse.redirect(target, 308);
+  } catch {
+    return null;
+  }
+}
+
+function approvedHosts(envName: string, fallback: string[]): Set<string> {
+  const raw = process.env[envName];
+  const items = (raw ? raw.split(",") : fallback).map((item) => hostOnly(item)).filter(Boolean);
+  return new Set(items);
+}
+
+const WORKSPACE_HOSTS = approvedHosts("AI_PORTAL_WORKSPACE_HOSTS", ["app.portal.test", "app.example.test"]);
+const ADMIN_HOSTS = approvedHosts("AI_PORTAL_ADMIN_HOSTS", ["admin.portal.test", "admin.example.test"]);
+
+export async function proxy(request: NextRequest) {
+  const host = hostOnly(request.headers.get("host") || "");
   const path = request.nextUrl.pathname;
   if (process.env.APP_ENV === "staging") {
     const expected = process.env.AI_PORTAL_STAGING_ACCESS_TOKEN || "";
@@ -18,12 +77,14 @@ export function proxy(request: NextRequest) {
       return stagingDenied();
     }
   }
-  if (host.startsWith("app.") && (path === "/" || path === "")) {
+  if (WORKSPACE_HOSTS.has(host) && (path === "/" || path === "")) {
     return NextResponse.redirect(new URL("/workspace", request.url));
   }
-  if (host.startsWith("admin.") && (path === "/" || path === "")) {
+  if (ADMIN_HOSTS.has(host) && (path === "/" || path === "")) {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
+  const canonical = await canonicalRedirect(request);
+  if (canonical) return canonical;
   const response = NextResponse.next();
   if (process.env.APP_ENV === "staging") {
     const expected = process.env.AI_PORTAL_STAGING_ACCESS_TOKEN || "";

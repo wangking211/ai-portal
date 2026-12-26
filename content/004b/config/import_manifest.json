@@ -1,0 +1,79 @@
+[
+  {
+    "siteId": "ai-engineer",
+    "proposedDomain": "engineer.mizhike.com",
+    "phase": "pilot",
+    "pages": 19,
+    "bundle": "ai-engineer.json",
+    "requiredAssetIds": [
+      "engineering"
+    ],
+    "state": "draft"
+  },
+  {
+    "siteId": "college-talent",
+    "proposedDomain": "college.mizhike.com",
+    "phase": "pilot",
+    "pages": 20,
+    "bundle": "college-talent.json",
+    "requiredAssetIds": [
+      "college"
+    ],
+    "state": "draft"
+  },
+  {
+    "siteId": "youth-ai",
+    "proposedDomain": "youth.mizhike.com",
+    "phase": "wave2",
+    "pages": 15,
+    "bundle": "youth-ai.json",
+    "requiredAssetIds": [
+      "k12"
+    ],
+    "state": "draft"
+  },
+  {
+    "siteId": "career-skills",
+    "proposedDomain": "career.mizhike.com",
+    "phase": "wave2",
+    "pages": 18,
+    "bundle": "career-skills.json",
+    "requiredAssetIds": [
+      "enterprise"
+    ],
+    "state": "draft"
+  },
+  {
+    "siteId": "global-education",
+    "proposedDomain": "global.mizhike.com",
+    "phase": "wave2",
+    "pages": 17,
+    "bundle": "global-education.json",
+    "requiredAssetIds": [
+      "international"
+    ],
+    "state": "draft"
+  },
+  {
+    "siteId": "enterprise-ai",
+    "proposedDomain": "enterprise.mizhike.com",
+    "phase": "pilot",
+    "pages": 19,
+    "bundle": "enterprise-ai.json",
+    "requiredAssetIds": [
+      "enterprise"
+    ],
+    "state": "draft"
+  },
+  {
+    "siteId": "educator-ai",
+    "proposedDomain": "educator.mizhike.com",
+    "phase": "wave2",
+    "pages": 19,
+    "bundle": "educator-ai.json",
+    "requiredAssetIds": [
+      "hero"
+    ],
+    "state": "draft"
+  }
+]

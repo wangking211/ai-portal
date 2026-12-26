@@ -108,7 +108,12 @@ function withStableIds(pages: Record<string, Page>): Record<string, Page> {
         let id = block.id && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(block.id) ? block.id : blockId(index);
         while (seen.has(id)) id = `${blockId(index)}-${seen.size + 1}`;
         seen.add(id);
-        return { ...block, id };
+        const items = (block.items || []).map((item) => ({
+          ...item,
+          title: item.title || (item as { name?: string }).name,
+          body: item.body || (item as { summary?: string }).summary,
+        }));
+        return { ...block, id, items: block.items ? items : block.items, title: block.title || (CARD_TYPES.has(block.type) ? "内容" : block.title) };
       }),
     };
   }
@@ -181,6 +186,7 @@ export function CmsEditor({ siteId, csrfToken, roles }: { siteId: string; csrfTo
   const [pageSearch, setPageSearch] = useState("");
   const [previewWidth, setPreviewWidth] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [previewNonce, setPreviewNonce] = useState(0);
+  const [mobileStep, setMobileStep] = useState<"pages" | "preview" | "props">("pages");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -604,7 +610,12 @@ export function CmsEditor({ siteId, csrfToken, roles }: { siteId: string; csrfTo
         </div>
       ) : null}
 
-      <div className="cms-columns">
+      <div className="cms-mobile-steps" role="tablist" aria-label="手机编辑步骤">
+        <button type="button" className={mobileStep === "pages" ? "active" : undefined} onClick={() => setMobileStep("pages")}>站点页面</button>
+        <button type="button" className={mobileStep === "preview" ? "active" : undefined} onClick={() => setMobileStep("preview")}>预览审核</button>
+        <button type="button" className={mobileStep === "props" ? "active" : undefined} onClick={() => setMobileStep("props")}>属性</button>
+      </div>
+      <div className={`cms-columns mobile-step-${mobileStep}`}>
         <aside className="cms-panel cms-left" aria-label="页面与素材">
           <div className="cms-panel-head">
             <h2>页面</h2>

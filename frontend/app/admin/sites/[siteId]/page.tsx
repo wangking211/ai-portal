@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { CmsEditor } from "@/components/CmsEditor";
+import { DomainAdmin } from "@/components/DomainAdmin";
 import { fetchMe } from "@/lib/api";
 
 export default async function AdminSitePage({ params }: { params: Promise<{ siteId: string }> }) {
@@ -17,6 +18,7 @@ export default async function AdminSitePage({ params }: { params: Promise<{ site
       <main className="cms-admin-main">
         <h1 className="page-title cms-page-title">{siteId} · 内容管理</h1>
         <CmsEditor siteId={siteId} csrfToken={me.csrfToken} roles={me.roles} />
+        <DomainAdmin siteId={siteId} csrfToken={me.csrfToken} roles={me.roles} />
       </main>
     </div>
   );
