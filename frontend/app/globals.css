@@ -263,6 +263,41 @@ fieldset { min-width: 0; max-width: 100%; }
 @media (min-width: 1280px) {
   .works-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.works-filter-drawer { margin-bottom: 1rem; }
+.works-filter-drawer summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
+.typed-kicker { color: var(--p-muted); font-size: 13px; font-weight: 700; letter-spacing: .08em; margin: 0 0 10px; }
+.typed-pending { background: #f4f7fb; border-left: 3px solid var(--blue, #1b5ef1); padding: 10px 12px; }
+.typed-filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 1rem 0 1.25rem; }
+.typed-filters label { display: grid; gap: 0.35rem; }
+.typed-filters input, .typed-filters select { min-height: 44px; min-width: 10rem; padding: 0.45rem 0.6rem; }
+.typed-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: 1fr; }
+.typed-card { display: grid; gap: 0.45rem; padding: 1rem; border: 1px solid var(--line); background: var(--panel); color: inherit; text-decoration: none; min-height: 44px; }
+.typed-card:focus-visible, .typed-cta:focus-visible, .typed-filters input:focus-visible, .typed-filters select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.typed-meta { color: var(--muted); margin: 0; }
+.typed-detail-grid { display: grid; gap: 1.5rem; }
+.typed-aside { border: 1px solid var(--line); background: var(--panel); padding: 1rem; align-self: start; }
+.typed-facts { display: grid; gap: 0.75rem; }
+.typed-facts div { display: grid; gap: 0.2rem; }
+.typed-facts dt { font-weight: 700; }
+.typed-outline-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.typed-modules details { border-bottom: 1px solid var(--line); padding: 0.6rem 0; }
+.typed-modules summary { min-height: 44px; cursor: pointer; }
+.typed-timeline { display: grid; gap: 0.6rem; padding-left: 1.2rem; }
+.typed-cta { display: inline-flex; min-height: 44px; align-items: center; }
+@media (min-width: 768px) {
+  .typed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .typed-detail-grid { grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.6fr); }
+}
+@media (min-width: 1280px) {
+  .typed-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .typed-aside { position: sticky; bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .works-filter-drawer[open] { position: sticky; top: 0; background: var(--panel); z-index: 2; }
+}
+@media (max-width: 390px) {
+  .typed-card, .typed-detail-grid, .typed-filters { min-width: 0; }
+}
 .site-menu-toggle, .site-drawer, .site-drawer-backdrop, .site-bottom-nav { display: none; }
 .site-shell.theme-talent-engineer { --navy: #0d1933; --blue: #1b5ef1; --p-bg: #f1f5fc; }
 .site-shell.theme-talent-college { --navy: #123f47; --blue: #176f70; --p-bg: #eff7f5; }
@@ -496,6 +531,15 @@ fieldset { min-width: 0; max-width: 100%; }
 .admin-table-wrap .table { background: transparent; }
 .admin-section { margin-top: 22px; background: #fff; border: 1px solid #dde5ef; border-radius: 12px; padding: 16px; }
 .admin-section h2 { font-size: 16px; margin: 0 0 6px; }
+.admin-content-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.admin-content-tabs button, .admin-content-tabs a { min-height: 44px; padding: 8px 12px; border: 1px solid #dde5ef; border-radius: 8px; background: #fff; color: inherit; text-decoration: none; }
+.admin-content-tabs button.active { background: #eaf2fc; color: #12489e; font-weight: 650; }
+.admin-content-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr); gap: 16px; align-items: start; }
+.admin-content-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-content-detail textarea { width: 100%; min-height: 120px; }
+@media (max-width: 980px) {
+  .admin-content-layout { grid-template-columns: 1fr; }
+}
 @media (max-width: 760px) {
   .admin-layout { grid-template-columns: 1fr; }
   .admin-side { border-right: 0; border-bottom: 1px solid #dde5ef; padding: 12px 16px; }

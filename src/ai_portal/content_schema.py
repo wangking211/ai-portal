@@ -20,6 +20,7 @@ V2_BLOCK_TYPES = {
     "timeline",
     "cta",
     "lead_form",
+    "content_ref",
 }
 LEGACY_BLOCK_TYPES = {"faq", "program_path"}
 ALLOWED_BLOCK_TYPES = V2_BLOCK_TYPES | LEGACY_BLOCK_TYPES
@@ -48,6 +49,7 @@ TYPE_FIELDS: dict[str, set[str]] = {
     "timeline": {"id", "type", "title", "items"},
     "cta": {"id", "type", "title", "body", "href", "label"},
     "lead_form": {"id", "type"},
+    "content_ref": {"id", "type", "entityId", "revision", "title"},
     # legacy v1 blocks remain recognized for historical revisions
     "faq": {"id", "type", "title", "items"},
     "program_path": {"id", "type", "title", "items"},
@@ -292,6 +294,19 @@ def _validate_v2_block(
         return out
 
     if block_type == "lead_form":
+        return out
+
+    if block_type == "content_ref":
+        entity_id = _text(block.get("entityId"), f"{context}.entityId", max_length=80, required=True)
+        if not entity_id.replace("-", "").isalnum():
+            raise ValueError(f"{context}.entityId invalid")
+        revision = block.get("revision")
+        if not isinstance(revision, int) or revision < 1:
+            raise ValueError(f"{context}.revision pin required")
+        out["entityId"] = entity_id
+        out["revision"] = revision
+        if block.get("title") is not None:
+            out["title"] = _text(block.get("title"), f"{context}.title", max_length=160)
         return out
 
     raise ValueError(f"unsupported block type: {block_type}")

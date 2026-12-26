@@ -26,6 +26,11 @@ const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["POST"]), pattern: /^\/api\/workspace\/works(?:\/[0-9a-f-]+\/(submit|withdraw))?$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/works$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/works\/[0-9a-f-]+\/(approve|reject|publish|withdraw)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/content(?:\/[a-z0-9-]+)?$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content\/import\/(validate|draft)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content\/[a-z0-9-]+\/(submit|approve|reject|withdraw|archive|revisions)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/content\/(bind|publish|rollback)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/public\/content\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit|talent-profiles)(\/.*)?$/ },
@@ -99,7 +104,10 @@ export async function proxyToPortal(request: NextRequest, path: string) {
     return new Response(JSON.stringify({ detail: "proxy path rejected" }), { status: 404 });
   }
   const mediaUpload = request.method === "POST" && /^\/api\/admin\/sites\/[a-z0-9-]+\/media$/.test(path);
-  const importRequest = request.method === "POST" && /^\/api\/admin\/sites\/[a-z0-9-]+\/imports\/(validate|draft)$/.test(path);
+  const importRequest = request.method === "POST" && (
+    /^\/api\/admin\/sites\/[a-z0-9-]+\/imports\/(validate|draft)$/.test(path)
+    || /^\/api\/admin\/content\/import\/(validate|draft)$/.test(path)
+  );
   const maxBodyBytes = mediaUpload ? MAX_MEDIA_UPLOAD_BYTES : importRequest ? MAX_IMPORT_BYTES : MAX_BODY_BYTES;
   const declared = request.headers.get("content-length");
   if (declared && Number(declared) > maxBodyBytes) {
@@ -143,7 +151,7 @@ export async function proxyToPortal(request: NextRequest, path: string) {
     method: request.method,
     headers,
     redirect: "manual",
-    signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
+    signal: AbortSignal.timeout(Math.max(1, (importRequest ? Date.now() + 30000 : deadline) - Date.now())),
   };
   if (request.method !== "GET" && request.method !== "HEAD") {
     try {

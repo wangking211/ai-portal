@@ -65,6 +65,12 @@ def register_showcase_routes(
     def source():
         return getattr(app.state, "showcase_source", None) or build_source(settings)
 
+    def content_hall(slug: str):
+        try:
+            return conn.execute("SELECT * FROM showcase_org_halls WHERE slug = ?", (slug,)).fetchone()
+        except Exception:
+            return None
+
     def public_binding(request: Request):
         enabled_or_404()
         binding = binding_or_404(request)
@@ -93,17 +99,30 @@ def register_showcase_routes(
         except SourceDenied as exc:
             raise HTTPException(status_code=404, detail="not found") from exc
 
-    def visible_published(site_id: str, *, category: str | None, query: str | None, org_only: bool) -> list[dict[str, Any]]:
+    def matching_published(site_id: str, *, category: str | None, query: str | None, org_only: bool, organization_id: str | None = None) -> list[Any]:
         rows = listings.list_for_site(site_id, states=("published",))
-        items: list[dict[str, Any]] = []
+        matched = []
         for row in rows:
             if org_only and not row["organization_id"]:
+                continue
+            if organization_id and row["organization_id"] != organization_id:
                 continue
             if category and row["category"] != category:
                 continue
             haystack = f"{row['title']} {row['summary']} {row['institution_display_name'] or ''}".lower()
             if query and query.lower() not in haystack:
                 continue
+            matched.append(row)
+        return matched
+
+    def visible_page(rows: list[Any], *, cursor: int, limit: int, budget: int = 48) -> tuple[list[dict[str, Any]], int | None]:
+        items: list[dict[str, Any]] = []
+        checked = 0
+        index = cursor
+        while index < len(rows) and len(items) < limit and checked < budget:
+            row = rows[index]
+            index += 1
+            checked += 1
             try:
                 recheck(row)
             except HTTPException as exc:
@@ -111,6 +130,12 @@ def register_showcase_routes(
                     raise
                 continue
             items.append(listings.public_dict(row))
+        next_cursor = index if index < len(rows) else None
+        return items, next_cursor
+
+    def visible_published(site_id: str, *, category: str | None, query: str | None, org_only: bool) -> list[dict[str, Any]]:
+        rows = matching_published(site_id, category=category, query=query, org_only=org_only)
+        items, _ = visible_page(rows, cursor=0, limit=max(len(rows), 1), budget=max(len(rows), 1))
         return items
 
     def no_store(payload: Any, status: int = 200) -> JSONResponse:
@@ -123,12 +148,11 @@ def register_showcase_routes(
             raise HTTPException(status_code=400, detail="invalid category")
         limit = min(max(limit, 1), 24)
         cursor = max(cursor, 0)
-        items = visible_published(binding.site_id, category=category, query=sanitize_text(q or "", max_length=80) or None, org_only=False)
-        page = items[cursor : cursor + limit]
-        next_cursor = cursor + limit if cursor + limit < len(items) else None
+        rows = matching_published(binding.site_id, category=category, query=sanitize_text(q or "", max_length=80) or None, org_only=False)
+        page, next_cursor = visible_page(rows, cursor=cursor, limit=limit)
         if request.method == "HEAD":
             return JSONResponse({}, headers={"Cache-Control": "no-store"})
-        return no_store({"items": page, "nextCursor": next_cursor, "total": len(items)})
+        return no_store({"items": page, "nextCursor": next_cursor, "total": len(rows)})
 
     @app.api_route("/api/public/works/{slug}", methods=["GET", "HEAD"])
     def public_work_detail(request: Request, slug: str):
@@ -154,9 +178,22 @@ def register_showcase_routes(
     @app.api_route("/api/public/orgs/{slug}/works", methods=["GET", "HEAD"])
     def public_org_works(request: Request, slug: str, category: str | None = None, q: str | None = None):
         binding = public_binding(request)
-        if slug != binding.site_id:
+        hall = content_hall(slug)
+        if hall:
+            if hall["site_id"] != binding.site_id or hall["tenant_id"] != binding.tenant_id:
+                raise HTTPException(status_code=404, detail="not found")
+            rows = matching_published(
+                binding.site_id,
+                category=category,
+                query=q,
+                org_only=True,
+                organization_id=hall["organization_id"],
+            )
+        elif slug == binding.site_id:
+            rows = matching_published(binding.site_id, category=category, query=q, org_only=True)
+        else:
             raise HTTPException(status_code=404, detail="not found")
-        items = visible_published(binding.site_id, category=category, query=q, org_only=True)
+        items, _ = visible_page(rows, cursor=0, limit=24, budget=48)
         return no_store({"siteId": binding.site_id, "items": items, "featured": [item for item in items if item.get("slug")][:3]})
 
     @app.api_route("/api/public/profiles/{slug}", methods=["GET", "HEAD"])
@@ -175,18 +212,36 @@ def register_showcase_routes(
             row = listings.get_by_slug(binding.site_id, work_slug)
             if not row or row["state"] != "published":
                 continue
-            recheck(row)
+            try:
+                recheck(row)
+            except HTTPException as exc:
+                if exc.status_code == 503:
+                    raise
+                continue
             works.append(listings.public_dict(row))
-        career_works = [
-            {
-                "title": item.get("title") or "",
-                "summary": item.get("summary") or "",
-                "category": item.get("category") or "",
-                "role": item.get("role") or "",
-            }
-            for item in profile.works
-            if item.get("title")
-        ]
+        career_works = []
+        for item in profile.works:
+            work_slug = str(item.get("listing_slug") or item.get("slug") or "")
+            if not work_slug or not ID_RE.fullmatch(work_slug):
+                continue
+            row = listings.get_by_slug(binding.site_id, work_slug)
+            if not row or row["state"] != "published":
+                continue
+            try:
+                recheck(row)
+            except HTTPException as exc:
+                if exc.status_code == 503:
+                    raise
+                continue
+            career_works.append(
+                {
+                    "title": item.get("title") or row["title"],
+                    "summary": item.get("summary") or row["summary"],
+                    "category": item.get("category") or row["category"],
+                    "role": item.get("role") or "",
+                    "slug": work_slug,
+                }
+            )
         return no_store(
             {
                 "slug": profile.slug,

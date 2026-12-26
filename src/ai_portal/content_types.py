@@ -1,0 +1,299 @@
+"""Typed payload validation for the 005 content library. No I/O."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any
+
+from .content_schema import ID_RE, validate_locale
+from .sanitize import sanitize_text
+
+ENTITY_TYPES = {"product", "course", "program", "faculty_role", "faculty_profile", "project_template"}
+ENTITY_STATES = {"draft", "submitted", "approved", "published", "withdrawn", "archived"}
+AVAILABILITY = {"planned", "reviewing", "available", "unavailable", "retired"}
+OVERRIDE_FIELDS = {
+    "product": {"summary", "scenario", "faq"},
+    "course": {"description", "audience"},
+    "program": {"audience", "outcome"},
+    "faculty_role": {"expertise"},
+    "faculty_profile": {"approvedBio"},
+    "project_template": {"brief"},
+}
+
+
+def payload_digest(payload: dict[str, Any]) -> str:
+    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def _text(value: Any, field: str, *, max_length: int = 400, required: bool = False) -> str:
+    text = sanitize_text("" if value is None else str(value), max_length=max_length)
+    if required and not text:
+        raise ValueError(f"{field} required")
+    return text
+
+
+def _hours(value: Any, field: str) -> float:
+    try:
+        hours = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} invalid") from exc
+    if hours < 0 or hours > 400:
+        raise ValueError(f"{field} invalid")
+    return hours
+
+
+def _id_list(value: Any, field: str) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError(f"{field} invalid")
+    items: list[str] = []
+    for item in value:
+        text = str(item).strip()
+        if not text or len(text) > 64:
+            raise ValueError(f"{field} invalid")
+        items.append(text)
+    return items
+
+
+def validate_typed_payload(entity_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+    if entity_type not in ENTITY_TYPES:
+        raise ValueError("unsupported entity type")
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be an object")
+    if entity_type == "course":
+        return _course(payload)
+    if entity_type == "program":
+        return _program(payload)
+    if entity_type == "product":
+        return _product(payload)
+    if entity_type == "faculty_role":
+        return _faculty_role(payload)
+    if entity_type == "faculty_profile":
+        return _faculty_profile(payload)
+    return _project_template(payload)
+
+
+def validate_override(entity_type: str, override: dict[str, Any] | None) -> dict[str, Any]:
+    if not override:
+        return {}
+    allowed = OVERRIDE_FIELDS[entity_type]
+    extra = set(override) - allowed
+    if extra:
+        raise ValueError("override field not allowed")
+    cleaned: dict[str, Any] = {}
+    for key, value in override.items():
+        if key == "faq":
+            cleaned[key] = _faq(value)
+        else:
+            cleaned[key] = _text(value, key, max_length=800, required=True)
+    return cleaned
+
+
+def _faq(value: Any) -> list[dict[str, str]]:
+    if not isinstance(value, list) or len(value) > 12:
+        raise ValueError("faq invalid")
+    items = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            raise ValueError("faq invalid")
+        items.append(
+            {
+                "q": _text(item.get("q"), f"faq[{index}].q", max_length=160, required=True),
+                "a": _text(item.get("a"), f"faq[{index}].a", max_length=400, required=True),
+            }
+        )
+    return items
+
+
+def _course(payload: dict[str, Any]) -> dict[str, Any]:
+    modules_in = payload.get("modules")
+    if not isinstance(modules_in, list) or not modules_in:
+        raise ValueError("modules required")
+    modules = []
+    seen: set[str] = set()
+    total = 0.0
+    for index, module in enumerate(modules_in):
+        if not isinstance(module, dict):
+            raise ValueError("module invalid")
+        module_id = _text(module.get("id"), f"modules[{index}].id", max_length=40, required=True)
+        if module_id in seen:
+            raise ValueError("duplicate module")
+        seen.add(module_id)
+        hours = _hours(module.get("hours"), f"modules[{index}].hours")
+        total += hours
+        modules.append(
+            {
+                "id": module_id,
+                "title": _text(module.get("title"), f"modules[{index}].title", max_length=160, required=True),
+                "hours": hours,
+                "summary": _text(module.get("summary"), f"modules[{index}].summary", max_length=400, required=True),
+            }
+        )
+    hours = _hours(payload.get("hours"), "hours")
+    if abs(total - hours) > 0.01:
+        raise ValueError("module hours must equal course hours")
+    slug = _text(payload.get("slug") or str(payload.get("id") or "").lower(), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    return {
+        "id": _text(payload.get("id"), "id", max_length=40, required=True),
+        "slug": slug,
+        "title": _text(payload.get("title"), "title", max_length=160, required=True),
+        "hours": hours,
+        "priority": _text(payload.get("priority") or "", "priority", max_length=8),
+        "description": _text(payload.get("description"), "description", max_length=800, required=True),
+        "audience": _text(payload.get("audience"), "audience", max_length=240, required=True),
+        "prerequisites": _text(payload.get("prerequisites"), "prerequisites", max_length=240, required=True),
+        "teachingMode": _text(payload.get("teachingMode") or payload.get("production") or "规划教学", "teachingMode", max_length=240),
+        "modules": modules,
+        "outcome": _text(payload.get("outcome"), "outcome", max_length=400, required=True),
+        "acceptance": _text(payload.get("acceptance"), "acceptance", max_length=400, required=True),
+        "evaluation": _text(payload.get("evaluation"), "evaluation", max_length=400, required=True),
+        "aiTutorRole": _text(payload.get("aiTutorRole"), "aiTutorRole", max_length=600, required=True),
+        "sourceCourseId": payload.get("sourceCourseId"),
+        "sourceRevision": payload.get("sourceRevision"),
+        "teacherRefs": _id_list(payload.get("teacherRefs"), "teacherRefs"),
+        "relatedProgramRefs": _id_list(payload.get("relatedProgramRefs"), "relatedProgramRefs"),
+        "projectRefs": _id_list(payload.get("projectRefs"), "projectRefs"),
+        "direction": slug.split("-")[0],
+    }
+
+
+def _program(payload: dict[str, Any]) -> dict[str, Any]:
+    slug = _text(payload.get("slug") or str(payload.get("id") or "").lower(), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    selection = payload.get("courseSelection") or "required"
+    if selection not in {"required", "elective"}:
+        raise ValueError("courseSelection invalid")
+    course_refs = _id_list(payload.get("courseRefs"), "courseRefs")
+    if not course_refs:
+        raise ValueError("courseRefs required")
+    return {
+        "id": _text(payload.get("id"), "id", max_length=40, required=True),
+        "slug": slug,
+        "title": _text(payload.get("title"), "title", max_length=160, required=True),
+        "audience": _text(payload.get("audience"), "audience", max_length=240, required=True),
+        "hours": _hours(payload.get("hours"), "hours"),
+        "courseRefs": course_refs,
+        "courseSelection": selection,
+        "prerequisites": _text(payload.get("prerequisites"), "prerequisites", max_length=240, required=True),
+        "outcome": _text(payload.get("outcome"), "outcome", max_length=400, required=True),
+        "sourceProgramId": payload.get("sourceProgramId"),
+        "sourceRevision": payload.get("sourceRevision"),
+    }
+
+
+def _product(payload: dict[str, Any]) -> dict[str, Any]:
+    slug = _text(payload.get("slug") or payload.get("id"), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    features = payload.get("features") or []
+    if not isinstance(features, list) or not features:
+        raise ValueError("features required")
+    claims = []
+    for index, feature in enumerate(features):
+        if isinstance(feature, dict):
+            claims.append(
+                {
+                    "text": _text(feature.get("text") or feature.get("name"), f"features[{index}]", max_length=160, required=True),
+                    "claimState": feature.get("claimState") if feature.get("claimState") in {"planned", "verified"} else "planned",
+                    "proofRef": feature.get("proofRef"),
+                }
+            )
+        else:
+            claims.append({"text": _text(feature, f"features[{index}]", max_length=160, required=True), "claimState": "planned", "proofRef": None})
+    workflow = [_text(item, "workflow", max_length=120, required=True) for item in (payload.get("workflow") or [])]
+    return {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "slug": slug,
+        "name": _text(payload.get("name"), "name", max_length=120, required=True),
+        "tagline": _text(payload.get("tagline") or "", "tagline", max_length=160),
+        "summary": _text(payload.get("summary"), "summary", max_length=800, required=True),
+        "audience": _text(payload.get("audience") or "", "audience", max_length=240),
+        "problem": _text(payload.get("problem") or "", "problem", max_length=240),
+        "scenario": _text(payload.get("scenario") or "", "scenario", max_length=400),
+        "deliverables": _text(payload.get("deliverables") or "", "deliverables", max_length=240),
+        "features": claims,
+        "workflow": workflow,
+        "faq": _faq(payload.get("faq") or []),
+        "cta": {"kind": "consult", "label": _text((payload.get("cta") or {}).get("label") or "咨询应用方案", "cta", max_length=40)},
+        "registryRef": payload.get("sourceRegistryId") or payload.get("registryRef"),
+        "capabilityClaimsState": payload.get("capabilityClaimsState") or "review_required",
+        "relatedSiteIds": _id_list(payload.get("relatedSiteIds"), "relatedSiteIds"),
+        "asset": _text(payload.get("asset") or "", "asset", max_length=40),
+    }
+
+
+def _faculty_role(payload: dict[str, Any]) -> dict[str, Any]:
+    slug = _text(payload.get("slug") or payload.get("id"), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    kind = payload.get("kind")
+    if kind not in {"human_role_template", "ai_role_template"}:
+        raise ValueError("faculty role kind invalid")
+    if payload.get("profileRefs"):
+        raise ValueError("role templates cannot invent profiles")
+    return {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "slug": slug,
+        "title": _text(payload.get("title"), "title", max_length=120, required=True),
+        "kind": kind,
+        "expertise": _text(payload.get("expertise"), "expertise", max_length=240, required=True),
+        "verificationRequired": _text(payload.get("verificationRequired"), "verificationRequired", max_length=240, required=True),
+        "profileRefs": [],
+        "publicProfileAllowed": False,
+        "aiLabeled": kind == "ai_role_template",
+    }
+
+
+def _faculty_profile(payload: dict[str, Any]) -> dict[str, Any]:
+    slug = _text(payload.get("slug"), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    display = _text(payload.get("publicDisplayName"), "publicDisplayName", max_length=80, required=True)
+    if payload.get("kind") == "ai" and not payload.get("aiLabeled"):
+        raise ValueError("AI profile must be labeled")
+    forbidden = {"idNumber", "phone", "studentRelation", "credentialNumber"}
+    if forbidden & set(payload):
+        raise ValueError("private credential fields are not allowed")
+    return {
+        "slug": slug,
+        "publicDisplayName": display,
+        "kind": payload.get("kind") if payload.get("kind") in {"human", "ai"} else "human",
+        "aiLabeled": bool(payload.get("aiLabeled")),
+        "roleRefs": _id_list(payload.get("roleRefs"), "roleRefs"),
+        "approvedBio": _text(payload.get("approvedBio"), "approvedBio", max_length=800, required=True),
+        "fields": _id_list(payload.get("fields"), "fields"),
+        "verifiedCredentialClaims": payload.get("verifiedCredentialClaims") or [],
+        "courseRefs": _id_list(payload.get("courseRefs"), "courseRefs"),
+        "consentGrant": _text(payload.get("consentGrant"), "consentGrant", max_length=80, required=True),
+        "expiry": _text(payload.get("expiry"), "expiry", max_length=40, required=True),
+        "scope": _id_list(payload.get("scope"), "scope"),
+        "verificationRef": _text(payload.get("verificationRef"), "verificationRef", max_length=80, required=True),
+        "aiTeacherRef": payload.get("aiTeacherRef"),
+        "courseRevision": payload.get("courseRevision"),
+        "knowledgeRevision": payload.get("knowledgeRevision"),
+    }
+
+
+def _project_template(payload: dict[str, Any]) -> dict[str, Any]:
+    slug = _text(payload.get("slug") or payload.get("id"), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    return {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "slug": slug,
+        "title": _text(payload.get("title"), "title", max_length=160, required=True),
+        "brief": _text(payload.get("brief"), "brief", max_length=800, required=True),
+        "courseRefs": _id_list(payload.get("courseRefs"), "courseRefs"),
+        "audience": _text(payload.get("audience") or "", "audience", max_length=240),
+    }
+
+
+def public_entity_id(entity_type: str, slug: str) -> str:
+    validate_locale("zh-CN")
+    return f"{entity_type.replace('_', '-')}-{slug}"

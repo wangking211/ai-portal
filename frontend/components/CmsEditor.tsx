@@ -26,6 +26,8 @@ type Block = {
   variant?: string;
   actions?: BlockAction[];
   items?: BlockItem[];
+  entityId?: string;
+  revision?: number;
 };
 
 type Page = { seo: { title: string; description: string }; blocks: Block[] };
@@ -88,6 +90,7 @@ const BLOCK_TYPES = [
   "lead_form",
   "faq",
   "program_path",
+  "content_ref",
 ];
 const CARD_TYPES = new Set(["cards", "product_matrix", "solutions", "course_catalog"]);
 const LIST_TYPES = new Set(["feature_list", "timeline", "faq", "program_path"]);
@@ -133,6 +136,7 @@ function templateBlock(type: string): Block {
   if (type === "feature_split") return { id, type, title: "新图文模块", body: "请编辑说明" };
   if (LIST_TYPES.has(type)) return { id, type, title: "新列表", items: [{ title: "步骤或要点" }] };
   if (type === "cta") return { id, type, title: "立即咨询", body: "请编辑说明", href: "/contact", label: "提交咨询" };
+  if (type === "content_ref") return { id, type, title: "引用已发布内容", entityId: "course-gen-101", revision: 1 };
   return { id, type: "lead_form" };
 }
 
@@ -822,6 +826,12 @@ export function CmsEditor({ siteId, csrfToken, roles }: { siteId: string; csrfTo
                         {VARIANTS.map((item) => <option key={item} value={item}>{item}</option>)}
                       </select>
                     </label>
+                  ) : null}
+                  {block.type === "content_ref" ? (
+                    <>
+                      <label>实体 ID<input value={block.entityId || ""} onChange={(event) => updateBlock(index, { entityId: event.target.value })} /></label>
+                      <label>固定 revision<input type="number" min={1} value={block.revision || 1} onChange={(event) => updateBlock(index, { revision: Number(event.target.value) || 1 })} /></label>
+                    </>
                   ) : null}
                   {block.type === "cta" ? (
                     <div className="cms-two">

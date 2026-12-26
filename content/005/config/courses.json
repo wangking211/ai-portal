@@ -1,0 +1,2957 @@
+[
+  {
+    "id": "GEN-101",
+    "slug": "gen-101",
+    "title": "AI 通识与数字素养",
+    "hours": 8,
+    "priority": "P0",
+    "description": "认识生成式 AI 的能力边界，掌握提问、核验及安全使用，在真实任务中形成可靠的工作习惯。",
+    "audience": "零基础大学生、职场人、成人学习者。",
+    "prerequisites": "无；基本电脑操作。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "GEN-101-M01",
+        "title": "AI 概念与典型应用",
+        "hours": 2.0,
+        "summary": "区分规则系统、机器学习、生成式 AI；完成应用分类卡"
+      },
+      {
+        "id": "GEN-101-M02",
+        "title": "提示与迭代",
+        "hours": 2.0,
+        "summary": "设计角色、任务、上下文、格式和评价条件；对比三版回答"
+      },
+      {
+        "id": "GEN-101-M03",
+        "title": "事实核验与工具选择",
+        "hours": 2.0,
+        "summary": "核对引用、交叉验证及模型局限；制作核验记录"
+      },
+      {
+        "id": "GEN-101-M04",
+        "title": "隐私版权与应用挑战",
+        "hours": 2.0,
+        "summary": "识别敏感信息和授权风险；完成个人应用任务"
+      }
+    ],
+    "outcome": "一份 AI 辅助任务成果及核验、隐私检查表。",
+    "acceptance": "能解释两项限制；提供可查依据；无敏感信息泄漏。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "AI 素养教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "GEN-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "GEN-102",
+    "slug": "gen-102",
+    "title": "AI 高效学习与个人知识管理",
+    "hours": 8,
+    "priority": "P0",
+    "description": "用 AI 建立学习计划、阅读笔记、主动回忆与复盘机制，增强独立学习而非依赖答案。",
+    "audience": "成人、大学生、中高职。",
+    "prerequisites": "GEN-101 或同等。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "GEN-102-M01",
+        "title": "学习目标与诊断",
+        "hours": 2.0,
+        "summary": "建立可衡量目标与一周学习计划"
+      },
+      {
+        "id": "GEN-102-M02",
+        "title": "知识整理与阅读",
+        "hours": 2.0,
+        "summary": "使用授权文本创建知识卡和关联图"
+      },
+      {
+        "id": "GEN-102-M03",
+        "title": "主动回忆与错题",
+        "hours": 2.0,
+        "summary": "设计检索练习及错因记录"
+      },
+      {
+        "id": "GEN-102-M04",
+        "title": "复盘与调整",
+        "hours": 2.0,
+        "summary": "比较计划完成证据并调整下一周计划"
+      }
+    ],
+    "outcome": "一周学习计划、知识卡、练习记录及复盘。",
+    "acceptance": "目标具体；卡片引用可查；能脱离 AI 解释知识。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "学习教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "GEN-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "GEN-103",
+    "slug": "gen-103",
+    "title": "数据素养与 AI 辅助分析",
+    "hours": 12,
+    "priority": "P1",
+    "description": "理解数据质量、统计摘要与可视化，用真实或模拟表格回答业务问题并核验结论。",
+    "audience": "非技术学员、运营、职校学生。",
+    "prerequisites": "GEN-101；基础表格操作。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "GEN-103-M01",
+        "title": "数据类型及质量",
+        "hours": 3.0,
+        "summary": "识别缺失、重复、异常并保留清洗规则"
+      },
+      {
+        "id": "GEN-103-M02",
+        "title": "描述统计与图表",
+        "hours": 3.0,
+        "summary": "计算汇总并选合适图表"
+      },
+      {
+        "id": "GEN-103-M03",
+        "title": "AI 分析与验证",
+        "hours": 3.0,
+        "summary": "对比公式与模型输出，识别关联非因果"
+      },
+      {
+        "id": "GEN-103-M04",
+        "title": "分析叙事与展示",
+        "hours": 3.0,
+        "summary": "写带限制条件的数据简报"
+      }
+    ],
+    "outcome": "一份可复算数据报告。",
+    "acceptance": "清洗步骤可复现；图表单位明确；结论不夸大。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "数据教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "GEN-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "GEN-104",
+    "slug": "gen-104",
+    "title": "Python 与 API 应用预备课",
+    "hours": 16,
+    "priority": "P0",
+    "description": "从脚本、Git 到 HTTP/API，建立能读、改、运行和调试简单 AI 应用的技术基础。",
+    "audience": "拟进入 FDE 的零基础技术学员。",
+    "prerequisites": "基本计算机操作。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "GEN-104-M01",
+        "title": "Python 基础",
+        "hours": 4.0,
+        "summary": "变量、集合、函数、错误处理；完成数据处理脚本"
+      },
+      {
+        "id": "GEN-104-M02",
+        "title": "文件与数据格式",
+        "hours": 4.0,
+        "summary": "JSON/CSV 读写、校验及测试"
+      },
+      {
+        "id": "GEN-104-M03",
+        "title": "HTTP 与 API",
+        "hours": 4.0,
+        "summary": "请求、状态码、超时、密钥环境变量；调用测试接口"
+      },
+      {
+        "id": "GEN-104-M04",
+        "title": "Git 与调试",
+        "hours": 4.0,
+        "summary": "分支、提交、日志与最小测试；提交可运行仓库"
+      }
+    ],
+    "outcome": "可运行小程序、README、测试及 Git 提交。",
+    "acceptance": "能独立运行、修改和定位错误；不提交密钥。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "编程教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "GEN-104",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "AIG-101",
+    "slug": "aig-101",
+    "title": "AI 文本创作与研究助手",
+    "hours": 4,
+    "priority": "P0",
+    "description": "从选题、资料梳理到文案与报告，形成可靠、风格一致、可追溯的内容创作方法。",
+    "audience": "内容创作者、学生、运营。",
+    "prerequisites": "GEN-101 或同等。",
+    "production": "合作优先。",
+    "modules": [
+      {
+        "id": "AIG-101-M01",
+        "title": "选题和受众",
+        "hours": 1.0,
+        "summary": "明确读者、意图与交付格式"
+      },
+      {
+        "id": "AIG-101-M02",
+        "title": "资料研究",
+        "hours": 1.0,
+        "summary": "构建证据清单并核验出处"
+      },
+      {
+        "id": "AIG-101-M03",
+        "title": "草稿与结构",
+        "hours": 1.0,
+        "summary": "生成、比较、改写并标出 AI 辅助"
+      },
+      {
+        "id": "AIG-101-M04",
+        "title": "编辑与质检",
+        "hours": 1.0,
+        "summary": "执行事实、语气和授权检查"
+      }
+    ],
+    "outcome": "带资料出处的文章/方案与编辑记录。",
+    "acceptance": "信息真实、叙事清楚、引用完整。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "创作教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "AIG-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "AIG-102",
+    "slug": "aig-102",
+    "title": "AI 图像与品牌视觉设计",
+    "hours": 4,
+    "priority": "P0",
+    "description": "掌握视觉需求描述、构图、素材审核和一致性设计，完成一套可授权使用的品牌视觉素材。",
+    "audience": "传媒、设计、运营、电商。",
+    "prerequisites": "GEN-101；基础审美。",
+    "production": "合作优先。",
+    "modules": [
+      {
+        "id": "AIG-102-M01",
+        "title": "视觉 brief",
+        "hours": 1.0,
+        "summary": "明确受众、尺寸和风格参考"
+      },
+      {
+        "id": "AIG-102-M02",
+        "title": "构图及生成",
+        "hours": 1.5,
+        "summary": "生成多个构图并说明取舍"
+      },
+      {
+        "id": "AIG-102-M03",
+        "title": "编辑一致性",
+        "hours": 1.0,
+        "summary": "调整色彩、排版和品牌规则"
+      },
+      {
+        "id": "AIG-102-M04",
+        "title": "版权与发布",
+        "hours": 0.5,
+        "summary": "核对肖像、商标及生成素材使用权限"
+      }
+    ],
+    "outcome": "三张统一视觉素材及来源记录。",
+    "acceptance": "尺寸可用；视觉一致；授权未核实不发布。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "视觉教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "AIG-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "AIG-103",
+    "slug": "aig-103",
+    "title": "AI 短视频策划与制作",
+    "hours": 4,
+    "priority": "P0",
+    "description": "建立脚本、分镜、镜头素材、字幕和审核流程，制作原创或授权素材短视频，不依赖未经授权的影音。",
+    "audience": "传媒、电商、个人创作者。",
+    "prerequisites": "GEN-101；基础剪辑操作。",
+    "production": "合作优先。",
+    "modules": [
+      {
+        "id": "AIG-103-M01",
+        "title": "选题与脚本",
+        "hours": 1.0,
+        "summary": "写目标、分镜及旁白文案"
+      },
+      {
+        "id": "AIG-103-M02",
+        "title": "素材生成与组织",
+        "hours": 1.0,
+        "summary": "使用授权素材，建立镜头清单"
+      },
+      {
+        "id": "AIG-103-M03",
+        "title": "剪辑与字幕",
+        "hours": 1.5,
+        "summary": "剪接、字幕校验、画面可读性"
+      },
+      {
+        "id": "AIG-103-M04",
+        "title": "发布检查",
+        "hours": 0.5,
+        "summary": "核验真实性、肖像、素材许可及字幕"
+      }
+    ],
+    "outcome": "30–60 秒原创或授权短视频及素材清单。",
+    "acceptance": "脚本与画面一致；字幕准确；版权核验。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "视频教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "AIG-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "AIG-104",
+    "slug": "aig-104",
+    "title": "AI 办公与商务表达",
+    "hours": 4,
+    "priority": "P0",
+    "description": "把 AI 用于邮件、会议纪要、报告、表格和演示稿，保留人工判断与数据一致性。",
+    "audience": "学生、行政、营销、职场人。",
+    "prerequisites": "GEN-101。",
+    "production": "合作优先。",
+    "modules": [
+      {
+        "id": "AIG-104-M01",
+        "title": "商务邮件及文档",
+        "hours": 1.0,
+        "summary": "按受众和目标拟稿；检查承诺"
+      },
+      {
+        "id": "AIG-104-M02",
+        "title": "会议整理",
+        "hours": 1.0,
+        "summary": "从授权记录提炼行动项、负责人及待确认"
+      },
+      {
+        "id": "AIG-104-M03",
+        "title": "表格辅助",
+        "hours": 1.0,
+        "summary": "生成可验证公式和摘要"
+      },
+      {
+        "id": "AIG-104-M04",
+        "title": "演示稿",
+        "hours": 1.0,
+        "summary": "以证据构建结构、对照数字和结论"
+      }
+    ],
+    "outcome": "一套会议行动清单、报告和演示页。",
+    "acceptance": "任务负责人准确；数字一致；敏感信息脱敏。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "办公教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "AIG-104",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "AIG-105",
+    "slug": "aig-105",
+    "title": "AIGC 作品合规与质量审核",
+    "hours": 2,
+    "priority": "P0",
+    "description": "掌握生成内容的事实、版权、个人信息、视觉误导与发布审核要求。",
+    "audience": "内容团队、设计及运营。",
+    "prerequisites": "GEN-101。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "AIG-105-M01",
+        "title": "来源与授权",
+        "hours": 0.5,
+        "summary": "记录素材出处和许可"
+      },
+      {
+        "id": "AIG-105-M02",
+        "title": "真实性与隐私",
+        "hours": 0.5,
+        "summary": "识别不实画面、个人信息"
+      },
+      {
+        "id": "AIG-105-M03",
+        "title": "审核与改稿",
+        "hours": 0.5,
+        "summary": "执行检查表并说明拒发原因"
+      },
+      {
+        "id": "AIG-105-M04",
+        "title": "复核与归档",
+        "hours": 0.5,
+        "summary": "提交审核记录和修订版本"
+      }
+    ],
+    "outcome": "三件素材审核与改稿报告。",
+    "acceptance": "能拦截高风险素材；可追溯。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "质量审核教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "AIG-105",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "AIG-106",
+    "slug": "aig-106",
+    "title": "AIGC 内容项目实训",
+    "hours": 6,
+    "priority": "P0",
+    "description": "围绕一个真实或模拟品牌需求组成文字、视觉、视频内容包并完成质量评审。",
+    "audience": "完成内容创作基础者。",
+    "prerequisites": "AIG-101 至 AIG-105 或等效。",
+    "production": "合作优先。",
+    "modules": [
+      {
+        "id": "AIG-106-M01",
+        "title": "项目需求与策划",
+        "hours": 1.0,
+        "summary": "提交 brief、受众及发布计划"
+      },
+      {
+        "id": "AIG-106-M02",
+        "title": "内容生产",
+        "hours": 2.0,
+        "summary": "产出文案、视觉和剪辑素材"
+      },
+      {
+        "id": "AIG-106-M03",
+        "title": "渠道适配",
+        "hours": 1.0,
+        "summary": "调整不同页面比例、标题及表达"
+      },
+      {
+        "id": "AIG-106-M04",
+        "title": "审核与展示",
+        "hours": 2.0,
+        "summary": "核验来源、复盘并答辩"
+      }
+    ],
+    "outcome": "品牌内容包和真实制作过程。",
+    "acceptance": "内容符合 brief；来源完整；能解释个人贡献。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "项目导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "AIG-106",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "APP-101",
+    "slug": "app-101",
+    "title": "业务需求分析与 AI 流程设计",
+    "hours": 4,
+    "priority": "P0",
+    "description": "从业务痛点、输入输出及风险出发判断哪些环节适合 AI，设计可执行流程。",
+    "audience": "职校、高校、职场业务人员。",
+    "prerequisites": "GEN-101。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "APP-101-M01",
+        "title": "岗位任务盘点",
+        "hours": 1.0,
+        "summary": "画出现状工作流和耗时"
+      },
+      {
+        "id": "APP-101-M02",
+        "title": "流程与数据",
+        "hours": 1.0,
+        "summary": "标记输入、输出、权限和异常"
+      },
+      {
+        "id": "APP-101-M03",
+        "title": "价值及风险",
+        "hours": 1.0,
+        "summary": "定义基线、效果、人工审批点"
+      },
+      {
+        "id": "APP-101-M04",
+        "title": "方案画布",
+        "hours": 1.0,
+        "summary": "提交流程原型和验收标准"
+      }
+    ],
+    "outcome": "业务流程及试点设计。",
+    "acceptance": "真实问题明确；不自动化高风险决策。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "业务顾问；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "APP-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "APP-102",
+    "slug": "app-102",
+    "title": "无代码知识库与知识助手",
+    "hours": 6,
+    "priority": "P0",
+    "description": "把授权业务资料变成可检索、可引用、可测试的知识助手。",
+    "audience": "非技术学员、行政、专业学生。",
+    "prerequisites": "GEN-101、APP-101。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "APP-102-M01",
+        "title": "资料准备",
+        "hours": 1.0,
+        "summary": "整理许可、文档版本及权限"
+      },
+      {
+        "id": "APP-102-M02",
+        "title": "知识结构和检索",
+        "hours": 2.0,
+        "summary": "分块、标签、检索试验"
+      },
+      {
+        "id": "APP-102-M03",
+        "title": "助手配置",
+        "hours": 2.0,
+        "summary": "绑定知识、回答策略及拒答"
+      },
+      {
+        "id": "APP-102-M04",
+        "title": "测试复盘",
+        "hours": 1.0,
+        "summary": "测试正常、无答案及越权问题"
+      }
+    ],
+    "outcome": "可演示知识助手及题集。",
+    "acceptance": "有引用、无资料不编造、无权不泄漏。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "知识教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "APP-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "APP-103",
+    "slug": "app-103",
+    "title": "无代码智能体与自动化工作流",
+    "hours": 6,
+    "priority": "P0",
+    "description": "利用工具、任务节点和条件分支构建可控工作流，配置审批、重试和停止。",
+    "audience": "职校、高校、企业业务岗位。",
+    "prerequisites": "GEN-101、APP-101。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "APP-103-M01",
+        "title": "工作流基础",
+        "hours": 1.0,
+        "summary": "用输入、节点、输出描述任务"
+      },
+      {
+        "id": "APP-103-M02",
+        "title": "工具和分支",
+        "hours": 2.0,
+        "summary": "配置模拟工具及条件分支"
+      },
+      {
+        "id": "APP-103-M03",
+        "title": "异常和审批",
+        "hours": 2.0,
+        "summary": "模拟超时、错误、重复请求和人工审批"
+      },
+      {
+        "id": "APP-103-M04",
+        "title": "运行与复盘",
+        "hours": 1.0,
+        "summary": "保留运行记录、费用和异常"
+      }
+    ],
+    "outcome": "可运行的业务工作流。",
+    "acceptance": "正常与异常路径通过；授权和审批有效。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "自动化教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "APP-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "APP-104",
+    "slug": "app-104",
+    "title": "AI 应用评估与风险控制",
+    "hours": 4,
+    "priority": "P0",
+    "description": "用任务测试集衡量质量、成本和可用性，识别幻觉、引用错误与权限风险。",
+    "audience": "已制作知识助手或工作流者。",
+    "prerequisites": "APP-102 或 APP-103。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "APP-104-M01",
+        "title": "指标与样本",
+        "hours": 1.0,
+        "summary": "构造正负样例和基准"
+      },
+      {
+        "id": "APP-104-M02",
+        "title": "人工对照",
+        "hours": 1.0,
+        "summary": "记录准确率、耗时及成本"
+      },
+      {
+        "id": "APP-104-M03",
+        "title": "安全测试",
+        "hours": 1.0,
+        "summary": "测试拒答、越权与错误内容"
+      },
+      {
+        "id": "APP-104-M04",
+        "title": "复盘与改进",
+        "hours": 1.0,
+        "summary": "写缺陷清单与复测"
+      }
+    ],
+    "outcome": "助手评估报告。",
+    "acceptance": "记录样本和分母；关键安全项通过。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "测评教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "APP-104",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "APP-105",
+    "slug": "app-105",
+    "title": "AI 业务助手综合实训",
+    "hours": 4,
+    "priority": "P0",
+    "description": "交付一个可演示的岗位助手，证明其能在限定流程内稳定运行并获得真实反馈。",
+    "audience": "完成应用模块的学员。",
+    "prerequisites": "APP-101 至 APP-104。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "APP-105-M01",
+        "title": "需求和验收",
+        "hours": 0.5,
+        "summary": "确认业务目标与范围"
+      },
+      {
+        "id": "APP-105-M02",
+        "title": "搭建与集成",
+        "hours": 1.5,
+        "summary": "完成助手及必要工具"
+      },
+      {
+        "id": "APP-105-M03",
+        "title": "测试与修改",
+        "hours": 1.0,
+        "summary": "验证失败路径和反馈"
+      },
+      {
+        "id": "APP-105-M04",
+        "title": "交付与答辩",
+        "hours": 1.0,
+        "summary": "呈现证据、成本和操作说明"
+      }
+    ],
+    "outcome": "知识助手或流程助手、测试、演示。",
+    "acceptance": "关键任务通过；异常可停；个人答辩。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "项目导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "APP-105",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "APP-106",
+    "slug": "app-106",
+    "title": "AI 产品设计与运营",
+    "hours": 32,
+    "priority": "P1",
+    "description": "从用户需求到 AI 产品原型、指标和运营实验，形成有证据的迭代方案。",
+    "audience": "产品经理、运营、跨专业大学生。",
+    "prerequisites": "GEN-101、APP-101。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "APP-106-M01",
+        "title": "用户研究",
+        "hours": 4.0,
+        "summary": "访谈、需求与风险"
+      },
+      {
+        "id": "APP-106-M02",
+        "title": "产品原型",
+        "hours": 6.0,
+        "summary": "构建关键页面和交互，标记人工接管"
+      },
+      {
+        "id": "APP-106-M03",
+        "title": "数据与指标",
+        "hours": 4.0,
+        "summary": "定义漏斗、质量、安全及成本"
+      },
+      {
+        "id": "APP-106-M04",
+        "title": "工具测评",
+        "hours": 4.0,
+        "summary": "对照方案和模型表现"
+      },
+      {
+        "id": "APP-106-M05",
+        "title": "运营实验",
+        "hours": 6.0,
+        "summary": "设计合法获客及反馈实验"
+      },
+      {
+        "id": "APP-106-M06",
+        "title": "综合项目",
+        "hours": 8.0,
+        "summary": "完成方案、测试与迭代展示"
+      }
+    ],
+    "outcome": "产品需求文档、原型、实验报告。",
+    "acceptance": "目标与验收一致；不虚构用户数据；实验可复现。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "产品导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "APP-106",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "APP-107",
+    "slug": "app-107",
+    "title": "AI 内容运营与增长流程",
+    "hours": 12,
+    "priority": "P1",
+    "description": "把内容选题、素材生产、审核、合法发布与复盘串成可管理流程。",
+    "audience": "企业营销、内容运营、创业者。",
+    "prerequisites": "AIG-101、APP-101。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "APP-107-M01",
+        "title": "受众与内容策略",
+        "hours": 3.0,
+        "summary": "定义目标、主题及渠道规范"
+      },
+      {
+        "id": "APP-107-M02",
+        "title": "内容流水线",
+        "hours": 3.0,
+        "summary": "设计制作、协作与人审"
+      },
+      {
+        "id": "APP-107-M03",
+        "title": "渠道与合规",
+        "hours": 3.0,
+        "summary": "配置授权发布、退订及平台规则"
+      },
+      {
+        "id": "APP-107-M04",
+        "title": "数据复盘",
+        "hours": 3.0,
+        "summary": "用模拟漏斗分析真实效果"
+      }
+    ],
+    "outcome": "内容日历及受控工作流。",
+    "acceptance": "不虚假宣称、不自动骚扰；指标有来源。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "营销教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "APP-107",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-201",
+    "slug": "fde-201",
+    "title": "需求工程与解决方案设计",
+    "hours": 8,
+    "priority": "P0",
+    "description": "用访谈和流程梳理把模糊业务诉求转换为可验证的工程需求。",
+    "audience": "具备技术基础的 FDE 学员。",
+    "prerequisites": "GEN-101、GEN-104 或等效。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-201-M01",
+        "title": "业务访谈及场景",
+        "hours": 2.0,
+        "summary": "识别角色、现状、痛点和非目标"
+      },
+      {
+        "id": "FDE-201-M02",
+        "title": "数据与约束",
+        "hours": 2.0,
+        "summary": "确认数据许可、系统接口与成本假设"
+      },
+      {
+        "id": "FDE-201-M03",
+        "title": "方案与边界",
+        "hours": 2.0,
+        "summary": "比较规则、检索、生成和人工流程"
+      },
+      {
+        "id": "FDE-201-M04",
+        "title": "验收与计划",
+        "hours": 2.0,
+        "summary": "完成验收用例、里程碑及风险"
+      }
+    ],
+    "outcome": "需求文档、流程图及验收清单。",
+    "acceptance": "可追溯需求；有非目标和可测试标准。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "FDE 技术导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-201",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-202",
+    "slug": "fde-202",
+    "title": "LLM 应用开发基础",
+    "hours": 12,
+    "priority": "P0",
+    "description": "掌握模型 API、结构化输出、Git 与错误处理，构建最小可复现 AI 应用。",
+    "audience": "FDE 学员。",
+    "prerequisites": "FDE-201、GEN-104 或等效。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-202-M01",
+        "title": "LLM 能力与选型",
+        "hours": 3.0,
+        "summary": "比较输入输出、限制、成本和延迟"
+      },
+      {
+        "id": "FDE-202-M02",
+        "title": "提示与结构化输出",
+        "hours": 3.0,
+        "summary": "编写模板和 JSON 校验"
+      },
+      {
+        "id": "FDE-202-M03",
+        "title": "API 与错误处理",
+        "hours": 3.0,
+        "summary": "实现超时、重试、并发上限"
+      },
+      {
+        "id": "FDE-202-M04",
+        "title": "工程化与版本",
+        "hours": 3.0,
+        "summary": "封装配置、测试和 Git 版本"
+      }
+    ],
+    "outcome": "可运行小工具与测试记录。",
+    "acceptance": "复现成功；结构化输出校验；密钥不入库。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "编程导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-202",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-203",
+    "slug": "fde-203",
+    "title": "知识工程与 RAG 开发",
+    "hours": 12,
+    "priority": "P0",
+    "description": "掌握文档清洗、分块、向量/关键词检索、问答引用及评估，构建权限受控的 RAG 服务。",
+    "audience": "FDE 学员。",
+    "prerequisites": "FDE-202。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-203-M01",
+        "title": "文档与许可",
+        "hours": 2.0,
+        "summary": "建立来源、版本、权限清单"
+      },
+      {
+        "id": "FDE-203-M02",
+        "title": "结构和检索",
+        "hours": 2.0,
+        "summary": "比较分块与召回方案"
+      },
+      {
+        "id": "FDE-203-M03",
+        "title": "RAG 搭建",
+        "hours": 3.0,
+        "summary": "实现查询、检索、回答和引用"
+      },
+      {
+        "id": "FDE-203-M04",
+        "title": "引用与权限",
+        "hours": 2.0,
+        "summary": "验证授权过滤和拒答"
+      },
+      {
+        "id": "FDE-203-M05",
+        "title": "测试及复盘",
+        "hours": 3.0,
+        "summary": "建测试集，对照召回和回答质量"
+      }
+    ],
+    "outcome": "授权知识问答服务、评测集及报告。",
+    "acceptance": "引用可查；越权拒绝；测试可复现。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "知识工程导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-203",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-204",
+    "slug": "fde-204",
+    "title": "Agent、工具调用与工作流工程",
+    "hours": 12,
+    "priority": "P0",
+    "description": "实现工具接口、任务状态机、失败恢复和人机协作，理解多 Agent 协作边界。",
+    "audience": "FDE 学员。",
+    "prerequisites": "FDE-202。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-204-M01",
+        "title": "工具接口与权限",
+        "hours": 3.0,
+        "summary": "定义参数校验、权限及返回契约"
+      },
+      {
+        "id": "FDE-204-M02",
+        "title": "任务与状态",
+        "hours": 3.0,
+        "summary": "实现状态机、条件及任务拆解"
+      },
+      {
+        "id": "FDE-204-M03",
+        "title": "重试、幂等与审批",
+        "hours": 3.0,
+        "summary": "模拟超时、失败和审批拒绝"
+      },
+      {
+        "id": "FDE-204-M04",
+        "title": "多 Agent 与评估",
+        "hours": 3.0,
+        "summary": "比较单/多角色方案、记录成本与审计"
+      }
+    ],
+    "outcome": "可运行工作流、失败测试和日志。",
+    "acceptance": "重放不重复副作用；审批拒绝不执行。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "Agent 工程导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-204",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-205",
+    "slug": "fde-205",
+    "title": "AI 应用集成与交互开发",
+    "hours": 8,
+    "priority": "P0",
+    "description": "连接前端、服务接口、认证和业务系统，交付端到端流程及可用界面。",
+    "audience": "FDE 学员。",
+    "prerequisites": "FDE-203、FDE-204。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-205-M01",
+        "title": "接口与契约",
+        "hours": 2.0,
+        "summary": "定义 API、错误响应和字段校验"
+      },
+      {
+        "id": "FDE-205-M02",
+        "title": "交互体验",
+        "hours": 2.0,
+        "summary": "设计流式状态、人工接管及失败反馈"
+      },
+      {
+        "id": "FDE-205-M03",
+        "title": "身份与业务集成",
+        "hours": 2.0,
+        "summary": "验证调用授权、组织范围"
+      },
+      {
+        "id": "FDE-205-M04",
+        "title": "端到端测试",
+        "hours": 2.0,
+        "summary": "用测试租户验证输入到产物的流程"
+      }
+    ],
+    "outcome": "端到端应用、契约和演示。",
+    "acceptance": "无跨租户串数据；异常反馈明确。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "全栈导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-205",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-206",
+    "slug": "fde-206",
+    "title": "AI 系统安全、质量与评估",
+    "hours": 12,
+    "priority": "P0",
+    "description": "建立任务评估、提示注入防御、私密数据控制、成本与回归测试体系。",
+    "audience": "FDE 学员。",
+    "prerequisites": "FDE-205。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-206-M01",
+        "title": "评估设计",
+        "hours": 3.0,
+        "summary": "建立黄金样例和可重复量规"
+      },
+      {
+        "id": "FDE-206-M02",
+        "title": "注入与权限",
+        "hours": 3.0,
+        "summary": "在授权沙箱验证不可信输入、拒绝越权"
+      },
+      {
+        "id": "FDE-206-M03",
+        "title": "质量与成本",
+        "hours": 3.0,
+        "summary": "测量延迟、费用、答案依据和失败率"
+      },
+      {
+        "id": "FDE-206-M04",
+        "title": "回归和风险",
+        "hours": 3.0,
+        "summary": "构建风险清单、修复与复测流程"
+      }
+    ],
+    "outcome": "测试报告、责任清单及回归套件。",
+    "acceptance": "高风险项未解决不得上线；不使用生产秘密。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "安全评估导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-206",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-207",
+    "slug": "fde-207",
+    "title": "AI 应用部署、运维与交付",
+    "hours": 12,
+    "priority": "P0",
+    "description": "建立隔离部署、环境配置、日志、健康检查、回滚与维护的交付能力。",
+    "audience": "FDE 学员。",
+    "prerequisites": "FDE-205、FDE-206。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-207-M01",
+        "title": "构建与环境",
+        "hours": 3.0,
+        "summary": "制品、依赖锁定、配置和 secret 注入"
+      },
+      {
+        "id": "FDE-207-M02",
+        "title": "部署与健康",
+        "hours": 3.0,
+        "summary": "在隔离环境启动服务并 smoke"
+      },
+      {
+        "id": "FDE-207-M03",
+        "title": "监控及故障",
+        "hours": 3.0,
+        "summary": "收集脱敏日志、追踪故障与成本"
+      },
+      {
+        "id": "FDE-207-M04",
+        "title": "灰度回滚及移交",
+        "hours": 3.0,
+        "summary": "演练恢复及操作手册"
+      }
+    ],
+    "outcome": "部署证据、回滚记录及运维手册。",
+    "acceptance": "独立部署；回滚可验证；配置安全。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "运维导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-207",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-208",
+    "slug": "fde-208",
+    "title": "FDE 综合工程交付项目",
+    "hours": 20,
+    "priority": "P0",
+    "description": "以小团队完成教育、企业或电商场景的完整工程交付，经过评审、部署、测试及个人答辩。",
+    "audience": "完成 FDE 前七门课程者。",
+    "prerequisites": "FDE-201 至 FDE-207。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-208-M01",
+        "title": "立项及需求评审",
+        "hours": 4.0,
+        "summary": "冻结需求、角色、验收与数据授权"
+      },
+      {
+        "id": "FDE-208-M02",
+        "title": "迭代开发",
+        "hours": 6.0,
+        "summary": "完成最小功能并记录个人贡献"
+      },
+      {
+        "id": "FDE-208-M03",
+        "title": "测试及优化",
+        "hours": 4.0,
+        "summary": "质量、权限、失败恢复、成本测试"
+      },
+      {
+        "id": "FDE-208-M04",
+        "title": "部署与验收",
+        "hours": 4.0,
+        "summary": "交付制品、文档和现场演示"
+      },
+      {
+        "id": "FDE-208-M05",
+        "title": "个人答辩",
+        "hours": 2.0,
+        "summary": "复盘决策、缺陷和学习成果"
+      }
+    ],
+    "outcome": "可运行应用、测试、部署、项目验收、个人答辩。",
+    "acceptance": "关键安全与业务用例通过；个人贡献可核验。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "项目评审导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-208",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "FDE-209",
+    "slug": "fde-209",
+    "title": "多 Agent 协作与数字员工高级实训",
+    "hours": 16,
+    "priority": "P2",
+    "description": "设计有角色边界、工件交接、任务调度和审批的多 Agent 协作系统。",
+    "audience": "已结业 FDE、技术人员。",
+    "prerequisites": "FDE-208。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "FDE-209-M01",
+        "title": "角色与协议",
+        "hours": 4.0,
+        "summary": "定义任务、制品和权责"
+      },
+      {
+        "id": "FDE-209-M02",
+        "title": "节点与执行",
+        "hours": 4.0,
+        "summary": "部署隔离的执行节点及工具白名单"
+      },
+      {
+        "id": "FDE-209-M03",
+        "title": "可靠性与观测",
+        "hours": 4.0,
+        "summary": "测试取消、恢复、审计和重复执行"
+      },
+      {
+        "id": "FDE-209-M04",
+        "title": "团队项目",
+        "hours": 4.0,
+        "summary": "交付跨角色任务链及对照实验"
+      }
+    ],
+    "outcome": "多 Agent 工作包和运行证据。",
+    "acceptance": "角色权限隔离；失败可回溯；成本对照。",
+    "evaluation": "知识测验 20%、阶段实验 30%、综合项目 40%、个人答辩 10%。",
+    "aiTutorRole": "高级工程导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "FDE-209",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "SCH-101",
+    "slug": "sch-101",
+    "title": "小学 AI 启蒙与创意实践",
+    "hours": 12,
+    "priority": "P1",
+    "description": "通过观察、分类、图像与声音体验理解 AI 的基本概念，培养创意、判断与数字责任。",
+    "audience": "小学高年级，校本课，教师监督。",
+    "prerequisites": "无需技术基础；校方确认适龄。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "SCH-101-M01",
+        "title": "认识 AI",
+        "hours": 2.0,
+        "summary": "分辨生活中的智能功能与非智能工具"
+      },
+      {
+        "id": "SCH-101-M02",
+        "title": "图像与声音体验",
+        "hours": 3.0,
+        "summary": "观察模型在教师提供素材上的结果"
+      },
+      {
+        "id": "SCH-101-M03",
+        "title": "辨识信息",
+        "hours": 2.0,
+        "summary": "比较正确和错误回答"
+      },
+      {
+        "id": "SCH-101-M04",
+        "title": "创意项目",
+        "hours": 3.0,
+        "summary": "用教师管理工具创作科学海报"
+      },
+      {
+        "id": "SCH-101-M05",
+        "title": "数字责任",
+        "hours": 2.0,
+        "summary": "练习不上传身份信息及求助"
+      }
+    ],
+    "outcome": "小组创意展与个人口头解释。",
+    "acceptance": "能辨别错误；素材合规；教师全程监督。",
+    "evaluation": "理解 20%、学习过程 35%、练习或项目 35%、反思 10%。",
+    "aiTutorRole": "适龄启蒙老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "SCH-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "SCH-102",
+    "slug": "sch-102",
+    "title": "初中 AI 科学探究与智能体启蒙",
+    "hours": 16,
+    "priority": "P1",
+    "description": "理解数据、简单算法、AI 提示及智能体规则，完成一个跨学科探究。",
+    "audience": "初中学生，校本课。",
+    "prerequisites": "基础电脑操作；教师监督。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "SCH-102-M01",
+        "title": "数据与算法",
+        "hours": 4.0,
+        "summary": "分类、规则和样本偏差的模拟实验"
+      },
+      {
+        "id": "SCH-102-M02",
+        "title": "提示与工具",
+        "hours": 3.0,
+        "summary": "教师指导提问、核验与记录"
+      },
+      {
+        "id": "SCH-102-M03",
+        "title": "科学探究",
+        "hours": 3.0,
+        "summary": "设计对照实验并做观察表"
+      },
+      {
+        "id": "SCH-102-M04",
+        "title": "智能体启蒙",
+        "hours": 4.0,
+        "summary": "制作规则驱动模拟机器人或助手"
+      },
+      {
+        "id": "SCH-102-M05",
+        "title": "数字责任",
+        "hours": 2.0,
+        "summary": "检查隐私、偏差及不当依赖"
+      }
+    ],
+    "outcome": "科学探究记录或模拟智能体及说明。",
+    "acceptance": "观察记录真实；能解释规则和失败。",
+    "evaluation": "理解 20%、学习过程 35%、练习或项目 35%、反思 10%。",
+    "aiTutorRole": "探究老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "SCH-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "SCH-103",
+    "slug": "sch-103",
+    "title": "高中 AI 原理与研究性学习",
+    "hours": 24,
+    "priority": "P1",
+    "description": "以数据实验和跨学科研究理解模型局限，训练论证、合作及学术责任。",
+    "audience": "高中学生，校本课。",
+    "prerequisites": "基础数学、表格操作；教师监督。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "SCH-103-M01",
+        "title": "AI 基础原理",
+        "hours": 4.0,
+        "summary": "理解训练、验证及过拟合概念"
+      },
+      {
+        "id": "SCH-103-M02",
+        "title": "数据实验",
+        "hours": 6.0,
+        "summary": "在教师授权数据上完成简单分类比较"
+      },
+      {
+        "id": "SCH-103-M03",
+        "title": "学科应用",
+        "hours": 4.0,
+        "summary": "核验 AI 对学科问题的解释"
+      },
+      {
+        "id": "SCH-103-M04",
+        "title": "跨学科研究",
+        "hours": 8.0,
+        "summary": "提出问题、设计实验、完成报告"
+      },
+      {
+        "id": "SCH-103-M05",
+        "title": "学术伦理",
+        "hours": 2.0,
+        "summary": "记录引用、贡献和 AI 使用说明"
+      }
+    ],
+    "outcome": "研究报告、数据实验及展示。",
+    "acceptance": "结论以证据为准；独立答辩；无真实敏感数据。",
+    "evaluation": "理解 20%、学习过程 35%、练习或项目 35%、反思 10%。",
+    "aiTutorRole": "研究导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "SCH-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "SCH-201",
+    "slug": "sch-201",
+    "title": "数学思维与 AI 分步辅导",
+    "hours": 12,
+    "priority": "P1",
+    "description": "作为学科辅导机制样板，依据实际教材与知识图谱练习独立建模、解题和错因复盘。",
+    "audience": "小学高年级至高中；按年级分班。",
+    "prerequisites": "经教师诊断确定知识先修。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "SCH-201-M01",
+        "title": "学情诊断",
+        "hours": 2.0,
+        "summary": "教师选定知识点并完成独立前测"
+      },
+      {
+        "id": "SCH-201-M02",
+        "title": "概念与表征",
+        "hours": 3.0,
+        "summary": "用图、语言、符号理解概念"
+      },
+      {
+        "id": "SCH-201-M03",
+        "title": "分步练习",
+        "hours": 4.0,
+        "summary": "先独立作答，AI 阶梯提示，复测迁移题"
+      },
+      {
+        "id": "SCH-201-M04",
+        "title": "错因与复盘",
+        "hours": 3.0,
+        "summary": "归类概念、计算、审题错误并制定补练"
+      }
+    ],
+    "outcome": "前后测、解题过程及错因档案。",
+    "acceptance": "答案和推理独立；教师核对知识点及难度。",
+    "evaluation": "理解 20%、学习过程 35%、练习或项目 35%、反思 10%。",
+    "aiTutorRole": "数学老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "SCH-201",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "SCH-202",
+    "slug": "sch-202",
+    "title": "语文阅读、表达与 AI 辅导",
+    "hours": 12,
+    "priority": "P1",
+    "description": "训练文本理解、证据引用、口头表达和自主写作，不由模型代写作文。",
+    "audience": "中小学按年级分班。",
+    "prerequisites": "适龄阅读能力；授权课文。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "SCH-202-M01",
+        "title": "精读及提问",
+        "hours": 3.0,
+        "summary": "标注关键句及文本证据"
+      },
+      {
+        "id": "SCH-202-M02",
+        "title": "信息组织",
+        "hours": 3.0,
+        "summary": "构建结构图、概括与比较"
+      },
+      {
+        "id": "SCH-202-M03",
+        "title": "自主表达",
+        "hours": 4.0,
+        "summary": "学生先写提纲和正文，AI 只提反馈"
+      },
+      {
+        "id": "SCH-202-M04",
+        "title": "修改与展示",
+        "hours": 2.0,
+        "summary": "修订并口头说明依据"
+      }
+    ],
+    "outcome": "阅读笔记、自写文本、修订说明。",
+    "acceptance": "引用文本证据；表达本人完成。",
+    "evaluation": "理解 20%、学习过程 35%、练习或项目 35%、反思 10%。",
+    "aiTutorRole": "语文老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "SCH-202",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "SCH-203",
+    "slug": "sch-203",
+    "title": "英语听说读写与 AI 陪练",
+    "hours": 12,
+    "priority": "P1",
+    "description": "利用可控语言情境做输入、输出、纠错和复述训练，建立可验证的语言进步记录。",
+    "audience": "小学至高中按实际语言水平分班。",
+    "prerequisites": "语言诊断；适龄授权材料。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "SCH-203-M01",
+        "title": "听读诊断",
+        "hours": 2.0,
+        "summary": "用教师选材找出理解缺口"
+      },
+      {
+        "id": "SCH-203-M02",
+        "title": "听说情景",
+        "hours": 4.0,
+        "summary": "按角色练习并记录关键表达"
+      },
+      {
+        "id": "SCH-203-M03",
+        "title": "阅读和词汇",
+        "hours": 3.0,
+        "summary": "提取信息、间隔复习并自测"
+      },
+      {
+        "id": "SCH-203-M04",
+        "title": "自主写作和复述",
+        "hours": 3.0,
+        "summary": "完成本人短文和口头表达"
+      }
+    ],
+    "outcome": "听说记录、短文及前后测。",
+    "acceptance": "完成本人表达；反馈依据清楚；不发布私密语音。",
+    "evaluation": "理解 20%、学习过程 35%、练习或项目 35%、反思 10%。",
+    "aiTutorRole": "语言老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "SCH-203",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "SCH-204",
+    "slug": "sch-204",
+    "title": "科学探究、数据与 AI 辅学",
+    "hours": 12,
+    "priority": "P1",
+    "description": "通过安全实验与模拟、数据记录和证据论证训练物理、化学、生物等科学学习方法。",
+    "audience": "初中、高中按课程主题分班。",
+    "prerequisites": "对应学科概念；教师指导。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "SCH-204-M01",
+        "title": "问题和假设",
+        "hours": 2.0,
+        "summary": "提出可检验科学问题"
+      },
+      {
+        "id": "SCH-204-M02",
+        "title": "安全实验与模拟",
+        "hours": 4.0,
+        "summary": "使用校方批准的模拟或普通安全实验"
+      },
+      {
+        "id": "SCH-204-M03",
+        "title": "数据与解释",
+        "hours": 3.0,
+        "summary": "绘图、记录误差并区分证据和推断"
+      },
+      {
+        "id": "SCH-204-M04",
+        "title": "报告与反思",
+        "hours": 3.0,
+        "summary": "完成有局限说明的研究报告"
+      }
+    ],
+    "outcome": "观察表、图表、实验报告。",
+    "acceptance": "教师审核实验安全；真实记录；无代做。",
+    "evaluation": "理解 20%、学习过程 35%、练习或项目 35%、反思 10%。",
+    "aiTutorRole": "科学老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "SCH-204",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "VOC-101",
+    "slug": "voc-101",
+    "title": "AI+电商与新媒体专业实训",
+    "hours": 12,
+    "priority": "P1",
+    "description": "围绕授权商品和模拟店铺完成选品资料分析、商品内容、客服知识与运营复盘。",
+    "audience": "中高职、大专、应用型本科。",
+    "prerequisites": "GEN-101、AIG-101 或等效。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "VOC-101-M01",
+        "title": "商品与用户分析",
+        "hours": 3.0,
+        "summary": "从授权数据形成定位"
+      },
+      {
+        "id": "VOC-101-M02",
+        "title": "内容制作",
+        "hours": 4.0,
+        "summary": "制作合规商品详情和素材"
+      },
+      {
+        "id": "VOC-101-M03",
+        "title": "客服助手",
+        "hours": 3.0,
+        "summary": "生成可引用 FAQ 与人工转接"
+      },
+      {
+        "id": "VOC-101-M04",
+        "title": "运营评价",
+        "hours": 2.0,
+        "summary": "核验数据并答辩"
+      }
+    ],
+    "outcome": "商品内容包及客服助手原型。",
+    "acceptance": "不虚假宣传；商品信息可核验。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "电商导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "VOC-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "VOC-102",
+    "slug": "voc-102",
+    "title": "AI+制造与设备知识助手",
+    "hours": 16,
+    "priority": "P1",
+    "description": "在授权设备说明和模拟数据上制作知识助手、维护检查表及异常工单草稿。",
+    "audience": "中高职工科、企业技术岗位。",
+    "prerequisites": "GEN-101、APP-102 或同等。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "VOC-102-M01",
+        "title": "设备及资料",
+        "hours": 4.0,
+        "summary": "整理文档、编号、版本和安全边界"
+      },
+      {
+        "id": "VOC-102-M02",
+        "title": "知识助手",
+        "hours": 4.0,
+        "summary": "建立检索引用和权限"
+      },
+      {
+        "id": "VOC-102-M03",
+        "title": "异常工单",
+        "hours": 4.0,
+        "summary": "模拟故障记录、分类和人审"
+      },
+      {
+        "id": "VOC-102-M04",
+        "title": "验证与交付",
+        "hours": 4.0,
+        "summary": "测试拒答和引用，提交使用说明"
+      }
+    ],
+    "outcome": "设备知识助手及模拟工单流程。",
+    "acceptance": "不控制真实高风险设备；引用准确。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "制造导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "VOC-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "VOC-103",
+    "slug": "voc-103",
+    "title": "AI+文旅、会展与服务创新",
+    "hours": 12,
+    "priority": "P1",
+    "description": "通过授权资料制作服务方案、双语 FAQ 与客户服务流程，验证时效及人工接管。",
+    "audience": "中高职旅游、酒店、会展方向。",
+    "prerequisites": "GEN-101、APP-101。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "VOC-103-M01",
+        "title": "场景调研",
+        "hours": 3.0,
+        "summary": "形成服务对象及行程约束"
+      },
+      {
+        "id": "VOC-103-M02",
+        "title": "资料和内容",
+        "hours": 3.0,
+        "summary": "构建可核验的服务知识"
+      },
+      {
+        "id": "VOC-103-M03",
+        "title": "服务助手",
+        "hours": 4.0,
+        "summary": "模拟咨询，设置人工转接"
+      },
+      {
+        "id": "VOC-103-M04",
+        "title": "测试和复盘",
+        "hours": 2.0,
+        "summary": "检验错误信息及过期政策"
+      }
+    ],
+    "outcome": "服务知识助手、方案及测试。",
+    "acceptance": "费用时间需复核；无虚假保证。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "服务业导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "VOC-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "VOC-104",
+    "slug": "voc-104",
+    "title": "AI+财务、行政与商业数据实训",
+    "hours": 12,
+    "priority": "P1",
+    "description": "在脱敏模拟数据上训练报表、流程核对及办公助手，避免 AI 直接作出财务决策。",
+    "audience": "财经、商管、行政专业。",
+    "prerequisites": "GEN-101、GEN-103。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "VOC-104-M01",
+        "title": "业务数据准备",
+        "hours": 3.0,
+        "summary": "去标识化、字段清洗"
+      },
+      {
+        "id": "VOC-104-M02",
+        "title": "报表与核对",
+        "hours": 4.0,
+        "summary": "用公式、规则核对汇总和异常"
+      },
+      {
+        "id": "VOC-104-M03",
+        "title": "流程助手",
+        "hours": 3.0,
+        "summary": "生成凭证检查或行政流程草稿"
+      },
+      {
+        "id": "VOC-104-M04",
+        "title": "评审",
+        "hours": 2.0,
+        "summary": "人工复核数值和权限"
+      }
+    ],
+    "outcome": "可复算报告及流程原型。",
+    "acceptance": "数字可核对；不执行支付或正式财务判断。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "财经应用导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "VOC-104",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "VOC-105",
+    "slug": "voc-105",
+    "title": "AI+软件开发与测试实训",
+    "hours": 16,
+    "priority": "P1",
+    "description": "使用 AI 辅助需求、编码、测试、文档与评审，培养独立阅读代码和验证修改的能力。",
+    "audience": "高职、大专、本科计算机方向。",
+    "prerequisites": "GEN-104 或同等；GEN-101。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "VOC-105-M01",
+        "title": "需求与设计",
+        "hours": 4.0,
+        "summary": "定义需求、接口与验收"
+      },
+      {
+        "id": "VOC-105-M02",
+        "title": "AI 辅助编码",
+        "hours": 4.0,
+        "summary": "小步提交、阅读差异和运行"
+      },
+      {
+        "id": "VOC-105-M03",
+        "title": "测试与修复",
+        "hours": 4.0,
+        "summary": "生成并审查单元、集成及负向测试"
+      },
+      {
+        "id": "VOC-105-M04",
+        "title": "交付与答辩",
+        "hours": 4.0,
+        "summary": "提交仓库、说明与个人演示"
+      }
+    ],
+    "outcome": "可运行应用、测试及 Git 历史。",
+    "acceptance": "能独立说明代码；测试通过；不提交秘密。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "软件导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "VOC-105",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "VOC-106",
+    "slug": "voc-106",
+    "title": "大学生 AI 科研方法与学术创新",
+    "hours": 20,
+    "priority": "P1",
+    "description": "用 AI 辅助研究问题界定、文献整理、方法选择、实验与可复现性，保留学术主体责任。",
+    "audience": "本科高年级及研究生。",
+    "prerequisites": "GEN-101；专业基础。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "VOC-106-M01",
+        "title": "问题与文献",
+        "hours": 4.0,
+        "summary": "构建检索策略和可核验来源"
+      },
+      {
+        "id": "VOC-106-M02",
+        "title": "研究方法",
+        "hours": 4.0,
+        "summary": "选择数据和方法，识别偏差"
+      },
+      {
+        "id": "VOC-106-M03",
+        "title": "实验与复现",
+        "hours": 6.0,
+        "summary": "使用授权数据记录参数及结果"
+      },
+      {
+        "id": "VOC-106-M04",
+        "title": "写作和展示",
+        "hours": 6.0,
+        "summary": "本人撰写报告、披露 AI 使用、答辩"
+      }
+    ],
+    "outcome": "研究计划、可复现记录及论文式报告。",
+    "acceptance": "不虚构引用、实验或作者；能解释方法。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "研究导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "VOC-106",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "EXM-101",
+    "slug": "exm-101",
+    "title": "AI 学情诊断与升学学习规划",
+    "hours": 8,
+    "priority": "P0",
+    "description": "用经确认的测评识别知识薄弱点，制定分阶段计划并由教师调整，避免一刀切。",
+    "audience": "参加国内升学培训的学生；按考试与年龄分班。",
+    "prerequisites": "教师选定考试范围；监护人授权如适用。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "EXM-101-M01",
+        "title": "诊断和目标",
+        "hours": 2.0,
+        "summary": "学生独立答题、教师复核差距"
+      },
+      {
+        "id": "EXM-101-M02",
+        "title": "专题分解",
+        "hours": 2.0,
+        "summary": "依据实际考试范围映射知识和优先级"
+      },
+      {
+        "id": "EXM-101-M03",
+        "title": "计划及任务",
+        "hours": 2.0,
+        "summary": "建立一周任务及可调整节奏"
+      },
+      {
+        "id": "EXM-101-M04",
+        "title": "复盘及干预",
+        "hours": 2.0,
+        "summary": "分析完成证据并由教师确认调整"
+      }
+    ],
+    "outcome": "诊断报告及学习计划。",
+    "acceptance": "结论有证据；无录取或提分承诺。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "督学老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "EXM-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "EXM-102",
+    "slug": "exm-102",
+    "title": "AI 错题分析、专题强化与复测",
+    "hours": 10,
+    "priority": "P0",
+    "description": "以知识点和错因驱动专项练习、迁移与复测，强调解题思路而非直接给答案。",
+    "audience": "国内升学班学生。",
+    "prerequisites": "EXM-101 或诊断完成。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "EXM-102-M01",
+        "title": "错题采集与分类",
+        "hours": 2.0,
+        "summary": "录入本人题目与过程并关联知识点"
+      },
+      {
+        "id": "EXM-102-M02",
+        "title": "知识点补强",
+        "hours": 3.0,
+        "summary": "阶梯提示与独立练习"
+      },
+      {
+        "id": "EXM-102-M03",
+        "title": "同类与变式",
+        "hours": 3.0,
+        "summary": "开展新题练习和迁移测试"
+      },
+      {
+        "id": "EXM-102-M04",
+        "title": "复测与复盘",
+        "hours": 2.0,
+        "summary": "对照前测、后测并记录仍需人工帮助的问题"
+      }
+    ],
+    "outcome": "错题档案、专题训练及复测。",
+    "acceptance": "题目来源授权；结果独立；教师复核。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "学科老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "EXM-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "EXM-103",
+    "slug": "exm-103",
+    "title": "模拟训练、考试策略与阶段复盘",
+    "hours": 10,
+    "priority": "P1",
+    "description": "在教师确认的实际考试范围内练习时间分配、审题、答题和自我检查，形成复习证据。",
+    "audience": "国内升学班学生。",
+    "prerequisites": "完成相应学科阶段训练。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "EXM-103-M01",
+        "title": "模拟与规则",
+        "hours": 2.0,
+        "summary": "使用经审查模拟题，记录独立答题"
+      },
+      {
+        "id": "EXM-103-M02",
+        "title": "阅卷与错因",
+        "hours": 3.0,
+        "summary": "教师复核标准、区分知识与策略"
+      },
+      {
+        "id": "EXM-103-M03",
+        "title": "专项改进",
+        "hours": 3.0,
+        "summary": "制定并完成针对性练习"
+      },
+      {
+        "id": "EXM-103-M04",
+        "title": "阶段复测",
+        "hours": 2.0,
+        "summary": "比较同口径结果和剩余风险"
+      }
+    ],
+    "outcome": "模拟报告、改进计划与复测。",
+    "acceptance": "时间与题型符合核验标准；不泄露题库。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "学科老师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "EXM-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "INT-101",
+    "slug": "int-101",
+    "title": "国际教育语言与学术交流",
+    "hours": 8,
+    "priority": "P1",
+    "description": "以真实学术和校园交流情境练习听说、词汇、课堂参与与自我表达。",
+    "audience": "国际班、预留学学生。",
+    "prerequisites": "机构确认语言水平。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "INT-101-M01",
+        "title": "语言诊断",
+        "hours": 2.0,
+        "summary": "独立完成听说读写任务"
+      },
+      {
+        "id": "INT-101-M02",
+        "title": "课堂和校园表达",
+        "hours": 2.0,
+        "summary": "角色扮演和真实交流"
+      },
+      {
+        "id": "INT-101-M03",
+        "title": "学术词汇与讨论",
+        "hours": 2.0,
+        "summary": "复述、提问、回应证据"
+      },
+      {
+        "id": "INT-101-M04",
+        "title": "个人展示",
+        "hours": 2.0,
+        "summary": "完成本人短报告与反馈"
+      }
+    ],
+    "outcome": "本人语言样本、个人提升计划。",
+    "acceptance": "不代答；语音授权；可解释反馈。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "双语语言导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "INT-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "INT-102",
+    "slug": "int-102",
+    "title": "国际学术阅读与文献检索",
+    "hours": 6,
+    "priority": "P1",
+    "description": "训练英文阅读、检索、证据比较、引文管理和概念复述。",
+    "audience": "国际班、赴海外学习者。",
+    "prerequisites": "INT-101 或相当语言能力。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "INT-102-M01",
+        "title": "阅读策略",
+        "hours": 2.0,
+        "summary": "定位结构、主张和证据"
+      },
+      {
+        "id": "INT-102-M02",
+        "title": "检索与来源核验",
+        "hours": 2.0,
+        "summary": "选择资料并记录可查引用"
+      },
+      {
+        "id": "INT-102-M03",
+        "title": "批判阅读",
+        "hours": 2.0,
+        "summary": "对比作者观点及局限"
+      }
+    ],
+    "outcome": "英文文献卡、阅读报告。",
+    "acceptance": "来源真实；引用准确；本人概括。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "学术导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "INT-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "INT-103",
+    "slug": "int-103",
+    "title": "国际学术写作与引用诚信",
+    "hours": 6,
+    "priority": "P1",
+    "description": "学习问题、论点、结构、引用与修订，AI 提供反馈而不是代写课程论文。",
+    "audience": "国际班、预留学学生。",
+    "prerequisites": "INT-102 或等效。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "INT-103-M01",
+        "title": "问题与提纲",
+        "hours": 2.0,
+        "summary": "学生独立确定论题和结构"
+      },
+      {
+        "id": "INT-103-M02",
+        "title": "证据与引用",
+        "hours": 2.0,
+        "summary": "核验来源并引用"
+      },
+      {
+        "id": "INT-103-M03",
+        "title": "自主写作与修订",
+        "hours": 2.0,
+        "summary": "本人草稿、AI 反馈、修改说明"
+      }
+    ],
+    "outcome": "本人英文短论文、引用和修订记录。",
+    "acceptance": "不虚构出处；保留过程；教师复核。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "学术写作导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "INT-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "INT-104",
+    "slug": "int-104",
+    "title": "跨文化沟通与海外学习适应",
+    "hours": 4,
+    "priority": "P1",
+    "description": "练习团队协作、课堂沟通与文化差异处理，了解学习资源、求助与日常适应。",
+    "audience": "计划留学或参加国际项目者。",
+    "prerequisites": "无；可按语言水平分班。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "INT-104-M01",
+        "title": "跨文化情景",
+        "hours": 1.0,
+        "summary": "识别刻板印象及沟通差异"
+      },
+      {
+        "id": "INT-104-M02",
+        "title": "团队与课堂",
+        "hours": 1.0,
+        "summary": "模拟讨论、反馈与合作"
+      },
+      {
+        "id": "INT-104-M03",
+        "title": "资源及求助",
+        "hours": 1.0,
+        "summary": "制定向学校求助的行动方案"
+      },
+      {
+        "id": "INT-104-M04",
+        "title": "反思计划",
+        "hours": 1.0,
+        "summary": "形成个人适应清单"
+      }
+    ],
+    "outcome": "角色扮演记录及适应计划。",
+    "acceptance": "尊重多元；能明确求助渠道。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "国际教育导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "INT-104",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "INT-105",
+    "slug": "int-105",
+    "title": "国际跨学科项目与英文展示",
+    "hours": 8,
+    "priority": "P1",
+    "description": "围绕校园或社会议题完成资料、研究、报告和英语答辩。",
+    "audience": "国际班、预留学学生。",
+    "prerequisites": "INT-101 至 INT-104 或同等。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "INT-105-M01",
+        "title": "项目立项",
+        "hours": 2.0,
+        "summary": "确定问题、团队与证据来源"
+      },
+      {
+        "id": "INT-105-M02",
+        "title": "研究及成果",
+        "hours": 4.0,
+        "summary": "完成授权研究和自主报告"
+      },
+      {
+        "id": "INT-105-M03",
+        "title": "英文展示与答辩",
+        "hours": 2.0,
+        "summary": "呈现并回答问题"
+      }
+    ],
+    "outcome": "自有项目作品、英文报告与答辩。",
+    "acceptance": "个人贡献真实；引用可查；语言表达本人完成。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "项目导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "INT-105",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "INT-106",
+    "slug": "int-106",
+    "title": "留学规划、申请准备与成长档案",
+    "hours": 8,
+    "priority": "P1",
+    "description": "帮助理解申请路径、比较目标方向、建立真实经历档案和时间清单，由顾问核对院校当期政策。",
+    "audience": "预留学学生及家长；成人学生。",
+    "prerequisites": "完成基本学业和语言诊断。",
+    "production": "共建。",
+    "modules": [
+      {
+        "id": "INT-106-M01",
+        "title": "个人目标和条件",
+        "hours": 2.0,
+        "summary": "梳理兴趣、学业、预算和语言"
+      },
+      {
+        "id": "INT-106-M02",
+        "title": "信息检索",
+        "hours": 2.0,
+        "summary": "核对院校官方来源、日期及条件"
+      },
+      {
+        "id": "INT-106-M03",
+        "title": "成长证据",
+        "hours": 2.0,
+        "summary": "收集真实项目及活动，本人组织材料"
+      },
+      {
+        "id": "INT-106-M04",
+        "title": "申请计划与顾问复核",
+        "hours": 2.0,
+        "summary": "绘制时间线、材料进度及待核验事项"
+      }
+    ],
+    "outcome": "院校比较草案、真实档案及申请计划。",
+    "acceptance": "不代写、不虚构经历、不保证录取；顾问复核。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "留学顾问教练；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "INT-106",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "TCH-101",
+    "slug": "tch-101",
+    "title": "教师 AI 素养、备课与安全研修",
+    "hours": 16,
+    "priority": "P0",
+    "description": "将 AI 用于备课、教学活动、评价及学情分析，建设经过教师审核的教学包。",
+    "audience": "中小学、职校、高校及培训教师。",
+    "prerequisites": "普通教学与电脑操作经验。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "TCH-101-M01",
+        "title": "教师 AI 素养",
+        "hours": 2.0,
+        "summary": "认识模型局限和学术诚信"
+      },
+      {
+        "id": "TCH-101-M02",
+        "title": "教材知识包",
+        "hours": 4.0,
+        "summary": "授权导入、知识点、引用及版本"
+      },
+      {
+        "id": "TCH-101-M03",
+        "title": "课件与教学活动",
+        "hours": 4.0,
+        "summary": "编写教学目标、互动及练习"
+      },
+      {
+        "id": "TCH-101-M04",
+        "title": "学情与评价",
+        "hours": 4.0,
+        "summary": "设计量规、错因及接管"
+      },
+      {
+        "id": "TCH-101-M05",
+        "title": "安全及示范",
+        "hours": 2.0,
+        "summary": "核验适龄策略和隐私，演练课堂"
+      }
+    ],
+    "outcome": "备课包、示范课、量规、安全检查。",
+    "acceptance": "知识引用真实；教师审核；未成年人权益受保护。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "教研导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "TCH-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "TCH-102",
+    "slug": "tch-102",
+    "title": "课程设计、内容生产与 AI 教师工作室",
+    "hours": 16,
+    "priority": "P0",
+    "description": "使用 RI、AICourse、DeepTutor 等能力设计大纲、讲义、课件、互动任务及 AI 教师配置。",
+    "audience": "教研人员、课程创作者、合作讲师。",
+    "prerequisites": "TCH-101 或具备课程设计经验。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "TCH-102-M01",
+        "title": "课程目标和反向设计",
+        "hours": 3.0,
+        "summary": "定义先修、成果及评价"
+      },
+      {
+        "id": "TCH-102-M02",
+        "title": "知识与资源加工",
+        "hours": 3.0,
+        "summary": "授权来源、知识点和版本"
+      },
+      {
+        "id": "TCH-102-M03",
+        "title": "教材/课件/互动创作",
+        "hours": 4.0,
+        "summary": "生成草稿并由人校核"
+      },
+      {
+        "id": "TCH-102-M04",
+        "title": "AI 教师及评测",
+        "hours": 4.0,
+        "summary": "绑定知识版本、提示阶梯、接管和测试"
+      },
+      {
+        "id": "TCH-102-M05",
+        "title": "审核发布演练",
+        "hours": 2.0,
+        "summary": "校验权限、版本、回滚"
+      }
+    ],
+    "outcome": "完整单元教学包、老师配置、测试集。",
+    "acceptance": "可追溯；人审通过；能在样班运行。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "课程制作导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "TCH-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "TCH-103",
+    "slug": "tch-103",
+    "title": "AI 助教、督学与教学运营实训",
+    "hours": 12,
+    "priority": "P0",
+    "description": "训练 AI 教学服务、学习证据、进度提醒、异常接管与教师复核，形成少人工但可控的 SOP。",
+    "audience": "机构教务、老师、助教。",
+    "prerequisites": "TCH-101 或教学运营经验。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "TCH-103-M01",
+        "title": "教学任务与答疑",
+        "hours": 3.0,
+        "summary": "设计目标驱动的答疑及提示策略"
+      },
+      {
+        "id": "TCH-103-M02",
+        "title": "进度与证据",
+        "hours": 3.0,
+        "summary": "记录尝试、错因、完成状态"
+      },
+      {
+        "id": "TCH-103-M03",
+        "title": "督学与提醒",
+        "hours": 3.0,
+        "summary": "设置同意、免打扰、异常阈值"
+      },
+      {
+        "id": "TCH-103-M04",
+        "title": "教务及接管",
+        "hours": 3.0,
+        "summary": "模拟班级排期、异常、人工复核与报告"
+      }
+    ],
+    "outcome": "助教督学规则、模拟班级报告和接管记录。",
+    "acceptance": "无未经授权提醒；风险接管；数据最小化。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "教务导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "TCH-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "TCH-104",
+    "slug": "tch-104",
+    "title": "合作讲师认证与内容共创运营",
+    "hours": 8,
+    "priority": "P1",
+    "description": "学习课程提案、内容生产、授权、版本发布和学员反馈，建立开放内容生态的质量门槛。",
+    "audience": "讲师、课程创作者、机构合作伙伴。",
+    "prerequisites": "有领域能力或教研经验。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "TCH-104-M01",
+        "title": "课程提案与受众",
+        "hours": 2.0,
+        "summary": "识别定位、能力目标和先修"
+      },
+      {
+        "id": "TCH-104-M02",
+        "title": "共创与版权",
+        "hours": 2.0,
+        "summary": "确认贡献、许可、署名和分配规则"
+      },
+      {
+        "id": "TCH-104-M03",
+        "title": "教学试讲",
+        "hours": 2.0,
+        "summary": "完成示范片段与同伴反馈"
+      },
+      {
+        "id": "TCH-104-M04",
+        "title": "审核与持续迭代",
+        "hours": 2.0,
+        "summary": "按质量与学习证据调整版本"
+      }
+    ],
+    "outcome": "课程提案、试讲、资源授权与审核记录。",
+    "acceptance": "权责清楚；无未授权搬运；通过教研审核。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "讲师发展导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "TCH-104",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "ENT-101",
+    "slug": "ent-101",
+    "title": "企业 AI 岗位赋能与流程改造",
+    "hours": 24,
+    "priority": "P0",
+    "description": "围绕岗位任务，选择合适 AI 工具，制作知识助手、流程草案和可跟踪的小型业务试点。",
+    "audience": "企业员工、基层管理者。",
+    "prerequisites": "GEN-101 或等效。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "ENT-101-M01",
+        "title": "岗位场景",
+        "hours": 4.0,
+        "summary": "盘点任务及基线"
+      },
+      {
+        "id": "ENT-101-M02",
+        "title": "工具应用",
+        "hours": 4.0,
+        "summary": "办公、分析、质量审核"
+      },
+      {
+        "id": "ENT-101-M03",
+        "title": "内部知识助手",
+        "hours": 4.0,
+        "summary": "授权资料、引用和权限"
+      },
+      {
+        "id": "ENT-101-M04",
+        "title": "流程设计",
+        "hours": 4.0,
+        "summary": "人机分工、异常及审批"
+      },
+      {
+        "id": "ENT-101-M05",
+        "title": "业务小项目",
+        "hours": 6.0,
+        "summary": "交付岗位原型并测量结果"
+      },
+      {
+        "id": "ENT-101-M06",
+        "title": "安全",
+        "hours": 2.0,
+        "summary": "隐私、保密及审批复核"
+      }
+    ],
+    "outcome": "岗位应用原型、试点报告与操作规范。",
+    "acceptance": "价值可验证；保密及权限通过。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "企业培训导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "ENT-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "ENT-102",
+    "slug": "ent-102",
+    "title": "企业 AI 战略、场景与治理",
+    "hours": 16,
+    "priority": "P1",
+    "description": "从价值目标和组织能力出发确定 AI 试点组合、投入假设、治理、责任及阶段指标。",
+    "audience": "企业管理层、业务负责人。",
+    "prerequisites": "具备业务管理经验。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "ENT-102-M01",
+        "title": "业务价值与场景",
+        "hours": 4.0,
+        "summary": "构建任务/风险/价值矩阵"
+      },
+      {
+        "id": "ENT-102-M02",
+        "title": "技术和组织",
+        "hours": 4.0,
+        "summary": "判断公共能力、数据成熟度和业务权责"
+      },
+      {
+        "id": "ENT-102-M03",
+        "title": "试点和指标",
+        "hours": 4.0,
+        "summary": "定义基线、成本收益与失败退出"
+      },
+      {
+        "id": "ENT-102-M04",
+        "title": "治理与复盘",
+        "hours": 4.0,
+        "summary": "设计审批、权限、审计和推广策略"
+      }
+    ],
+    "outcome": "AI 试点路线图及评审记录。",
+    "acceptance": "指标有基线；风险有责任人；不预设收益。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "管理顾问；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "ENT-102",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "ENT-103",
+    "slug": "ent-103",
+    "title": "企业数字员工与自动化运营实训",
+    "hours": 16,
+    "priority": "P1",
+    "description": "围绕标准业务任务设计数字员工角色、执行等级、受控工具、人机协作与监控。",
+    "audience": "企业业务运营、IT、流程负责人。",
+    "prerequisites": "APP-103 或 ENT-101。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "ENT-103-M01",
+        "title": "角色与任务",
+        "hours": 4.0,
+        "summary": "区分建议、自动、审批及禁止动作"
+      },
+      {
+        "id": "ENT-103-M02",
+        "title": "权限及工具",
+        "hours": 4.0,
+        "summary": "配置最小权限、模拟接口"
+      },
+      {
+        "id": "ENT-103-M03",
+        "title": "异常与运行",
+        "hours": 4.0,
+        "summary": "测试重放、重试、暂停和接管"
+      },
+      {
+        "id": "ENT-103-M04",
+        "title": "试点及评审",
+        "hours": 4.0,
+        "summary": "统计任务质量、人工工时、模型成本"
+      }
+    ],
+    "outcome": "数字员工运行包、操作权限及试点报告。",
+    "acceptance": "审批拒绝不执行；错误停机；审计可查。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "数字员工导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "ENT-103",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "ENT-104",
+    "slug": "ent-104",
+    "title": "企业人才发展与 AI 培养运营",
+    "hours": 12,
+    "priority": "P1",
+    "description": "设计岗位能力模型、学习路径、项目证据、评价和持续培养，连接培训与业务能力。",
+    "audience": "HR、培训管理者、业务经理。",
+    "prerequisites": "ENT-102 或人才发展经验。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "ENT-104-M01",
+        "title": "岗位能力建模",
+        "hours": 3.0,
+        "summary": "定义目标岗位、可观察技能及证据"
+      },
+      {
+        "id": "ENT-104-M02",
+        "title": "测评与诊断",
+        "hours": 3.0,
+        "summary": "建立量规和人工复核"
+      },
+      {
+        "id": "ENT-104-M03",
+        "title": "培养路径",
+        "hours": 3.0,
+        "summary": "组合课程和实践任务"
+      },
+      {
+        "id": "ENT-104-M04",
+        "title": "经营复盘",
+        "hours": 3.0,
+        "summary": "对照人效、学习质量、成本及隐私"
+      }
+    ],
+    "outcome": "岗位培养方案、评价量规、试点报表。",
+    "acceptance": "评价可解释；不自动决定人事高影响事项。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "人才发展导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "ENT-104",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "CAR-101",
+    "slug": "car-101",
+    "title": "AI 职业发展、项目作品集与面试",
+    "hours": 10,
+    "priority": "P1",
+    "description": "将真实技能证据转为职业方向、项目作品集和本人面试表达，连接学习与发展。",
+    "audience": "高校、职校、转行成人。",
+    "prerequisites": "完成至少一个可展示项目。",
+    "production": "自研。",
+    "modules": [
+      {
+        "id": "CAR-101-M01",
+        "title": "岗位探索",
+        "hours": 2.0,
+        "summary": "对照授权职位信息及能力要求"
+      },
+      {
+        "id": "CAR-101-M02",
+        "title": "作品整理",
+        "hours": 3.0,
+        "summary": "展示真实贡献、链接与验收"
+      },
+      {
+        "id": "CAR-101-M03",
+        "title": "面试练习",
+        "hours": 3.0,
+        "summary": "本人回答、AI 反馈及复盘"
+      },
+      {
+        "id": "CAR-101-M04",
+        "title": "持续发展",
+        "hours": 2.0,
+        "summary": "制定学习补强和求职计划"
+      }
+    ],
+    "outcome": "真实作品集、岗位地图和模拟面试记录。",
+    "acceptance": "不虚构经历、不保证就业；个人可解释。",
+    "evaluation": "知识测验 20%、单元实践 35%、综合项目 35%、反思 10%。",
+    "aiTutorRole": "职业导师；绑定课程版本、适用年龄、知识版本与模块目标。阶段反馈基于学生尝试和引用证据，按阶梯提示引导，不能替学生完成终评项目；低可信回答和需正式决定的事项交教师。",
+    "sourceRef": {
+      "owner": "curriculum-plan",
+      "id": "CAR-101",
+      "version": "2026-12-24-v1"
+    },
+    "sourceCourseId": null,
+    "sourceRevision": null,
+    "teacherRefs": [],
+    "state": "draft",
+    "availability": "planned"
+  }
+]

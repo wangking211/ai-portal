@@ -50,6 +50,22 @@ export function Blocks({
             </section>
           );
         }
+        if (block.type === "content_ref") {
+          const resolved = block.resolved;
+          if (!resolved) return null;
+          return (
+            <section className="site-section" key={key}>
+              <div className="site-wrap">
+                <p className="typed-kicker">固定版本 r{block.revision}</p>
+                <h2>{block.title || resolved.title}</h2>
+                <p>{resolved.summary}</p>
+                <a className="site-btn" href={resolved.href}>
+                  查看详情
+                </a>
+              </div>
+            </section>
+          );
+        }
         if (block.type === "faq") {
           return (
             <section className="site-section" key={key}>

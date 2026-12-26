@@ -26,28 +26,31 @@ export function WorksGallery({
   return (
     <section className="site-section">
       <div className="site-wrap">
-        <form className="works-filters" method="get" action={localeHref("/works", locale)}>
-          <label>
-            关键词
-            <input name="q" defaultValue={query} maxLength={80} />
-          </label>
-          <label>
-            分类
-            <select name="category" defaultValue={category}>
-              {CATEGORIES.map((item) => (
-                <option key={item.id || "all"} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="site-btn" type="submit">
-            筛选
-          </button>
-          <a className="site-utility" href={localeHref("/works", locale)}>
-            清空
-          </a>
-        </form>
+        <details className="works-filter-drawer">
+          <summary>筛选作品</summary>
+          <form className="works-filters" method="get" action={localeHref("/works", locale)}>
+            <label>
+              关键词
+              <input name="q" defaultValue={query} maxLength={80} />
+            </label>
+            <label>
+              分类
+              <select name="category" defaultValue={category}>
+                {CATEGORIES.map((item) => (
+                  <option key={item.id || "all"} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="site-btn" type="submit">
+              筛选
+            </button>
+            <a className="site-utility" href={localeHref("/works", locale)}>
+              清空
+            </a>
+          </form>
+        </details>
         {items.length === 0 ? (
           <p className="works-empty" role="status">
             {emptyLabel}

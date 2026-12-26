@@ -1,0 +1,577 @@
+[
+  {
+    "id": "ai-platform",
+    "name": "AI Platform",
+    "tagline": "公共 AI 能力底座",
+    "category": "基础设施",
+    "summary": "将模型、知识、工具和工作流组织为可复用的公共服务，帮助独立产品降低重复集成成本。",
+    "audience": "面向企业技术团队、平台研发人员及合作伙伴",
+    "features": [
+      "模型与供应商接入",
+      "知识与记忆能力",
+      "工作流与执行运行时",
+      "连接器与服务治理"
+    ],
+    "workflow": [
+      "统一能力接入",
+      "产品调用",
+      "可观测执行",
+      "持续优化"
+    ],
+    "asset": "engineering",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "模型、知识、工具重复接入",
+    "scenario": "连接产品、模型配置与执行服务，统一能力调用和审计",
+    "deliverables": "运行追踪与接口验证报告",
+    "relatedSiteIds": [
+      "education"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "mind-os",
+    "name": "MindOS",
+    "tagline": "企业 AI 操作系统",
+    "category": "组织智能",
+    "summary": "将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
+    "audience": "企业管理者、教育机构运营与研发团队",
+    "features": [
+      "智能助理与任务管理",
+      "多节点协同执行",
+      "知识与业务连接",
+      "行业工作流和数字员工"
+    ],
+    "workflow": [
+      "定义任务",
+      "选择助理与工具",
+      "协作执行",
+      "人工审核与反馈"
+    ],
+    "asset": "enterprise",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "机构重复运营任务、知识分散",
+    "scenario": "受控任务模板连接招生、课程生产、督学提醒、业务协作；关键决策转人工",
+    "deliverables": "任务运行记录与人工确认清单",
+    "relatedSiteIds": [
+      "education",
+      "ai-engineer",
+      "college-talent",
+      "enterprise-ai",
+      "educator-ai"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "reading-intelligence",
+    "name": "Reading Intelligence",
+    "tagline": "知识阅读与知识生产",
+    "category": "知识智能",
+    "summary": "从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
+    "audience": "教师、研究人员、知识工作者",
+    "features": [
+      "多类型资料管理",
+      "阅读与知识提炼",
+      "知识库与 Wiki",
+      "专家知识包与课程素材"
+    ],
+    "workflow": [
+      "导入资料",
+      "阅读与提炼",
+      "审核知识",
+      "授权复用"
+    ],
+    "asset": "international",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "教材、论文、资料难以系统沉淀",
+    "scenario": "导入授权材料，提炼知识卡片及引用，教研审核后提供课程知识包",
+    "deliverables": "可追溯知识包与素材许可记录",
+    "relatedSiteIds": [
+      "education",
+      "ai-engineer",
+      "college-talent",
+      "youth-ai",
+      "global-education",
+      "educator-ai"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "ai-course",
+    "name": "AICourse",
+    "tagline": "AI 课程与培训平台",
+    "category": "教育学习",
+    "summary": "围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
+    "audience": "学校、培训机构、企业学习发展团队",
+    "features": [
+      "课程与学习路径",
+      "报名与班级管理",
+      "学员培训运营",
+      "课程资源与 AI 导师协作"
+    ],
+    "workflow": [
+      "课程发布",
+      "学员报名",
+      "教学学习",
+      "培训反馈"
+    ],
+    "asset": "college",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "课程、班期、学员与教学运营割裂",
+    "scenario": "真实课程版本、报名班型、班级排课、学习权益与项目任务；Portal 展示审核投影",
+    "deliverables": "课程版本、班期、权益及教学报告",
+    "relatedSiteIds": [
+      "education",
+      "ai-engineer",
+      "college-talent",
+      "youth-ai",
+      "career-skills",
+      "global-education",
+      "enterprise-ai",
+      "educator-ai"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "deeptutor-platform",
+    "name": "DeepTutor",
+    "tagline": "AI 导师与学习辅导",
+    "category": "教育学习",
+    "summary": "面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
+    "audience": "学生、教师、培训机构",
+    "features": [
+      "课程绑定 AI 导师",
+      "答疑与学习过程",
+      "交互式学习",
+      "助教督学与学习反馈规划"
+    ],
+    "workflow": [
+      "进入课程",
+      "提问与练习",
+      "过程反馈",
+      "教师干预"
+    ],
+    "asset": "k12",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "即时答疑与教师覆盖不足",
+    "scenario": "按授权课程绑定 AI 教师、逐步提示、过程反馈、风险转人工；教师保留终评",
+    "deliverables": "学习过程及辅学证据",
+    "relatedSiteIds": [
+      "education",
+      "ai-engineer",
+      "college-talent",
+      "youth-ai",
+      "career-skills",
+      "global-education",
+      "educator-ai"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "assessment",
+    "name": "Assessment",
+    "tagline": "测评与能力评价",
+    "category": "人才发展",
+    "summary": "组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
+    "audience": "教育机构、企业 HR、培养项目负责人",
+    "features": [
+      "测评设计",
+      "作答与评分",
+      "能力诊断",
+      "结果报告与培养建议"
+    ],
+    "workflow": [
+      "建立能力模型",
+      "组织测评",
+      "解释结果",
+      "跟踪发展"
+    ],
+    "asset": "college",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "技能掌握难以衡量",
+    "scenario": "用能力模型组织诊断与评价，固定量规与结果版本，正式决策需复核",
+    "deliverables": "能力报告、评价依据及复核记录",
+    "relatedSiteIds": [
+      "education",
+      "ai-engineer",
+      "college-talent",
+      "youth-ai",
+      "career-skills",
+      "global-education",
+      "enterprise-ai",
+      "educator-ai"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "career-platform",
+    "name": "Career Platform",
+    "tagline": "职业发展与人才市场",
+    "category": "人才发展",
+    "summary": "连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
+    "audience": "学生、求职者、企业人才团队",
+    "features": [
+      "职业发展规划",
+      "技能画像",
+      "岗位机会匹配",
+      "内部人才市场规划"
+    ],
+    "workflow": [
+      "能力识别",
+      "路径建议",
+      "学习补足",
+      "岗位探索"
+    ],
+    "asset": "enterprise",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "课程成果与职业目标脱节",
+    "scenario": "授权技能画像、项目成果和发展目标形成成长计划与岗位探索；不保证就业",
+    "deliverables": "成长计划与授权作品集",
+    "relatedSiteIds": [
+      "education",
+      "ai-engineer",
+      "college-talent",
+      "career-skills",
+      "global-education",
+      "enterprise-ai"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "ai-talent",
+    "name": "AITalent",
+    "tagline": "AI 人才管理",
+    "category": "人才发展",
+    "summary": "围绕人才盘点、发展、继任与培养组织企业人才管理，复用测评、课程和岗位能力服务。",
+    "audience": "企业 HR 与业务管理者",
+    "features": [
+      "人才盘点",
+      "培养与发展",
+      "继任规划",
+      "能力结果与岗位关联"
+    ],
+    "workflow": [
+      "人才盘点",
+      "差距识别",
+      "培养计划",
+      "发展复盘"
+    ],
+    "asset": "enterprise",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "人才盘点与培养方案分离",
+    "scenario": "按岗位和能力组织盘点、差距识别、发展及继任，复用课程和测评",
+    "deliverables": "培养计划与人才发展复盘",
+    "relatedSiteIds": [
+      "education",
+      "enterprise-ai"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "content-intelligence",
+    "name": "Content Intelligence",
+    "tagline": "内容情报与采集",
+    "category": "知识智能",
+    "summary": "面向公开或授权来源的内容采集和整理，为研究、知识生产及内容运营提供输入。",
+    "audience": "内容运营、研究团队、智能应用开发者",
+    "features": [
+      "内容采集",
+      "来源与元数据",
+      "结构化整理",
+      "下游数据供给"
+    ],
+    "workflow": [
+      "接入授权来源",
+      "采集整理",
+      "审核",
+      "供下游使用"
+    ],
+    "asset": "international",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "课程研究素材难以持续发现",
+    "scenario": "采集许可明确的来源，保留来源、版本、去重和审核记录",
+    "deliverables": "来源清单与可复查素材",
+    "relatedSiteIds": [
+      "education"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "skillseekers",
+    "name": "Skill Seekers",
+    "tagline": "知识到技能",
+    "category": "知识智能",
+    "summary": "将资料与知识转化为可供智能助理使用的技能包，帮助知识在任务中得到复用。",
+    "audience": "知识工程师、Agent 开发者",
+    "features": [
+      "资料解析",
+      "技能包生成",
+      "来源与版本管理",
+      "授权安装与使用"
+    ],
+    "workflow": [
+      "选择资料",
+      "生成技能",
+      "审核验证",
+      "授权发布"
+    ],
+    "asset": "engineering",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "知识难以用于自动化任务",
+    "scenario": "授权知识变为可测试技能包，经版本、来源、安全审查接入 Agent",
+    "deliverables": "技能包与版本记录",
+    "relatedSiteIds": [
+      "education"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "device-control",
+    "name": "Device Control",
+    "tagline": "设备管理与智能执行",
+    "category": "组织智能",
+    "summary": "抽象电脑及其他设备的能力，支持经授权的设备连接、任务执行与状态管理。",
+    "audience": "智能设备团队、自动化运营及技术人员",
+    "features": [
+      "设备注册",
+      "能力描述",
+      "授权任务执行",
+      "状态及审计"
+    ],
+    "workflow": [
+      "设备接入",
+      "能力发现",
+      "授权执行",
+      "状态回传"
+    ],
+    "asset": "engineering",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "实验与设备操作难以编排",
+    "scenario": "经授权将设备能力、执行状态纳入实践，不暴露设备或密钥",
+    "deliverables": "设备能力记录、授权任务报告",
+    "relatedSiteIds": [
+      "education"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  },
+  {
+    "id": "robot",
+    "name": "Robot",
+    "tagline": "AI 电商与供应链协作",
+    "category": "产业智能",
+    "summary": "围绕商品、订单、设计、供应链与交付协作，探索 AI 驱动的个性化商业流程。",
+    "audience": "品牌商、供应商、商业运营团队",
+    "features": [
+      "商品与订单",
+      "设计协作",
+      "供应链对接",
+      "多渠道经营规划"
+    ],
+    "workflow": [
+      "商品需求",
+      "设计确认",
+      "供应交付",
+      "售后运营"
+    ],
+    "asset": "enterprise",
+    "publicationState": "draft",
+    "integrationState": "unverified",
+    "problem": "创意成果缺少商业化协同",
+    "scenario": "创意设计到商品、供应、订单和交付实践；交易由 Robot 管理，Portal 不收费",
+    "deliverables": "产品设计与商业化可行性报告",
+    "relatedSiteIds": [
+      "education"
+    ],
+    "faq": [
+      {
+        "q": "是否可直接体验？",
+        "a": "以经核验的产品入口及账号权益为准；未完成接入时提供咨询。"
+      },
+      {
+        "q": "如何开展试点？",
+        "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      }
+    ],
+    "cta": {
+      "kind": "consult",
+      "label": "咨询应用方案"
+    },
+    "sourceRegistryId": null,
+    "capabilityClaimsState": "review_required"
+  }
+]

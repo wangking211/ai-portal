@@ -10,7 +10,8 @@ Local development runs two processes:
 - Web/TLS edge: `182.44.18.254` nginx -> `10.0.0.49:18080`
 - App server: `182.44.14.229` / `10.0.0.49`, `/opt/ai-portal`
 - Services: `ai-portal-auth` (FastAPI/Uvicorn `127.0.0.1:8100`), `ai-portal-api` (`127.0.0.1:8080`), `ai-portal-web` (Next `127.0.0.1:3010` in Docker)
-- Domains: `portal.mizhike.com`, `edu.mizhike.com`, `app.mizhike.com`, `admin.mizhike.com`, `auth.mizhike.com`
+- Domains: `portal.mizhike.com`, `edu.mizhike.com`, `app.mizhike.com`, `admin.mizhike.com`, `auth.mizhike.com`, `engineer.mizhike.com`, `college.mizhike.com`, `youth.mizhike.com`, `skills.mizhike.com`, `global.mizhike.com`, `enterprise.mizhike.com`, `educator.mizhike.com`
+- `career.mizhike.com` remains the Career Platform host and is reserved from Portal binding.
 - nginx upload limit: `client_max_body_size 8m` on both edge and app nginx for 004A media uploads.
 
 ### Release / rollback

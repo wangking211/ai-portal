@@ -32,7 +32,6 @@ export default async function WorkDetailPage({
     );
   }
   const item = result.item;
-  const creator = item.creators[0];
   return (
     <SiteChrome site={{ ...site, locale: site.locale }} currentPath="/works">
       <article className="site-section">
@@ -47,15 +46,25 @@ export default async function WorkDetailPage({
               <p>{item.summary}</p>
               <p>评价类型：{item.review_kind === "teacher_review" ? "导师教学评价（非正式测评）" : item.review_kind}</p>
               {item.institution_display_name ? <p>机构：{item.institution_display_name}</p> : null}
-              {creator?.profile_slug ? (
-                <p>
-                  作者：
-                  <a href={localeHref(`/u/${creator.profile_slug}`, site.locale)}>{creator.display_name}</a>
-                </p>
-              ) : (
-                <p>作者：{creator?.display_name || "公开作者"}</p>
-              )}
+              <p>
+                作者：
+                {item.creators.length
+                  ? item.creators.map((person, index) => (
+                      <span key={`${person.profile_slug}-${index}`}>
+                        {index ? "、" : ""}
+                        {person.profile_slug ? (
+                          <a href={localeHref(`/u/${person.profile_slug}`, site.locale)}>{person.display_name}</a>
+                        ) : (
+                          person.display_name || "公开作者"
+                        )}
+                        {person.role ? `（${person.role}）` : ""}
+                      </span>
+                    ))
+                  : "公开作者"}
+              </p>
+              <p>评价来源仅展示已授权的教学评价类型，不含私有成绩。</p>
               <p>交易状态：仅展示</p>
+              <p>如发现未授权公开，请通过站点咨询入口举报。</p>
               {item.experience_href ? (
                 <p>
                   <a href={item.experience_href} rel="noopener noreferrer">

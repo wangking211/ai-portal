@@ -1,0 +1,82 @@
+[
+  {
+    "id": "engineering-mentor",
+    "title": "AI 工程项目导师",
+    "kind": "human_role_template",
+    "expertise": "LLM、RAG、Agent、API 集成和部署验收",
+    "verificationRequired": "代码演示、工程交付证据、试讲",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  },
+  {
+    "id": "industry-mentor",
+    "title": "专业融合与企业实训导师",
+    "kind": "human_role_template",
+    "expertise": "专业课程、行业任务、校企项目及实践评价",
+    "verificationRequired": "授权案例、教学试讲、项目评价依据",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  },
+  {
+    "id": "school-teacher",
+    "title": "中小学学科与科创教师",
+    "kind": "human_role_template",
+    "expertise": "适龄教学、学科引导、科学探究与数字安全",
+    "verificationRequired": "核验任教资格或校方聘任、监护与安全培训",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  },
+  {
+    "id": "career-coach",
+    "title": "职业发展与技能导师",
+    "kind": "human_role_template",
+    "expertise": "岗位能力诊断、职业路径、作品集辅导",
+    "verificationRequired": "职业咨询或行业经历证据、案例授权",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  },
+  {
+    "id": "academic-mentor",
+    "title": "国际学术与规划导师",
+    "kind": "human_role_template",
+    "expertise": "语言、学术写作、学术诚信及规划信息核验",
+    "verificationRequired": "资格和实际经历、真实院校信息，不保证录取",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  },
+  {
+    "id": "enterprise-trainer",
+    "title": "企业 AI 业务及人才发展导师",
+    "kind": "human_role_template",
+    "expertise": "岗位任务、流程优化、人才培养与组织治理",
+    "verificationRequired": "企业项目评价或授权案例、交付能力证明",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  },
+  {
+    "id": "faculty-coach",
+    "title": "AI 教研与教学运营导师",
+    "kind": "human_role_template",
+    "expertise": "备课、课程生产、AI 教师策略、督学与教学质量",
+    "verificationRequired": "教研成果、课程样例、试讲审核",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  },
+  {
+    "id": "ai-course-tutor",
+    "title": "课程 AI 导师",
+    "kind": "ai_role_template",
+    "expertise": "课程版本内分步提示、练习反馈、提醒、转人工",
+    "verificationRequired": "DeepTutor 配置、知识版本、课程边界、适龄策略、人工接管测试",
+    "profileRefs": [],
+    "state": "draft",
+    "publicProfileAllowed": false
+  }
+]

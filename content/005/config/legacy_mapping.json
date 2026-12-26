@@ -1,0 +1,55 @@
+{
+  "policy": "preserve published pointers; reviewed mapping only; no old direction assumed equivalent to real course",
+  "mappings": [
+    {
+      "oldSlug": "gen-101",
+      "newRefs": [
+        "GEN-101"
+      ]
+    },
+    {
+      "oldSlug": "aigc-101",
+      "newRefs": [
+        "PR-02",
+        "AIG-101"
+      ]
+    },
+    {
+      "oldSlug": "agent-101",
+      "newRefs": [
+        "APP-103",
+        "FDE-204"
+      ]
+    },
+    {
+      "oldSlug": "fde-path",
+      "newRefs": [
+        "PR-04",
+        "PR-05"
+      ]
+    },
+    {
+      "oldSlug": "k12-literacy",
+      "newRefs": [
+        "PR-07",
+        "PR-08",
+        "PR-09"
+      ]
+    },
+    {
+      "oldSlug": "academic-bridge",
+      "newRefs": [
+        "PR-14",
+        "PR-15"
+      ]
+    },
+    {
+      "oldSlug": "business-ai",
+      "newRefs": [
+        "PR-18",
+        "PR-19",
+        "PR-20"
+      ]
+    }
+  ]
+}

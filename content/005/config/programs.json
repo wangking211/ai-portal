@@ -1,0 +1,452 @@
+[
+  {
+    "id": "PR-01",
+    "slug": "pr-01",
+    "title": "AI 通识体验班",
+    "audience": "全体成人与高校零基础",
+    "hours": 8,
+    "courseRefs": [
+      "GEN-101"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "基本操作",
+    "outcome": "个人 AI 任务及安全核验。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-02",
+    "slug": "pr-02",
+    "title": "AIGC 创作班",
+    "audience": "设计、传媒、电商、运营及转行者",
+    "hours": 24,
+    "courseRefs": [
+      "AIG-101",
+      "AIG-102",
+      "AIG-103",
+      "AIG-104",
+      "AIG-105",
+      "AIG-106"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "GEN-101 或同等",
+    "outcome": "品牌内容包与授权记录。AIG-105 合规检查贯穿其他课程；按序学习，AIG-106 综合项目",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-03",
+    "slug": "pr-03",
+    "title": "AI 业务应用班",
+    "audience": "中高职、高校、企业职场",
+    "hours": 32,
+    "courseRefs": [
+      "GEN-101",
+      "APP-101",
+      "APP-102",
+      "APP-103",
+      "APP-104",
+      "APP-105"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "基本电脑操作",
+    "outcome": "一个知识或流程助手及真实测试记录。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-04",
+    "slug": "pr-04",
+    "title": "FDE 应用工程师主班",
+    "audience": "技术基础具备的大学生和转行技术人员",
+    "hours": 96,
+    "courseRefs": [
+      "FDE-201",
+      "FDE-202",
+      "FDE-203",
+      "FDE-204",
+      "FDE-205",
+      "FDE-206",
+      "FDE-207",
+      "FDE-208"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "GEN-101、GEN-104 或入学诊断等效",
+    "outcome": "可运行工程、部署验收、个人答辩。含 8 个模块共 96h；前置补课不计入96h；综合结业按理论20%、阶段实验30%、项目40%、个人答辩10%",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-05",
+    "slug": "pr-05",
+    "title": "FDE 零基础衔接班",
+    "audience": "零基础但拟走工程交付方向的成人",
+    "hours": 120,
+    "courseRefs": [
+      "GEN-101",
+      "GEN-104",
+      "FDE-201",
+      "FDE-202",
+      "FDE-203",
+      "FDE-204",
+      "FDE-205",
+      "FDE-206",
+      "FDE-207",
+      "FDE-208"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "基本操作",
+    "outcome": "基础脚本与完整 FDE 成果。120h=24h预备+96h主班，诊断达标可经教研确认免修预备模块",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-06",
+    "slug": "pr-06",
+    "title": "AI 产品与运营班",
+    "audience": "产品经理、运营、跨专业学员",
+    "hours": 32,
+    "courseRefs": [
+      "APP-106"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "GEN-101、APP-101 或诊断等效",
+    "outcome": "需求、原型、产品实验及迭代。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-07",
+    "slug": "pr-07",
+    "title": "小学 AI 启蒙",
+    "audience": "小学高年级",
+    "hours": 12,
+    "courseRefs": [
+      "SCH-101"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "教师监督及必要授权",
+    "outcome": "适龄小组作品与说明。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-08",
+    "slug": "pr-08",
+    "title": "初中 AI 科创",
+    "audience": "初中",
+    "hours": 16,
+    "courseRefs": [
+      "SCH-102"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "校方审核，与教师监督",
+    "outcome": "跨学科模拟实验与探究报告。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-09",
+    "slug": "pr-09",
+    "title": "高中 AI 研究性学习",
+    "audience": "高中",
+    "hours": 24,
+    "courseRefs": [
+      "SCH-103"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "学校确认数学及数据基础",
+    "outcome": "数据实验、研究报告与答辩。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-10",
+    "slug": "pr-10",
+    "title": "中职 AI+电商专业班",
+    "audience": "中职及相关专业",
+    "hours": 32,
+    "courseRefs": [
+      "GEN-101",
+      "AIG-101",
+      "AIG-104",
+      "APP-101",
+      "VOC-101"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "基本操作",
+    "outcome": "安全、合规的电商内容与客服原型。其他专业以授权项目替换选修，重新核算学时",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-11",
+    "slug": "pr-11",
+    "title": "高职/大专 AI+制造应用班",
+    "audience": "高职、大专工科及应用型学生",
+    "hours": 48,
+    "courseRefs": [
+      "GEN-101",
+      "APP-101",
+      "APP-102",
+      "APP-103",
+      "APP-104",
+      "VOC-102",
+      "APP-105"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "基本操作",
+    "outcome": "知识助手、工作流与行业案例。可替换为软件、文旅、商管专题；教研重算学时，补齐先修",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-12",
+    "slug": "pr-12",
+    "title": "高校 AI 科研创新班",
+    "audience": "本科和研究生",
+    "hours": 28,
+    "courseRefs": [
+      "GEN-101",
+      "VOC-106"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "专业基础",
+    "outcome": "可核验研究与展示。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-13",
+    "slug": "pr-13",
+    "title": "国内升学 AI 督学服务班",
+    "audience": "升学培训学员",
+    "hours": 28,
+    "courseRefs": [
+      "EXM-101",
+      "EXM-102",
+      "EXM-103"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "实际考试方向及学情已核对",
+    "outcome": "诊断、训练、复测及教师核验。28h 是一轮策略及专项学习样板，不替代学科正式授课或完整考试大纲；可按新诊断重复专题",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-14",
+    "slug": "pr-14",
+    "title": "国际学术衔接班",
+    "audience": "国际班与预留学学生",
+    "hours": 32,
+    "courseRefs": [
+      "INT-101",
+      "INT-102",
+      "INT-103",
+      "INT-104",
+      "INT-105"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "语言诊断",
+    "outcome": "本人英文研究项目及语言证据。32h 不含独立的留学申请服务",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-15",
+    "slug": "pr-15",
+    "title": "国际教育及留学准备综合班",
+    "audience": "计划出国学习学生",
+    "hours": 40,
+    "courseRefs": [
+      "INT-101",
+      "INT-102",
+      "INT-103",
+      "INT-104",
+      "INT-105",
+      "INT-106"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "语言诊断，顾问与家长授权按需",
+    "outcome": "真实学习档案、院校核验和申请清单。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-16",
+    "slug": "pr-16",
+    "title": "教师 AI 研修班",
+    "audience": "中小学、高校、培训教师",
+    "hours": 16,
+    "courseRefs": [
+      "TCH-101"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "教学经验",
+    "outcome": "教研审核教学包及示范课。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-17",
+    "slug": "pr-17",
+    "title": "课程开发与 AI 督学师资班",
+    "audience": "教研、讲师、机构运营",
+    "hours": 52,
+    "courseRefs": [
+      "TCH-101",
+      "TCH-102",
+      "TCH-103",
+      "TCH-104"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "普通教学与电脑操作经验",
+    "outcome": "课程版本、AI教师、多场景督学SOP及试讲。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-18",
+    "slug": "pr-18",
+    "title": "企业 AI 岗位赋能班",
+    "audience": "员工与基层业务管理者",
+    "hours": 24,
+    "courseRefs": [
+      "ENT-101"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "GEN-101 或诊断等效",
+    "outcome": "岗位原型与试点报告。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-19",
+    "slug": "pr-19",
+    "title": "企业 AI 战略与数字化业务转型",
+    "audience": "业务主管、管理者",
+    "hours": 40,
+    "courseRefs": [
+      "ENT-101",
+      "ENT-102"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "GEN-101 或诊断等效",
+    "outcome": "岗位助手及治理路线图。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-20",
+    "slug": "pr-20",
+    "title": "企业数字员工与人才运营进阶",
+    "audience": "企业管理、IT、HR",
+    "hours": 68,
+    "courseRefs": [
+      "ENT-101",
+      "ENT-102",
+      "ENT-103",
+      "ENT-104"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "GEN-101 或诊断等效",
+    "outcome": "数字员工工作包、岗位能力及培养方案。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-21",
+    "slug": "pr-21",
+    "title": "大学生职业发展与作品集",
+    "audience": "大学生、转行人员",
+    "hours": 18,
+    "courseRefs": [
+      "GEN-101",
+      "CAR-101"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "至少一个真实可展示项目",
+    "outcome": "作品集与发展计划。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-22",
+    "slug": "pr-22",
+    "title": "中小学学科个性化学练",
+    "audience": "适龄学生分学科分年级",
+    "hours": 48,
+    "courseRefs": [
+      "SCH-201",
+      "SCH-202",
+      "SCH-203",
+      "SCH-204"
+    ],
+    "courseSelection": "elective",
+    "prerequisites": "教师依据各学科教材、学情及授权选择",
+    "outcome": "分学科前后测及独立练习。四门为可选专题，不必全部报名；48h 是目录全部选修学时，实际学习按诊断安排",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  },
+  {
+    "id": "PR-23",
+    "slug": "pr-23",
+    "title": "FDE 高级工程与项目协作",
+    "audience": "FDE 结业人员或等效技术人员",
+    "hours": 16,
+    "courseRefs": [
+      "FDE-209"
+    ],
+    "courseSelection": "required",
+    "prerequisites": "FDE-208 或等效",
+    "outcome": "多 Agent 协作项目和运行证据。",
+    "sourceProgramId": null,
+    "sourceRevision": null,
+    "state": "draft",
+    "availability": "planned"
+  }
+]

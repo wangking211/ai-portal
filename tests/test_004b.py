@@ -174,7 +174,7 @@ def test_education_site_still_resolves(settings):
 
 def test_canonicalize_rejects_urls_ports_and_reserved():
     assert canonicalize_public_host("Engineer.Mizhike.COM") == "engineer.mizhike.com"
-    for bad in ("https://engineer.mizhike.com", "engineer.mizhike.com:443", "teacher.mizhike.com", "127.0.0.1"):
+    for bad in ("https://engineer.mizhike.com", "engineer.mizhike.com:443", "teacher.mizhike.com", "career.mizhike.com", "127.0.0.1"):
         try:
             canonicalize_public_host(bad)
             raise AssertionError(bad)

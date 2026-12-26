@@ -1,0 +1,29 @@
+id,task,area,expected,status,evidence
+A01,00,CI same SHA,python/frontend/browser/tls/staging全部通过；证书负向拒绝与正向TLS证据,NOT_RUN,本地 pytest 131 passed 与 frontend typecheck/lint 通过；同 SHA GitHub CI、browser/TLS/staging 本轮未跑
+A02,00,旧功能,004A/B已有页面、域名、SSO、权限测试无回归,PASS_LOCAL,python -m pytest -q：131 passed，含 test_004a/test_004b/test_innovation_ap01
+A03,01,导入,57课程、236单元、23方案、12产品、8角色草稿 dry-run；可重复不重写,PASS_LOCAL,tests/test_005.py catalog counts + education dry-run/idempotent draft import
+A04,01,事务,坏引用/跨租户/媒体未授权拒绝；导入原子回滚,PARTIAL,跨租户 403 与 CSRF 拒绝已测；dry-run 失败不写库。中途故障注入回滚未单独做负向用例
+A05,01,权限,编辑非审核、审核发布分权；并发409、CSRF否定,PASS_LOCAL,reviewer 不能导入；editor 不能发布 education；缺 CSRF 403；过期 expectedEditVersion 409
+A06,01,发布,绑定 pinned revision；共享更新不改旧站，逐站审核及回滚,PASS_LOCAL,发布 gen-101 后公开 revision=1；新草稿不改公开描述。回滚 API 已实现，本轮未做独立回滚用例
+A07,02,课程目录,分类筛选、搜索、学时/先修/模块/目标/成果/评价完整,PARTIAL,发布后 /courses overlay 与课程字段 API 已测；浏览器筛选与截图 NOT_RUN
+A08,02,课程详情,模块展开及移动端阅读；真实源下架禁报名,PARTIAL,详情 payload 含 modules 且 consultOnly=true；移动端与真实下架 NOT_RUN
+A09,02,培养方案,23方案共享课程，学时一致，PR22可选，旧slug保留,PASS_LOCAL,PR-22 elective 发布可读；未发布 typed 内容时不覆盖 CMS；/courses/aigc-101 不被课程 slug 抢占
+A10,02,报名,真实AICourse offer+SSO+entitlement；无映射仅咨询,PARTIAL,无 sourceCourseId 时仅咨询。真实 AICourse offer/SSO/entitlement NOT_RUN
+A11,03,产品,12详情及站点情境；能力证据、截图授权、registry CTA,PARTIAL,product-ai-course 发布后 features 均为 planned；12 个详情浏览器与 registry 入口 NOT_RUN
+A12,04,师资,无假姓名/头像，真实资料授权过期/撤回隐藏，跨站隔离,PASS_LOCAL,公开师资页仅角色模板，断言无虚构姓名；真实 profile 授权链路未接入
+A13,04,AI导师,明确AI标识、课程和知识版本绑定，人工接管,PARTIAL,ai-course-tutor 公开页标记 AI。真实 DeepTutor 课程/知识版本绑定 NOT_RUN
+A14,05,作品画廊,源授权才显示，筛选/有界分页/无预览空态,PARTIAL,flag 默认关闭；开启后的本地 stub 分页 limit=1。真实源与浏览器筛选 NOT_RUN
+A15,05,作品详情,安全衍生预览、作者多方同意、评价类型、关联课程,PARTIAL,详情展示全部已授权作者与评价类型。真实衍生预览媒体 NOT_RUN
+A16,05,机构展厅,真实org映射；跨组织/租户404，profile逐条授权,PASS_LOCAL,org-a-hall 映射可读；猜测 slug 404；无 listing slug 的 career_works 不展示
+A17,05,工作台,合法源选择、申请、撤回，重发需新revision/grant,PASS_LOCAL,沿用 innovation 工作台测试；005 未改作者手输他人 ID 的主路径
+A18,05,后台,审核/发布/撤回权限、源失效不发布、审计,PASS_LOCAL,沿用 innovation 审核发布与 source unavailable 测试
+A19,05,撤权,每次作品公开读回源，不缓存旧许可；失效隐藏/503,PASS_LOCAL,沿用 grant revoke 隐藏与 source unavailable 503
+A20,06,跨仓,2tenant × 2org真实源、服务audience、SSO issuer+sub，不用测试stub,BLOCKED,无真实 AICourse/Career 源合同与 2x2 隔离环境；Career 另仓未合并
+A21,06,安全,未成年/年龄未知/团队未同意不得公开；默认flag off,PASS_LOCAL,showcase flag 默认 false；innovation 未成年/团队同意负向测试仍通过
+A22,06,交易,未授权不开放，Portal不持订单或收费；Robot独立gate,NOT_RUN,本轮未做交易；公开作品仍 not_for_sale
+A23,07,AI运营,来源/prompt/trace、成本及人审，无虚假内容/自动发布,NOT_RUN,P1 未实施
+A24,07,咨询,同意、幂等、防重复、异常队列、关键承诺人工,NOT_RUN,P1 未实施；既有 LeadForm 未在本轮改验收
+A25,08,差异化,8站首屏/目录/详情/师资/作品差异布局与截图,NOT_RUN,typed renderer 复用现有 theme token；8 站截图未采集
+A26,08,移动,320/390/768/1440无横溢；iOS/Android/微信实机、键盘/焦点,NOT_RUN,补了单列/贴底 CTA/筛选抽屉样式；真机与四宽度实测未跑
+A27,08,性能,响应式图、懒加载、首屏和回退测量；作品源请求有预算,PARTIAL,作品列表改为有界窗口回源。Lighthouse/RUM NOT_RUN
+A28,ALL,生产门禁,书面批准、有效域/TLS、同SHA CI、许可、真实源；未完成维持草稿/关闭,NOT_RUN,未自动发布 005 内容库，未开作品 flag，未改 DNS/收费。默认 NO GO

@@ -256,6 +256,7 @@ class HttpShowcaseSource:
                 "summary": sanitize_text(str(item.get("summary") or ""), max_length=400),
                 "category": sanitize_text(str(item.get("category") or ""), max_length=40),
                 "role": sanitize_text(str(item.get("role") or ""), max_length=40),
+                "listing_slug": sanitize_text(str(item.get("listing_slug") or item.get("slug") or ""), max_length=64),
             })
         return PublicProfileProjection(
             slug=slug,

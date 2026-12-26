@@ -12,6 +12,7 @@ RESERVED_HOSTS = {
     "teacher.mizhike.com",
     "mtutor.mizhike.com",
     "mindos.mizhike.com",
+    "career.mizhike.com",
 }
 PROPOSED_SHARED_HOSTS = {
     "app.mizhike.com",

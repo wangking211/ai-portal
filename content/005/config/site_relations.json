@@ -1,0 +1,374 @@
+[
+  {
+    "siteId": "education",
+    "domain": "mizhike.com",
+    "brand": "Mizhike 知习行人才发展",
+    "programRefs": [
+      "PR-01",
+      "PR-02",
+      "PR-03",
+      "PR-04",
+      "PR-05",
+      "PR-06",
+      "PR-07",
+      "PR-08",
+      "PR-09",
+      "PR-10",
+      "PR-11",
+      "PR-12",
+      "PR-13",
+      "PR-14",
+      "PR-15",
+      "PR-16",
+      "PR-17",
+      "PR-18",
+      "PR-19",
+      "PR-20",
+      "PR-21",
+      "PR-22",
+      "PR-23"
+    ],
+    "courseRefs": [
+      "AIG-101",
+      "AIG-102",
+      "AIG-103",
+      "AIG-104",
+      "AIG-105",
+      "AIG-106",
+      "APP-101",
+      "APP-102",
+      "APP-103",
+      "APP-104",
+      "APP-105",
+      "APP-106",
+      "APP-107",
+      "CAR-101",
+      "ENT-101",
+      "ENT-102",
+      "ENT-103",
+      "ENT-104",
+      "EXM-101",
+      "EXM-102",
+      "EXM-103",
+      "FDE-201",
+      "FDE-202",
+      "FDE-203",
+      "FDE-204",
+      "FDE-205",
+      "FDE-206",
+      "FDE-207",
+      "FDE-208",
+      "FDE-209",
+      "GEN-101",
+      "GEN-102",
+      "GEN-103",
+      "GEN-104",
+      "INT-101",
+      "INT-102",
+      "INT-103",
+      "INT-104",
+      "INT-105",
+      "INT-106",
+      "SCH-101",
+      "SCH-102",
+      "SCH-103",
+      "SCH-201",
+      "SCH-202",
+      "SCH-203",
+      "SCH-204",
+      "TCH-101",
+      "TCH-102",
+      "TCH-103",
+      "TCH-104",
+      "VOC-101",
+      "VOC-102",
+      "VOC-103",
+      "VOC-104",
+      "VOC-105",
+      "VOC-106"
+    ],
+    "productRefs": [
+      "ai-platform",
+      "mind-os",
+      "reading-intelligence",
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "career-platform",
+      "ai-talent",
+      "content-intelligence",
+      "skillseekers",
+      "device-control",
+      "robot"
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "industry-mentor",
+      "school-teacher",
+      "career-coach",
+      "academic-mentor",
+      "enterprise-trainer",
+      "faculty-coach",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  },
+  {
+    "siteId": "ai-engineer",
+    "domain": "engineer.mizhike.com",
+    "brand": "知习行 AI 工程师学院",
+    "programRefs": [
+      "PR-01",
+      "PR-04",
+      "PR-05",
+      "PR-23"
+    ],
+    "courseRefs": [
+      "GEN-101",
+      "FDE-201",
+      "FDE-202",
+      "FDE-203",
+      "FDE-204",
+      "FDE-205",
+      "FDE-206",
+      "FDE-207",
+      "FDE-208",
+      "GEN-104",
+      "FDE-209",
+      "GEN-103"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "career-platform",
+      "mind-os",
+      "reading-intelligence"
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  },
+  {
+    "siteId": "college-talent",
+    "domain": "college.mizhike.com",
+    "brand": "知习行高校与职教人才学院",
+    "programRefs": [
+      "PR-01",
+      "PR-03",
+      "PR-10",
+      "PR-11",
+      "PR-12",
+      "PR-21"
+    ],
+    "courseRefs": [
+      "GEN-101",
+      "APP-101",
+      "APP-102",
+      "APP-103",
+      "APP-104",
+      "APP-105",
+      "AIG-101",
+      "AIG-104",
+      "VOC-101",
+      "VOC-102",
+      "VOC-106",
+      "CAR-101",
+      "VOC-103",
+      "VOC-104",
+      "VOC-105"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "assessment",
+      "career-platform",
+      "mind-os"
+    ],
+    "facultyRoleRefs": [
+      "industry-mentor",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  },
+  {
+    "siteId": "youth-ai",
+    "domain": "youth.mizhike.com",
+    "brand": "知习行青少年 AI 学院",
+    "programRefs": [
+      "PR-07",
+      "PR-08",
+      "PR-09",
+      "PR-13",
+      "PR-22"
+    ],
+    "courseRefs": [
+      "SCH-101",
+      "SCH-102",
+      "SCH-103",
+      "EXM-101",
+      "EXM-102",
+      "EXM-103",
+      "SCH-201",
+      "SCH-202",
+      "SCH-203",
+      "SCH-204"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "reading-intelligence"
+    ],
+    "facultyRoleRefs": [
+      "school-teacher",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  },
+  {
+    "siteId": "career-skills",
+    "domain": "career.mizhike.com",
+    "brand": "知习行职业技能学院",
+    "programRefs": [
+      "PR-01",
+      "PR-02",
+      "PR-03",
+      "PR-06",
+      "PR-21"
+    ],
+    "courseRefs": [
+      "GEN-101",
+      "AIG-101",
+      "AIG-102",
+      "AIG-103",
+      "AIG-104",
+      "AIG-105",
+      "AIG-106",
+      "APP-101",
+      "APP-102",
+      "APP-103",
+      "APP-104",
+      "APP-105",
+      "APP-106",
+      "CAR-101",
+      "GEN-102",
+      "GEN-103",
+      "APP-107"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "career-platform"
+    ],
+    "facultyRoleRefs": [
+      "career-coach",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  },
+  {
+    "siteId": "global-education",
+    "domain": "global.mizhike.com",
+    "brand": "知习行国际教育学院",
+    "programRefs": [
+      "PR-14",
+      "PR-15"
+    ],
+    "courseRefs": [
+      "INT-101",
+      "INT-102",
+      "INT-103",
+      "INT-104",
+      "INT-105",
+      "INT-106"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "assessment",
+      "career-platform"
+    ],
+    "facultyRoleRefs": [
+      "academic-mentor",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  },
+  {
+    "siteId": "enterprise-ai",
+    "domain": "enterprise.mizhike.com",
+    "brand": "知习行企业 AI 人才学院",
+    "programRefs": [
+      "PR-03",
+      "PR-18",
+      "PR-19",
+      "PR-20"
+    ],
+    "courseRefs": [
+      "GEN-101",
+      "APP-101",
+      "APP-102",
+      "APP-103",
+      "APP-104",
+      "APP-105",
+      "ENT-101",
+      "ENT-102",
+      "ENT-103",
+      "ENT-104"
+    ],
+    "productRefs": [
+      "ai-talent",
+      "assessment",
+      "ai-course",
+      "mind-os",
+      "career-platform"
+    ],
+    "facultyRoleRefs": [
+      "enterprise-trainer",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  },
+  {
+    "siteId": "educator-ai",
+    "domain": "educator.mizhike.com",
+    "brand": "知习行 AI 教师发展中心",
+    "programRefs": [
+      "PR-16",
+      "PR-17"
+    ],
+    "courseRefs": [
+      "TCH-101",
+      "TCH-102",
+      "TCH-103",
+      "TCH-104",
+      "GEN-102"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "mind-os",
+      "assessment"
+    ],
+    "facultyRoleRefs": [
+      "faculty-coach",
+      "ai-course-tutor"
+    ],
+    "publicationState": "draft",
+    "worksPolicy": "disabled_pending_joint_gate"
+  }
+]

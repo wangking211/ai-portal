@@ -49,9 +49,41 @@ export type Block = {
   variant?: string;
   actions?: BlockAction[];
   items?: BlockItem[];
+  entityId?: string;
+  revision?: number;
+  resolved?: TypedCard & { payload?: Record<string, unknown> };
 };
 
-export type PagePayload = { seo: { title: string; description: string }; blocks: Block[]; schemaVersion?: string };
+export type TypedCard = {
+  entityId: string;
+  type: string;
+  slug: string;
+  href: string;
+  title: string;
+  summary: string;
+  hours?: number | null;
+  audience?: string | null;
+  category?: string | null;
+  availability?: string;
+  aiLabeled?: boolean;
+  courseSelection?: string | null;
+};
+
+export type TypedPayload = {
+  kind: string;
+  items?: TypedCard[];
+  item?: TypedCard & {
+    payload: Record<string, unknown>;
+    revision: number;
+    availability: string;
+    enrollOpen: boolean;
+    consultOnly: boolean;
+    courses?: { id: string; slug: string | null; title: string; hours: number | null; unpublished?: boolean }[];
+    facultyPending?: boolean;
+  };
+};
+
+export type PagePayload = { seo: { title: string; description: string }; blocks: Block[]; schemaVersion?: string; typed?: TypedPayload };
 
 export type SitePayload = {
   siteId: string;
@@ -77,6 +109,7 @@ export type PublicPagePayload = {
   revision: number;
   route: string;
   page: PagePayload;
+  typed?: TypedPayload;
   site: {
     brand: string;
     theme: string;

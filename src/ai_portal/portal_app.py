@@ -33,6 +33,9 @@ from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pk
 from .portal_store import PortalStore, PublishBlocked
 from .sanitize import sanitize_contact, sanitize_text
 from .seed import seed_portal
+from .content_public import apply_content_refs, overlay_public_typed, typed_sitemap_routes
+from .content_routes import register_content_routes
+from .content_store import ContentStore
 from .showcase_routes import build_source, register_showcase_routes, showcase_nav
 from .showcase_store import ShowcaseStore
 
@@ -77,6 +80,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     apply_migrations(conn, kind="portal")
     seed_portal(conn, settings)
     store = PortalStore(conn)
+    content_store = ContentStore(conn)
     fernet = ensure_fernet(settings.data_dir / "lead.key")
     hmac_secret = settings.hmac_secret or ensure_text_secret(settings.hmac_secret_path)
     directory_token = settings.directory_token or (
@@ -92,6 +96,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
     app.state.settings = settings
     app.state.store = store
+    app.state.content = content_store
     app.state.db = conn
     app.state.directory = directory
 
@@ -512,6 +517,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             or path.startswith("/api/public/works")
             or path.startswith("/api/public/profiles")
             or path.startswith("/api/public/orgs")
+            or path.startswith("/api/public/content")
             or path.startswith("/preview")
             or path.startswith("/admin")
             or path.startswith("/workspace")
@@ -615,10 +621,19 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail="invalid route") from exc
         chosen = _public_locale(binding, locale)
         site = cached_published_site(binding.site_id, chosen)
-        if not site or normalized not in site["pages"]:
+        if not site:
+            raise HTTPException(status_code=404, detail="unpublished")
+        typed = overlay_public_typed(content_store, binding.site_id, chosen, normalized)
+        if typed:
+            page = {"seo": typed["seo"], "blocks": typed["blocks"], "schemaVersion": "portal.cms/v2"}
+        elif normalized not in site["pages"]:
             raise HTTPException(status_code=404, detail="page not found")
-        page = site["pages"][normalized]
-        cache = "public, max-age=60" if settings.app_env == "production" else "no-store"
+        else:
+            page = dict(site["pages"][normalized])
+            page["blocks"] = apply_content_refs(content_store, binding.site_id, chosen, list(page.get("blocks") or []))
+        cache = "no-store" if typed or any(block.get("type") == "content_ref" for block in page.get("blocks") or []) else (
+            "public, max-age=60" if settings.app_env == "production" else "no-store"
+        )
         root_canonical = canonical_for(binding, "/")
         languages = {
             item: (root_canonical if item == binding.locale else f"{root_canonical}?locale={item}")
@@ -654,6 +669,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "languages": languages,
             "robots": "index,follow" if settings.app_env == "production" else "noindex,nofollow",
         }
+        if typed:
+            payload["typed"] = typed["typed"]
+            payload["page"]["typed"] = typed["typed"]
         etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-{normalized.strip("/") or "home"}"'
         headers = {"Cache-Control": cache, "ETag": etag}
         if request.headers.get("if-none-match") == etag:
@@ -770,6 +788,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 except (SourceDenied, SourceUnavailable):
                     continue
                 routes.append(f"/works/{listing['slug']}")
+        for extra in typed_sitemap_routes(content_store, binding.site_id, chosen):
+            if extra not in routes:
+                routes.append(extra)
         for route in routes:
             loc = canonical_for(binding, route)
             if chosen != binding.locale:
@@ -2065,6 +2086,19 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 
     listings = ShowcaseStore(conn)
     app.state.showcase_source = build_source(settings)
+    register_content_routes(
+        app,
+        store=store,
+        content=content_store,
+        conn=conn,
+        binding_or_404=binding_or_404,
+        require_session=require_session,
+        require_perm=require_perm,
+        require_csrf=require_csrf,
+        require_site_permission=require_site_permission,
+        has_perm=has_perm,
+        accessible_sites=accessible_sites,
+    )
     register_showcase_routes(
         app,
         settings=settings,
