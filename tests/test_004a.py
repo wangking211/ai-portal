@@ -14,7 +14,7 @@ from tests.helpers import bind_session, cms_cas, csrf_token
 
 ROOT = Path(__file__).resolve().parents[1]
 PNG_1X1 = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII="
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQTzgOAAHQAT/mlJu5AAAAAElFTkSuQmCC"
 )
 
 

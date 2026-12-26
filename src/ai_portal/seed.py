@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from .config import Settings
-from .media_upload import inspect_image, sha256_hex, store_blob
+from .media_upload import generate_image_variants, inspect_image, sha256_hex, store_blob
 from .passwords import hash_password
 from .paths import REPO_ROOT, resource_dir
 
@@ -179,12 +179,16 @@ def seed_catalog_drafts(conn: sqlite3.Connection, settings: Settings) -> None:
             except ValueError:
                 continue
             storage_path = store_blob(settings.data_dir, site_id, asset_id, ext, data)
+            try:
+                variants = generate_image_variants(settings.data_dir, site_id, asset_id, data)
+            except Exception:
+                variants = {}
             conn.execute(
                 """
                 INSERT OR IGNORE INTO media_assets (
                   site_id, asset_id, tenant_id, filename, mime, size, sha256, width, height, alt, source, license,
-                  approval_state, created_by, approved_by, approved_at, created_at, storage_path
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'review_required', 'seed', NULL, NULL, ?, ?)
+                  approval_state, created_by, approved_by, approved_at, created_at, storage_path, variants
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'review_required', 'seed', NULL, NULL, ?, ?, ?)
                 """,
                 (
                     site_id,
@@ -201,6 +205,7 @@ def seed_catalog_drafts(conn: sqlite3.Connection, settings: Settings) -> None:
                     str(asset.get("license") or ""),
                     _now(),
                     storage_path,
+                    json.dumps(variants, ensure_ascii=False, separators=(",", ":")),
                 ),
             )
         existing = conn.execute(

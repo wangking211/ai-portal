@@ -26,7 +26,7 @@ from .crypto import contact_hmac, ensure_fernet, ensure_text_secret, payload_has
 from .db import apply_migrations, thread_connection
 from .directory import DirectoryClient, DirectoryUnavailable
 from .hosts import SINGLE_HOSTS, normalize_host, resolve_request_host, surface_allows
-from .media_upload import MAX_UPLOAD_BYTES, MediaRejected, inspect_image, sha256_hex, store_blob
+from .media_upload import MAX_UPLOAD_BYTES, MediaRejected, generate_image_variants, inspect_image, sha256_hex, store_blob
 from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pkce_pair, verify_id_token
 from .portal_store import PortalStore, PublishBlocked
 from .sanitize import sanitize_contact, sanitize_text
@@ -380,6 +380,15 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "height": int(row["height"]),
                 "mime": row["mime"],
             }
+            try:
+                variants = json.loads(row.get("variants") or "{}")
+            except (TypeError, json.JSONDecodeError):
+                variants = {}
+            if isinstance(variants, dict) and variants:
+                srcset = []
+                for width in sorted((int(key) for key in variants.keys())):
+                    srcset.append(f"{url}&w={width} {width}w")
+                entry["srcSet"] = ", ".join(srcset)
             if preview:
                 entry["approvalState"] = row["approval_state"]
             media[asset_id] = entry
@@ -612,6 +621,20 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="media not found")
         base = (settings.data_dir / "media").resolve()
         target = (settings.data_dir / str(row["storage_path"])).resolve()
+        mime = row["mime"]
+        etag = f'"media-{row["sha256"]}"'
+        width_param = request.query_params.get("w")
+        if width_param is not None:
+            try:
+                variants = json.loads(row.get("variants") or "{}")
+            except (TypeError, json.JSONDecodeError):
+                variants = {}
+            variant = variants.get(str(width_param)) if isinstance(variants, dict) else None
+            if not isinstance(variant, dict) or not variant.get("path"):
+                raise HTTPException(status_code=404, detail="media variant not found")
+            target = (settings.data_dir / str(variant["path"])).resolve()
+            mime = str(variant.get("mime") or "image/webp")
+            etag = f'"media-{row["sha256"]}-{width_param}"'
         try:
             target.relative_to(base)
         except ValueError as exc:
@@ -620,7 +643,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="media not found")
         fingerprint = str(row["sha256"])[:12]
         versioned = request.query_params.get("v") == fingerprint
-        etag = f'"media-{row["sha256"]}"'
         if preview:
             cache_control = "private, no-store"
         elif settings.app_env == "production" and versioned:
@@ -639,7 +661,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             headers["X-Robots-Tag"] = "noindex, nofollow"
         if request.headers.get("if-none-match") == etag:
             return Response(status_code=304, headers=headers)
-        return FileResponse(target, media_type=row["mime"], headers=headers)
+        return FileResponse(target, media_type=mime, headers=headers)
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request, locale: str | None = None):
@@ -1307,6 +1329,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         source = sanitize_text(str(form.get("source") or ""), max_length=200)
         license_text = sanitize_text(str(form.get("license") or ""), max_length=200)
         relative = store_blob(settings.data_dir, site_id, asset_id, ext, data)
+        try:
+            variants = generate_image_variants(settings.data_dir, site_id, asset_id, data)
+        except MediaRejected as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         store.register_media(
             site_id=site_id,
             tenant_id=site["tenant_id"],
@@ -1323,6 +1349,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             storage_path=relative,
             created_by=user["subjectId"],
             approval_state="pending",
+            variants=variants,
         )
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="media_upload")
         return JSONResponse(

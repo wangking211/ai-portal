@@ -120,3 +120,56 @@ def store_blob(data_dir: Path, site_id: str, asset_id: str, ext: str, data: byte
     temp.write_bytes(data)
     temp.replace(target)
     return relative.as_posix()
+
+
+VARIANT_WIDTHS = (480, 960, 1280)
+
+
+def generate_image_variants(
+    data_dir: Path,
+    site_id: str,
+    asset_id: str,
+    data: bytes,
+    widths: tuple[int, ...] = VARIANT_WIDTHS,
+    quality: int = 82,
+) -> dict[str, dict[str, object]]:
+    """Fully decode with Pillow, strip metadata by re-encoding, and write responsive WebP variants."""
+    try:
+        from io import BytesIO
+        from PIL import Image, ImageOps
+    except ImportError:
+        return {}
+    try:
+        with Image.open(BytesIO(data)) as opened:
+            opened.load()
+            image = ImageOps.exif_transpose(opened)
+            if image.mode in {"P", "LA"}:
+                image = image.convert("RGBA")
+            elif image.mode not in {"RGB", "RGBA"}:
+                image = image.convert("RGB")
+            original_width, original_height = image.size
+            variants: dict[str, dict[str, object]] = {}
+            for width in sorted(set(widths)):
+                if width >= original_width:
+                    continue
+                height = max(1, round(original_height * width / original_width))
+                resized = image.resize((width, height), Image.Resampling.LANCZOS)
+                output = BytesIO()
+                resized.save(output, format="WEBP", quality=quality, method=4)
+                blob = output.getvalue()
+                relative = Path("media") / site_id / f"{asset_id}-{width}.webp"
+                target = data_dir / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temp = target.with_suffix(target.suffix + ".tmp")
+                temp.write_bytes(blob)
+                temp.replace(target)
+                variants[str(width)] = {
+                    "path": relative.as_posix(),
+                    "width": width,
+                    "height": height,
+                    "mime": "image/webp",
+                    "size": len(blob),
+                }
+            return variants
+    except Exception as exc:
+        raise MediaRejected("image decode failed") from exc

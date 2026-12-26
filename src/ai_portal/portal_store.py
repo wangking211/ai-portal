@@ -613,6 +613,7 @@ class PortalStore:
         approval_state: str = "pending",
         approved_by: str | None = None,
         approved_at: str | None = None,
+        variants: dict[str, Any] | None = None,
     ) -> None:
         if not ID_RE.fullmatch(asset_id):
             raise ValueError("invalid assetId")
@@ -629,12 +630,12 @@ class PortalStore:
                 """
                 INSERT INTO media_assets (
                   site_id, asset_id, tenant_id, filename, mime, size, sha256, width, height, alt, source, license,
-                  approval_state, created_by, approved_by, approved_at, created_at, storage_path
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  approval_state, created_by, approved_by, approved_at, created_at, storage_path, variants
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(site_id, asset_id) DO UPDATE SET
                   filename = excluded.filename, mime = excluded.mime, size = excluded.size, sha256 = excluded.sha256,
                   width = excluded.width, height = excluded.height, alt = excluded.alt, source = excluded.source,
-                  license = excluded.license, storage_path = excluded.storage_path
+                  license = excluded.license, storage_path = excluded.storage_path, variants = excluded.variants
                 """,
                 (
                     site_id,
@@ -655,8 +656,17 @@ class PortalStore:
                     approved_at,
                     utcnow(),
                     storage_path,
+                    json.dumps(variants or {}, ensure_ascii=False, separators=(",", ":")),
                 ),
             )
+
+    def update_media_variants(self, site_id: str, asset_id: str, variants: dict[str, Any]) -> bool:
+        with self.conn:
+            cursor = self.conn.execute(
+                "UPDATE media_assets SET variants = ? WHERE site_id = ? AND asset_id = ?",
+                (json.dumps(variants, ensure_ascii=False, separators=(",", ":")), site_id, asset_id),
+            )
+        return cursor.rowcount > 0
 
     def approve_media(self, site_id: str, asset_id: str, actor: str) -> bool:
         with self.conn:

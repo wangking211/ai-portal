@@ -15,7 +15,7 @@ from ai_portal.db import apply_migrations, connect, thread_connection
 from ai_portal.portal_app import create_portal_app
 
 PNG_1X1 = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII="
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQTzgOAAHQAT/mlJu5AAAAAElFTkSuQmCC"
 )
 
 
