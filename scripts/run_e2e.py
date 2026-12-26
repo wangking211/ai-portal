@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 FRONTEND = ROOT / "frontend"
 PORTS = (8100, 8080, 3010, 8201, 8202)
+DEFAULT_SCRIPT = "e2e_003.mjs"
+SCRIPTS = {DEFAULT_SCRIPT, "e2e_005r3.mjs"}
 
 
 def _port_listening(port: int) -> bool:
@@ -114,6 +116,9 @@ def _wait_ports_released(timeout: float = 15.0) -> None:
 
 
 def main() -> None:
+    script = os.environ.get("AI_PORTAL_E2E_SCRIPT", DEFAULT_SCRIPT)
+    if script not in SCRIPTS:
+        raise SystemExit(f"unknown e2e script: {script}")
     for port in PORTS:
         if not _port_free(port):
             raise SystemExit(f"port {port} is already in use")
@@ -173,10 +178,16 @@ def main() -> None:
         e2e_env = env.copy()
         e2e_env["NODE_PATH"] = str(FRONTEND / "node_modules")
         e2e_env["AI_PORTAL_BUILD_ID"] = (FRONTEND / ".next" / "BUILD_ID").read_text(encoding="utf-8").strip()
-        fail_check = subprocess.run([node, str(ROOT / "scripts" / "e2e_003.mjs"), "--self-check-fail"], cwd=ROOT, env=e2e_env)
+        fail_check = subprocess.run([node, str(ROOT / "scripts" / script), "--self-check-fail"], cwd=ROOT, env=e2e_env)
         if fail_check.returncode == 0:
             raise SystemExit("intentional FAIL case did not return non-zero")
-        result = subprocess.run([node, str(ROOT / "scripts" / "e2e_003.mjs")], cwd=ROOT, env=e2e_env)
+        result = subprocess.run([node, str(ROOT / "scripts" / script)], cwd=ROOT, env=e2e_env)
+        if script != DEFAULT_SCRIPT:
+            meta = {"script": script, "buildId": e2e_env["AI_PORTAL_BUILD_ID"], "intentionalFailExit": fail_check.returncode, "exit": result.returncode}
+            (evidence_dir / f"{Path(script).stem}-run-meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+            if result.returncode != 0:
+                raise SystemExit(result.returncode)
+            return
         meta = {
             "buildId": e2e_env["AI_PORTAL_BUILD_ID"],
             "requirementsLockSha256": _sha256(ROOT / "requirements.lock"),

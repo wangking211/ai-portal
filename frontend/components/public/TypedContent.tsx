@@ -1,20 +1,54 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import type { TypedPayload } from "@/lib/api";
 import { localeHref } from "@/lib/localeHref";
 
-type CourseModule = { id: string; title: string; hours: number; summary: string };
+type CourseModule = { id: string; title: string; hours: number; summary: string; objectives?: string[]; practice?: string };
+type ProgramStage = { id: string; title: string; goal?: string; courseRefs?: string[]; required?: boolean };
+
+const PreviewModeContext = createContext(false);
+
+/** Outbound link that becomes an inert, non-focusable label inside a draft preview. */
+function OutLink({ href, locale, className, children }: { href: string; locale: string; className?: string; children: React.ReactNode }) {
+  const previewMode = useContext(PreviewModeContext);
+  if (previewMode) {
+    return (
+      <span className={className} aria-disabled="true" data-preview-inert="true">
+        {children}
+      </span>
+    );
+  }
+  return (
+    <a className={className} href={localeHref(href, locale)}>
+      {children}
+    </a>
+  );
+}
+
+function textList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map((item) => String(item)).filter(Boolean) : [];
+}
 
 export function TypedContent({
   typed,
   locale,
   youthGate = false,
+  previewMode = false,
 }: {
   typed: TypedPayload;
   locale: string;
   youthGate?: boolean;
+  previewMode?: boolean;
 }) {
+  return (
+    <PreviewModeContext.Provider value={previewMode}>
+      <TypedBody typed={typed} locale={locale} youthGate={youthGate} />
+    </PreviewModeContext.Provider>
+  );
+}
+
+function TypedBody({ typed, locale, youthGate }: { typed: TypedPayload; locale: string; youthGate: boolean }) {
   if (typed.kind.endsWith("_list") || typed.kind === "faculty_list") {
     return <TypedDirectory typed={typed} locale={locale} />;
   }
@@ -99,11 +133,11 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
               <ul className="typed-grid">
                 {humans.map((item) => (
                   <li key={item.entityId}>
-                    <a className="typed-card" href={localeHref(item.href, locale)}>
+                    <OutLink className="typed-card" href={item.href} locale={locale}>
                       <p className="typed-meta">教学角色</p>
                       <h2>{item.title}</h2>
                       <p>{item.summary}</p>
-                    </a>
+                    </OutLink>
                   </li>
                 ))}
               </ul>
@@ -115,11 +149,11 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
               <ul className="typed-grid">
                 {ais.map((item) => (
                   <li key={item.entityId}>
-                    <a className="typed-card" href={localeHref(item.href, locale)}>
+                    <OutLink className="typed-card" href={item.href} locale={locale}>
                       <p className="typed-meta">AI 导师</p>
                       <h2>{item.title}</h2>
                       <p>{item.summary}</p>
-                    </a>
+                    </OutLink>
                   </li>
                 ))}
               </ul>
@@ -131,7 +165,7 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
           <ul className="typed-grid">
             {filtered.map((item) => (
               <li key={item.entityId}>
-                <a className="typed-card" href={localeHref(item.href, locale)}>
+                <OutLink className="typed-card" href={item.href} locale={locale}>
                   <p className="typed-meta">
                     {item.aiLabeled ? "AI 导师 · " : ""}
                     {item.hours ? `${item.hours} 学时 · ` : ""}
@@ -139,7 +173,7 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
                   </p>
                   <h2>{item.title}</h2>
                   <p>{item.summary}</p>
-                </a>
+                </OutLink>
               </li>
             ))}
           </ul>
@@ -149,27 +183,59 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
   );
 }
 
+function Facts({ rows }: { rows: [string, unknown][] }) {
+  const shown = rows.filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== "");
+  if (!shown.length) return null;
+  return (
+    <dl className="typed-facts">
+      {shown.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{String(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function CourseDetail({ typed, locale, youthGate }: { typed: TypedPayload; locale: string; youthGate: boolean }) {
   const item = typed.item!;
   const payload = item.payload;
   const modules = (payload.modules as CourseModule[]) || [];
+  const objectives = textList(payload.objectives);
   const [expandAll, setExpandAll] = useState(false);
   return (
     <article className="typed-detail">
       <section className="site-section">
         <div className="site-wrap typed-detail-grid">
           <div>
-            <p className="typed-kicker">{String(payload.id || item.slug)} · {item.hours} 学时</p>
+            <p className="typed-kicker">
+              {String(payload.id || item.slug)} · {String(item.hours ?? payload.hours ?? "")} 学时
+              {payload.level ? ` · ${String(payload.level)}` : ""}
+            </p>
             <h1>{item.title}</h1>
             <p>{String(payload.description || item.summary)}</p>
-            <dl className="typed-facts">
-              <div><dt>适用对象</dt><dd>{String(payload.audience || "")}</dd></div>
-              <div><dt>先修</dt><dd>{String(payload.prerequisites || "")}</dd></div>
-              <div><dt>教学方式</dt><dd>{String(payload.teachingMode || "")}</dd></div>
-              <div><dt>学习成果</dt><dd>{String(payload.outcome || "")}</dd></div>
-              <div><dt>验收</dt><dd>{String(payload.acceptance || "")}</dd></div>
-              <div><dt>评价</dt><dd>{String(payload.evaluation || "")}</dd></div>
-            </dl>
+            <Facts
+              rows={[
+                ["适用对象", payload.audience],
+                ["先修", payload.prerequisites],
+                ["阶段", payload.stage],
+                ["教学方式", payload.teachingMode],
+                ["学习成果", payload.outcome],
+                ["验收", payload.acceptance],
+                ["评价", payload.evaluation],
+              ]}
+            />
+            {objectives.length ? (
+              <>
+                <h2>学习目标</h2>
+                <ul>
+                  {objectives.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
             <div className="typed-outline-head">
               <h2>课程大纲</h2>
               <button type="button" className="site-btn" onClick={() => setExpandAll((value) => !value)}>
@@ -183,6 +249,14 @@ function CourseDetail({ typed, locale, youthGate }: { typed: TypedPayload; local
                     {module.title} · {module.hours} 学时
                   </summary>
                   <p>{module.summary}</p>
+                  {module.objectives?.length ? (
+                    <ul>
+                      {module.objectives.map((entry) => (
+                        <li key={entry}>{entry}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {module.practice ? <p>实践：{module.practice}</p> : null}
                 </details>
               ))}
             </div>
@@ -194,9 +268,9 @@ function CourseDetail({ typed, locale, youthGate }: { typed: TypedPayload; local
             <h2>学习安排</h2>
             <p>{item.consultOnly ? "当前仅接受咨询，不展示虚构班期、费用或名额。" : "开班信息以授权课程源为准。"}</p>
             {youthGate ? <p>未成年人咨询需监护人知情同意。</p> : null}
-            <a className="site-btn typed-cta" href={localeHref("/contact", locale)}>
+            <OutLink className="site-btn typed-cta" href="/contact" locale={locale}>
               咨询课程
-            </a>
+            </OutLink>
           </aside>
         </div>
       </section>
@@ -207,24 +281,56 @@ function CourseDetail({ typed, locale, youthGate }: { typed: TypedPayload; local
 function ProgramDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
   const item = typed.item!;
   const payload = item.payload;
+  const stages = (payload.stages as ProgramStage[]) || [];
+  const courses = item.courses || [];
+  const courseById = new Map(courses.map((course) => [course.id, course]));
   return (
     <article className="typed-detail">
       <section className="site-section">
         <div className="site-wrap typed-detail-grid">
           <div>
-            <p className="typed-kicker">{String(payload.id || item.slug)} · {item.hours} 学时</p>
+            <p className="typed-kicker">{String(payload.id || item.slug)} · {String(item.hours ?? payload.hours ?? "")} 学时</p>
             <h1>{item.title}</h1>
             <p>{String(payload.outcome || item.summary)}</p>
             {payload.courseSelection === "elective" ? <p className="typed-pending">本方案为可选专题集合，不必全部修读。</p> : null}
-            <dl className="typed-facts">
-              <div><dt>适用对象</dt><dd>{String(payload.audience || "")}</dd></div>
-              <div><dt>先修</dt><dd>{String(payload.prerequisites || "")}</dd></div>
-            </dl>
+            <Facts
+              rows={[
+                ["适用对象", payload.audience],
+                ["先修", payload.prerequisites],
+              ]}
+            />
+            {stages.length ? (
+              <>
+                <h2>培养阶段</h2>
+                <ol className="typed-timeline">
+                  {stages.map((stage) => (
+                    <li key={stage.id}>
+                      <strong>{stage.title}</strong>
+                      {stage.required === false ? <span> · 选修</span> : <span> · 必修</span>}
+                      {stage.goal ? <p>{stage.goal}</p> : null}
+                      {stage.courseRefs?.length ? (
+                        <p>
+                          {stage.courseRefs
+                            .map((ref) => courseById.get(ref)?.title || ref)
+                            .join("、")}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : null}
             <h2>课程组成</h2>
             <ol className="typed-timeline">
-              {(item.courses || []).map((course) => (
+              {courses.map((course) => (
                 <li key={course.id}>
-                  {course.slug ? <a href={localeHref(`/courses/${course.slug}`, locale)}>{course.title}</a> : <span>{course.title}</span>}
+                  {course.slug ? (
+                    <OutLink href={`/courses/${course.slug}`} locale={locale}>
+                      {course.title}
+                    </OutLink>
+                  ) : (
+                    <span>{course.title}</span>
+                  )}
                   {course.hours ? <span> · {course.hours} 学时</span> : null}
                   {course.unpublished ? <span> · 课程详情待发布</span> : null}
                 </li>
@@ -233,9 +339,9 @@ function ProgramDetail({ typed, locale }: { typed: TypedPayload; locale: string 
             <p className="typed-pending">师资安排待确认。</p>
           </div>
           <aside className="typed-aside">
-            <a className="site-btn typed-cta" href={localeHref("/contact", locale)}>
+            <OutLink className="site-btn typed-cta" href="/contact" locale={locale}>
               咨询培养方案
-            </a>
+            </OutLink>
           </aside>
         </div>
       </section>
@@ -256,10 +362,18 @@ function ProductDetail({ typed, locale }: { typed: TypedPayload; locale: string 
             <p className="typed-kicker">{String(payload.tagline || "产品能力")}</p>
             <h1>{item.title}</h1>
             <p>{String(payload.summary || item.summary)}</p>
-            <h2>要解决的问题</h2>
-            <p>{String(payload.problem || "")}</p>
-            <h2>适用场景</h2>
-            <p>{String(payload.scenario || "")}</p>
+            {payload.problem ? (
+              <>
+                <h2>要解决的问题</h2>
+                <p>{String(payload.problem)}</p>
+              </>
+            ) : null}
+            {payload.scenario ? (
+              <>
+                <h2>适用场景</h2>
+                <p>{String(payload.scenario)}</p>
+              </>
+            ) : null}
             <h2>核心能力</h2>
             <ul>
               {features.map((feature) => (
@@ -268,12 +382,22 @@ function ProductDetail({ typed, locale }: { typed: TypedPayload; locale: string 
                 </li>
               ))}
             </ul>
-            <h2>使用流程</h2>
-            <ol className="typed-timeline">
-              {((payload.workflow as string[]) || []).map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+            {textList(payload.workflow).length ? (
+              <>
+                <h2>使用流程</h2>
+                <ol className="typed-timeline">
+                  {textList(payload.workflow).map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </>
+            ) : null}
+            {payload.deliverables ? (
+              <>
+                <h2>交付物</h2>
+                <p>{String(payload.deliverables)}</p>
+              </>
+            ) : null}
             {faq.length ? (
               <div className="site-faq">
                 {faq.map((entry) => (
@@ -287,9 +411,9 @@ function ProductDetail({ typed, locale }: { typed: TypedPayload; locale: string 
           </div>
           <aside className="typed-aside">
             <p>产品入口以 registry 与权益审核为准。未核验能力只提供咨询。</p>
-            <a className="site-btn typed-cta" href={localeHref("/contact", locale)}>
+            <OutLink className="site-btn typed-cta" href="/contact" locale={locale}>
               咨询应用方案
-            </a>
+            </OutLink>
           </aside>
         </div>
       </section>
@@ -300,6 +424,8 @@ function ProductDetail({ typed, locale }: { typed: TypedPayload; locale: string 
 function ProjectDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
   const item = typed.item!;
   const payload = item.payload;
+  const steps = textList(payload.taskSteps);
+  const rubric = (payload.rubric as { criterion: string; description: string }[]) || [];
   return (
     <article className="typed-detail">
       <section className="site-section">
@@ -307,11 +433,40 @@ function ProjectDetail({ typed, locale }: { typed: TypedPayload; locale: string 
           <p className="typed-kicker">项目模板 · 非学员成果</p>
           <h1>{item.title}</h1>
           <p>{String(payload.brief || item.summary)}</p>
-          <p>关联课程：{Array.isArray(payload.courseRefs) ? payload.courseRefs.join("、") : "待发布"}</p>
+          {payload.audience ? <p>适用对象：{String(payload.audience)}</p> : null}
+          {steps.length ? (
+            <>
+              <h2>任务步骤</h2>
+              <ol className="typed-timeline">
+                {steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+          <Facts
+            rows={[
+              ["交付成果", payload.deliverables],
+              ["证据要求", payload.evidenceRequirements],
+            ]}
+          />
+          {rubric.length ? (
+            <>
+              <h2>评价标准</h2>
+              <ul>
+                {rubric.map((entry) => (
+                  <li key={entry.criterion}>
+                    <strong>{entry.criterion}</strong>：{entry.description}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <p>关联课程：{textList(payload.courseRefs).length ? textList(payload.courseRefs).join("、") : "待发布"}</p>
           <p className="typed-pending">样例仅供教学说明，不会作为公开作品。</p>
-          <a className="site-btn typed-cta" href={localeHref("/contact", locale)}>
+          <OutLink className="site-btn typed-cta" href="/contact" locale={locale}>
             咨询项目安排
-          </a>
+          </OutLink>
         </div>
       </section>
     </article>
@@ -322,6 +477,7 @@ function FacultyDetail({ typed, locale }: { typed: TypedPayload; locale: string 
   const item = typed.item!;
   const payload = item.payload;
   const isProfile = item.type === "faculty_profile";
+  const claims = textList(payload.verifiedCredentialClaims);
   return (
     <article className="typed-detail">
       <section className="site-section">
@@ -330,11 +486,18 @@ function FacultyDetail({ typed, locale }: { typed: TypedPayload; locale: string 
           <h1>{isProfile ? String(payload.publicDisplayName || item.title) : item.title}</h1>
           {item.aiLabeled || payload.aiLabeled ? <p>该角色为 AI 导师，不假扮人类，不作正式终评，可转人工。</p> : null}
           <p>{String(payload.expertise || payload.approvedBio || item.summary)}</p>
+          {isProfile && claims.length ? (
+            <ul>
+              {claims.map((claim) => (
+                <li key={claim}>{claim}</li>
+              ))}
+            </ul>
+          ) : null}
           {!isProfile ? <p className="typed-pending">师资安排待确认。公开姓名与头像需完成授权、核验和有效期审核。</p> : null}
           {payload.verificationRequired ? <p>核验要求：{String(payload.verificationRequired)}</p> : null}
-          <a className="site-btn typed-cta" href={localeHref("/contact", locale)}>
+          <OutLink className="site-btn typed-cta" href="/contact" locale={locale}>
             咨询师资安排
-          </a>
+          </OutLink>
         </div>
       </section>
     </article>

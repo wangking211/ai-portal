@@ -627,11 +627,14 @@ def register_content_routes(
             or (site["organization_id"] and entity["organization_id"] != site["organization_id"])
         ):
             hide_or_404()
+        locale = str(payload.get("locale") or "zh-CN")
+        if payload.get("expectedVersion") is None and content.get_binding(site_id, entity["entity_id"], locale):
+            raise HTTPException(status_code=409, detail="expectedVersion required to overwrite an existing binding")
         try:
             binding = content.bind_site(
                 site_id=site_id,
                 entity_id=entity["entity_id"],
-                locale=str(payload.get("locale") or "zh-CN"),
+                locale=locale,
                 pinned_revision=int(payload.get("pinnedRevision") or entity["current_revision"]),
                 slug=str(payload.get("slug") or entity["stable_slug"]),
                 expected_version=payload.get("expectedVersion"),
@@ -733,7 +736,7 @@ def register_content_routes(
         if any(typed.get(field) != current.get(field) for field in locked):
             raise HTTPException(status_code=422, detail="source-owned fields are read-only; edit marketing fields or site override")
         try:
-            validate_typed_payload(entity["entity_type"], typed)
+            validate_typed_payload(entity["entity_type"], typed, allow_verified=_verified_claims_unchanged(entity["entity_type"], typed, current))
             result = content.upsert_draft(
                 entity_id=entity["entity_id"],
                 entity_type=entity["entity_type"],
@@ -803,7 +806,11 @@ PREVIEW_TTL_SECONDS = 600
 SOURCE_LOCKED = {
     "course": ("sourceCourseId", "sourceRevision", "modules", "hours"),
     "program": ("sourceProgramId", "sourceRevision", "courseRefs"),
-    "faculty_profile": ("providerRef", "subjectRef", "grantVersion", "consentGrant", "aiTeacherRef", "courseRevision", "knowledgeRevision"),
+    "product": ("registryRef", "sourceRegistryId", "capabilityClaimsState"),
+    "faculty_profile": (
+        "providerRef", "subjectRef", "grantVersion", "consentGrant", "aiTeacherRef", "courseRevision", "knowledgeRevision",
+        "publicDisplayName", "verifiedCredentialClaims", "portraitRef", "expiry", "scope", "verificationRef", "kind", "aiLabeled",
+    ),
 }
 
 
@@ -811,10 +818,31 @@ def _locked_source_fields(payload: dict[str, Any], entity_type: str) -> set[str]
     """Once an entity is mapped to an authoritative source, its source facts are read-only in the studio."""
     if entity_type == "faculty_profile":
         return set(SOURCE_LOCKED[entity_type]) if payload.get("subjectRef") else set()
+    if entity_type == "product":
+        return set(SOURCE_LOCKED[entity_type])
     source_key = {"course": "sourceCourseId", "program": "sourceProgramId"}.get(entity_type)
     if source_key and payload.get(source_key):
         return set(SOURCE_LOCKED[entity_type])
     return set()
+
+
+def _verified_claims_unchanged(entity_type: str, typed: dict[str, Any], current: dict[str, Any]) -> bool:
+    """Studio edits may carry verified product claims forward unchanged; they can never mint or alter one."""
+    if entity_type != "product":
+        return False
+
+    def verified(payload: dict[str, Any]) -> list[tuple[str, Any]]:
+        return [
+            (str(item.get("text") or ""), item.get("proofRef"))
+            for item in payload.get("features") or []
+            if isinstance(item, dict) and item.get("claimState") == "verified"
+        ]
+
+    claimed = verified(typed)
+    if not claimed:
+        return False
+    existing = verified(current)
+    return all(claimed.count(item) <= existing.count(item) for item in claimed)
 
 
 def _sort_key(row) -> tuple[str, str, str]:

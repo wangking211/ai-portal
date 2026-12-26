@@ -20,6 +20,9 @@ const HOP_BY_HOP = new Set([
   "content-length",
 ]);
 
+// Signed typed-preview handle: base64url claims + "." + hex HMAC-SHA256.
+export const PREVIEW_HANDLE_PATH = /^\/api\/admin\/content-preview\/[A-Za-z0-9_-]{16,1900}\.[0-9a-f]{64}$/;
+
 const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site|public\/pages|public\/talent-directory|public\/canonical|public\/works(?:\/[a-z0-9-]+)?|public\/profiles\/[a-z0-9-]+|public\/orgs\/[a-z0-9-]+\/works)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/workspace\/works(?:\/eligible)?$/ },
@@ -30,8 +33,12 @@ const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content\/import\/(validate|draft)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content\/[a-z0-9_-]+\/(submit|approve|reject|withdraw|archive|revisions)$/ },
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/content\/[a-z0-9_-]+\/releases$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/content\/[a-z0-9_-]+\/(releases|candidate)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/content\/(bind|publish|rollback|unpublish)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/content\/[a-z0-9_-]+\/preview$/ },
+  { methods: new Set(["GET"]), pattern: PREVIEW_HANDLE_PATH },
+  { methods: new Set(["GET"]), pattern: /^\/api\/admin\/content\/(options|conflicts)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content\/conflicts\/[A-Za-z0-9_:-]{1,200}\/resolve$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/public\/content\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },

@@ -762,14 +762,14 @@ class ContentStore:
         changes: list[dict[str, Any]] = []
         for key in ("revision", "override", "slug", "visible", "ordering", "mediaRefs"):
             if before_binding.get(key) != snapshot[key]:
-                changes.append({"field": f"binding.{key}", "before": _clip(before_binding.get(key)), "after": _clip(snapshot[key])})
+                changes.append(_change(f"binding.{key}", before_binding.get(key), snapshot[key]))
         after_rev = self.get_revision(entity_id, snapshot["revision"])
         before_rev = self.get_revision(entity_id, int(current["entity_revision"])) if current else None
         after_payload = json.loads(after_rev["typed_payload"]) if after_rev else {}
         before_payload = json.loads(before_rev["typed_payload"]) if before_rev else {}
         for key in sorted(set(after_payload) | set(before_payload)):
             if after_payload.get(key) != before_payload.get(key):
-                changes.append({"field": f"payload.{key}", "before": _clip(before_payload.get(key)), "after": _clip(after_payload.get(key))})
+                changes.append(_change(f"payload.{key}", before_payload.get(key), after_payload.get(key)))
         return changes
 
     def _assert_publishable(self, site_id: str, entity: sqlite3.Row, candidate: dict[str, Any]) -> None:
@@ -1047,7 +1047,19 @@ class ContentStore:
         if not entity:
             raise KeyError("entity not found")
         revision = self.get_revision(entity["entity_id"], int(entity["current_revision"]))
-        bindings = [dict(row) for row in self.conn.execute("SELECT * FROM content_site_bindings WHERE entity_id = ?", (entity["entity_id"],))]
+        bindings = [
+            {**dict(row), "currentReleaseId": row["current_release_id"]}
+            for row in self.conn.execute(
+                """
+                SELECT b.*, p.current_release_id FROM content_site_bindings b
+                LEFT JOIN content_release_pointers p ON p.site_id = b.site_id AND p.entity_id = b.entity_id AND p.locale = b.locale
+                WHERE b.entity_id = ?
+                """,
+                (entity["entity_id"],),
+            )
+        ]
+        for item in bindings:
+            item.pop("current_release_id", None)
         return {
             "entityId": entity["entity_id"],
             "alias": entity["public_alias"],
@@ -1153,6 +1165,14 @@ def _media_ref_list(value: Any) -> list[str]:
 def _clip(value: Any) -> Any:
     text = json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else value
     return text if len(text) <= 240 else text[:240] + "…"
+
+
+def _change(field: str, before: Any, after: Any) -> dict[str, Any]:
+    """Reviewers must never approve from a clipped value alone, so clipped entries carry the full values."""
+    entry = {"field": field, "before": _clip(before), "after": _clip(after), "truncated": False}
+    if str(entry["before"]).endswith("…") or str(entry["after"]).endswith("…"):
+        entry.update({"truncated": True, "beforeFull": before, "afterFull": after})
+    return entry
 
 
 def _release_summary(row: sqlite3.Row | None) -> dict[str, Any] | None:
