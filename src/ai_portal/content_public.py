@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .content_authz import sanitize_public_payload
+from .content_authz import public_payload
 from .content_import import legacy_mapping
 from .content_store import ContentStore
 
@@ -192,7 +192,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
 
 
 def _detail_payload(route: str, item: dict[str, Any]) -> dict[str, Any]:
-    payload = sanitize_public_payload(item["payload"])
+    payload = public_payload(item["type"], item["payload"])
     title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or item["slug"]
     description = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("brief") or title
     enroll_open = False
@@ -227,8 +227,27 @@ def _detail_payload(route: str, item: dict[str, Any]) -> dict[str, Any]:
     return {"seo": {"title": str(title)[:120], "description": str(description)[:300]}, "blocks": blocks, "typed": typed}
 
 
+def draft_detail_payload(item: dict[str, Any]) -> dict[str, Any]:
+    """Same renderer input as the public detail page, with every outbound action made inert."""
+    page = _detail_payload(_preview_path_for(item), item)
+    for block in page["blocks"]:
+        if block.get("actions"):
+            block["actions"] = [{"label": action["label"], "href": "#draft-preview", "disabled": True} for action in block["actions"]]
+        if block.get("href"):
+            block["href"] = "#draft-preview"
+            block["disabled"] = True
+    page["typed"]["draft"] = True
+    page["typed"]["item"]["consultOnly"] = True
+    page["seo"]["robots"] = "noindex, nofollow"
+    return page
+
+
+def _preview_path_for(item: dict[str, Any]) -> str:
+    return _public_card(item)["href"]
+
+
 def _public_card(item: dict[str, Any]) -> dict[str, Any]:
-    payload = sanitize_public_payload(item["payload"])
+    payload = public_payload(item["type"], item["payload"])
     entity_type = item["type"]
     slug = item["slug"]
     href = {

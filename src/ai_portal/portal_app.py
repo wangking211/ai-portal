@@ -36,7 +36,7 @@ from .sanitize import sanitize_contact, sanitize_text
 from .seed import seed_portal
 from .content_public import apply_content_refs, overlay_public_typed, typed_sitemap_routes
 from .content_routes import register_content_routes
-from .content_store import ContentStore
+from .content_store import ContentStore, build_content_sources
 from .showcase_routes import build_source, register_showcase_routes, showcase_nav
 from .showcase_store import ShowcaseStore
 
@@ -81,7 +81,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     apply_migrations(conn, kind="portal")
     seed_portal(conn, settings)
     store = PortalStore(conn)
-    content_store = ContentStore(conn)
+    content_store = ContentStore(conn, **build_content_sources(settings))
     fernet = ensure_fernet(settings.data_dir / "lead.key")
     hmac_secret = settings.hmac_secret or ensure_text_secret(settings.hmac_secret_path)
     directory_token = settings.directory_token or (
@@ -523,7 +523,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             or path.startswith("/admin")
             or path.startswith("/workspace")
         ):
-            response.headers["Cache-Control"] = "no-store"
+            if "no-store" not in response.headers.get("Cache-Control", ""):
+                response.headers["Cache-Control"] = "no-store"
         elif path in {"/api/public/site", "/api/public/pages"}:
             response.headers.setdefault(
                 "Cache-Control",
@@ -2103,6 +2104,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         require_site_permission=require_site_permission,
         has_perm=has_perm,
         accessible_sites=accessible_sites,
+        preview_secret=hmac_secret,
     )
     register_showcase_routes(
         app,

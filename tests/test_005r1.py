@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from ai_portal.content_authz import FacultyGrant, MemoryFacultySource
 from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
-from tests.helpers import bind_session, csrf_token
+from tests.helpers import bind_session, csrf_token, publish_reviewed
 from tests.test_005 import EDU, _admin, _import_education, _publish_entity
 
 COURSE = {
@@ -250,6 +250,9 @@ def test_faculty_profile_fail_closed_without_grant(settings):
                 "expiry": "2099-01-01T00:00:00Z",
                 "verificationRef": "ver-1",
                 "scope": ["education"],
+                "providerRef": "aicourse",
+                "subjectRef": "teacher-missing",
+                "grantVersion": "1",
             },
         },
     )
@@ -273,13 +276,7 @@ def test_faculty_profile_fail_closed_without_grant(settings):
         headers={"X-CSRF-Token": csrf},
         json={"entityId": entity_id, "pinnedRevision": 1, "slug": "mentor-hidden", "locale": "zh-CN"},
     )
-    binding = client.get(f"/api/admin/content/{entity_id}", cookies={SESSION_COOKIE: session_id}).json()["bindings"][0]
-    published = client.post(
-        "/api/admin/sites/education/content/publish",
-        cookies={SESSION_COOKIE: session_id},
-        headers={"X-CSRF-Token": csrf},
-        json={"entityId": entity_id, "expectedVersion": binding["edit_version"], "locale": "zh-CN"},
-    )
+    published = publish_reviewed(client, session_id, csrf, "education", entity_id)
     assert published.status_code == 409
     memory = MemoryFacultySource()
     memory.put(
@@ -317,6 +314,9 @@ def test_faculty_profile_fail_closed_without_grant(settings):
                 "expiry": "2099-01-01T00:00:00Z",
                 "verificationRef": "ver-2",
                 "scope": ["education"],
+                "providerRef": "aicourse",
+                "subjectRef": "teacher-1",
+                "grantVersion": "1",
             },
         },
     )
@@ -340,13 +340,7 @@ def test_faculty_profile_fail_closed_without_grant(settings):
         headers={"X-CSRF-Token": csrf},
         json={"entityId": open_id, "pinnedRevision": 1, "slug": "mentor-open", "locale": "zh-CN"},
     )
-    binding = client.get(f"/api/admin/content/{open_id}", cookies={SESSION_COOKIE: session_id}).json()["bindings"][0]
-    published = client.post(
-        "/api/admin/sites/education/content/publish",
-        cookies={SESSION_COOKIE: session_id},
-        headers={"X-CSRF-Token": csrf},
-        json={"entityId": open_id, "expectedVersion": binding["edit_version"], "locale": "zh-CN"},
-    )
+    published = publish_reviewed(client, session_id, csrf, "education", open_id)
     assert published.status_code == 200, published.text
     public = client.get("/api/public/content/faculty/mentor-open", headers=EDU)
     assert public.status_code == 200
@@ -391,13 +385,7 @@ def test_rollback_uses_site_release_not_revision_minus_one(settings):
         headers={"X-CSRF-Token": csrf},
         json={"entityId": "course-gen-101", "pinnedRevision": approved.json()["revision"], "slug": "gen-101", "expectedVersion": binding["edit_version"], "locale": "zh-CN"},
     )
-    binding = client.get("/api/admin/content/course-gen-101", cookies={SESSION_COOKIE: session_id}).json()["bindings"][0]
-    republish = client.post(
-        "/api/admin/sites/education/content/publish",
-        cookies={SESSION_COOKIE: session_id},
-        headers={"X-CSRF-Token": csrf},
-        json={"entityId": "course-gen-101", "expectedVersion": binding["edit_version"], "locale": "zh-CN"},
-    )
+    republish = publish_reviewed(client, session_id, csrf, "education", "course-gen-101")
     assert republish.status_code == 200, republish.text
     live = client.get("/api/public/content/courses/gen-101", headers=EDU).json()
     assert live["payload"]["description"] == "第二版公开说明"
@@ -530,13 +518,7 @@ def test_unbound_entity_requires_owner_and_site_unpublish_is_local(settings):
             headers={"X-CSRF-Token": csrf},
             json={"entityId": entity_id, "pinnedRevision": 1, "slug": "gen-101", "locale": "zh-CN"},
         )
-        binding = next(entry for entry in client.get(f"/api/admin/content/{entity_id}", cookies={SESSION_COOKIE: session_id}).json()["bindings"] if entry["site_id"] == site_id)
-        published = client.post(
-            f"/api/admin/sites/{site_id}/content/publish",
-            cookies={SESSION_COOKIE: session_id},
-            headers={"X-CSRF-Token": csrf},
-            json={"entityId": entity_id, "expectedVersion": binding["edit_version"], "locale": "zh-CN"},
-        )
+        published = publish_reviewed(client, session_id, csrf, site_id, entity_id)
         assert published.status_code == 200, published.text
     binding = next(entry for entry in client.get(f"/api/admin/content/{entity_id}", cookies={SESSION_COOKIE: session_id}).json()["bindings"] if entry["site_id"] == "education")
     unpublished = client.post(

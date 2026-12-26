@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from ai_portal.content_import import catalog_bundle, catalog_hash, dry_run_catalog
 from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
-from tests.helpers import bind_session, csrf_token
+from tests.helpers import bind_session, csrf_token, publish_reviewed
 
 EDU = {"Host": "edu.example.test"}
 CORP = {"Host": "www.example.test"}
@@ -91,13 +91,7 @@ def _publish_entity(client: TestClient, session_id: str, csrf: str, entity_id: s
         json={"expectedEditVersion": submitted.json()["editVersion"]},
     )
     assert approved.status_code == 200, approved.text
-    binding = next(entry for entry in approved.json()["bindings"] if entry["site_id"] == "education")
-    published = client.post(
-        "/api/admin/sites/education/content/publish",
-        cookies={SESSION_COOKIE: session_id},
-        headers={"X-CSRF-Token": csrf},
-        json={"entityId": entity_id, "expectedVersion": binding["edit_version"], "locale": "zh-CN"},
-    )
+    published = publish_reviewed(client, session_id, csrf, "education", entity_id)
     assert published.status_code == 200, published.text
     return published.json()
 

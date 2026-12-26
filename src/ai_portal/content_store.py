@@ -5,17 +5,23 @@ from __future__ import annotations
 import json
 import secrets
 import sqlite3
+import threading
+from contextlib import contextmanager
 from typing import Any
 
 from .content_authz import (
     CourseOfferSource,
     FacultyGrantSource,
+    HttpFacultySource,
+    HttpOfferSource,
     SourceDenied,
     SourceUnavailable,
     UnavailableFacultySource,
     UnavailableOfferSource,
     assert_faculty_grant,
-    sanitize_public_payload,
+    parse_expiry,
+    public_payload,
+    utc_now,
 )
 from .content_ids import internal_entity_id, owner_scope, public_alias
 from .content_types import ENTITY_STATES, payload_digest, validate_override, validate_typed_payload
@@ -36,6 +42,17 @@ RESERVED_SLUGS = {
     "works",
     "contact",
 }
+TEMPLATE_SCOPE = "platform:template"
+OPEN_CONFLICT_SQL = """
+NOT EXISTS (
+  SELECT 1 FROM content_scope_conflicts c
+  WHERE c.entity_id = p.entity_id AND c.state != 'resolved' AND (c.site_id IS NULL OR c.site_id = p.site_id)
+)
+"""
+OWNER_MATCH_SQL = """
+(e.owner_scope = 'platform:template'
+ OR (e.tenant_id = s.tenant_id AND (COALESCE(s.organization_id, '') = '' OR e.organization_id = s.organization_id)))
+"""
 
 
 class ContentStore:
@@ -47,10 +64,36 @@ class ContentStore:
         offer_source: CourseOfferSource | None = None,
     ):
         self.conn = conn
-        self._autocommit = True
+        self._local = threading.local()
         self.faculty_source = faculty_source or UnavailableFacultySource()
         self.offer_source = offer_source or UnavailableOfferSource()
-        migrate_content_scope(conn)
+        self.migration_report = migrate_content_scope(conn)
+
+    @property
+    def _autocommit(self) -> bool:
+        return getattr(self._local, "autocommit", True)
+
+    @_autocommit.setter
+    def _autocommit(self, value: bool) -> None:
+        self._local.autocommit = value
+
+    @contextmanager
+    def _locked(self):
+        """Serialize a read-check-write sequence against other writers (SQLite write lock)."""
+        if not self._autocommit:
+            yield
+            return
+        self.conn.execute("BEGIN IMMEDIATE")
+        self._autocommit = False
+        try:
+            yield
+        except BaseException:
+            self.conn.rollback()
+            raise
+        else:
+            self.conn.commit()
+        finally:
+            self._autocommit = True
 
     def transaction(self):
         store = self
@@ -336,23 +379,21 @@ class ContentStore:
         entity = self.get_entity(entity_id)
         if not entity:
             raise KeyError("entity not found")
-        pointer = self.get_pointer(site_id, entity["entity_id"], locale)
-        if not pointer or not pointer["current_release_id"]:
-            raise KeyError("release not found")
-        if int(pointer["generation"]) != int(expected_version) and expected_version:
-            # binding edit_version remains the public CAS token for compatibility
+        now = utcnow()
+        with self._locked():
+            pointer = self.get_pointer(site_id, entity["entity_id"], locale)
+            if not pointer or not pointer["current_release_id"]:
+                raise KeyError("release not found")
             binding = self.get_binding(site_id, entity["entity_id"], locale)
             if not binding or int(binding["edit_version"]) != int(expected_version):
                 raise ContentConflict("binding version conflict")
-        now = utcnow()
-        with self._write():
             self.conn.execute(
                 "UPDATE content_release_pointers SET current_release_id = NULL, generation = generation + 1, updated_at = ? WHERE site_id = ? AND entity_id = ? AND locale = ?",
                 (now, site_id, entity["entity_id"], locale),
             )
             self.conn.execute(
-                "UPDATE content_site_bindings SET published_pointer = NULL, edit_version = edit_version + 1, updated_at = ? WHERE site_id = ? AND entity_id = ? AND locale = ?",
-                (now, site_id, entity["entity_id"], locale),
+                "UPDATE content_site_bindings SET published_pointer = NULL, edit_version = edit_version + 1, updated_at = ? WHERE site_id = ? AND entity_id = ? AND locale = ? AND edit_version = ?",
+                (now, site_id, entity["entity_id"], locale, expected_version),
             )
         return self.binding_dict(site_id, entity["entity_id"], locale)
 
@@ -362,9 +403,9 @@ class ContentStore:
         entity = self.get_entity(entity_id)
         if not entity:
             raise KeyError("entity not found")
-        result = self.transition(entity["entity_id"], expected_edit_version=expected_edit_version, from_states={"published", "approved"}, to_state="withdrawn")
         now = utcnow()
-        with self._write():
+        with self._locked():
+            self.transition(entity["entity_id"], expected_edit_version=expected_edit_version, from_states={"published", "approved"}, to_state="withdrawn")
             self.conn.execute(
                 "UPDATE content_release_pointers SET current_release_id = NULL, generation = generation + 1, updated_at = ? WHERE entity_id = ?",
                 (now, entity["entity_id"]),
@@ -374,10 +415,10 @@ class ContentStore:
                 (entity["entity_id"],),
             )
             self.conn.execute(
-                "UPDATE content_site_bindings SET published_pointer = NULL, updated_at = ? WHERE entity_id = ?",
+                "UPDATE content_site_bindings SET published_pointer = NULL, edit_version = edit_version + 1, updated_at = ? WHERE entity_id = ?",
                 (now, entity["entity_id"]),
             )
-        return result
+        return self.admin_dict(entity["entity_id"])
 
     def get_binding(self, site_id: str, entity_id: str, locale: str) -> sqlite3.Row | None:
         entity = self.get_entity(entity_id)
@@ -429,9 +470,19 @@ class ContentStore:
         if not revision:
             raise KeyError("revision not found")
         cleaned_override = validate_override(entity["entity_type"], override)
+        refs_list = _media_ref_list(media_refs)
+        unknown = set(refs_list) - self._site_media(site_id, approved_only=False)
+        if unknown:
+            raise ValueError("media not owned by this site")
         existing = self.get_binding(site_id, entity["entity_id"], locale)
         now = utcnow()
-        refs = json.dumps(media_refs or [], ensure_ascii=False)
+        refs = json.dumps(refs_list, ensure_ascii=False)
+        try:
+            return self._write_binding(site_id, entity, locale, pinned_revision, slug, expected_version, cleaned_override, visible, ordering, refs, existing, now)
+        except sqlite3.IntegrityError as exc:
+            raise ContentConflict("slug already bound on this site") from exc
+
+    def _write_binding(self, site_id, entity, locale, pinned_revision, slug, expected_version, cleaned_override, visible, ordering, refs, existing, now) -> dict[str, Any]:
         if existing:
             if expected_version is not None and int(existing["edit_version"]) != int(expected_version):
                 raise ContentConflict("binding version conflict")
@@ -492,44 +543,26 @@ class ContentStore:
         *,
         expected_version: int,
         reviewer: str,
-        site_tenant_id: str,
-        site_organization_id: str,
+        candidate_digest: str,
     ) -> dict[str, Any]:
         entity = self.get_entity(entity_id)
         if not entity:
             raise KeyError("entity not found")
-        binding = self.get_binding(site_id, entity["entity_id"], locale)
-        if not binding:
-            raise KeyError("binding not found")
-        if int(binding["edit_version"]) != int(expected_version):
-            raise ContentConflict("binding version conflict")
-        revision = self.get_revision(entity["entity_id"], int(binding["pinned_revision"]))
-        if not revision:
-            raise KeyError("revision not found")
-        if entity["state"] not in {"approved", "published"} or revision["state"] not in {"approved", "published", "draft"}:
-            if revision["state"] not in {"approved", "published"}:
-                raise ContentConflict("revision is not approved")
-        if revision["state"] not in {"approved", "published"}:
-            raise ContentConflict("revision is not approved")
-        if entity["entity_type"] == "faculty_profile":
-            self._assert_faculty_publishable(entity, revision, site_id)
-        override = json.loads(binding["draft_override"] or binding["approved_override"] or "{}")
-        snapshot = {
-            "revision": int(binding["pinned_revision"]),
-            "override": override,
-            "slug": binding["slug"],
-            "visible": int(binding["visible"]),
-            "ordering": int(binding["ordering"]),
-            "mediaRefs": json.loads(binding["media_refs"] or "[]"),
-            "locale": locale,
-        }
-        digest = payload_digest(snapshot)
         now = utcnow()
         release_id = "rel_" + secrets.token_hex(12)
-        pointer = self.get_pointer(site_id, entity["entity_id"], locale)
-        previous = pointer["current_release_id"] if pointer else None
-        event = int(pointer["generation"]) + 1 if pointer else 1
-        with self._write():
+        with self._locked():
+            candidate = self.release_candidate(site_id, entity["entity_id"], locale)
+            if candidate["bindingVersion"] != int(expected_version):
+                raise ContentConflict("binding version conflict")
+            if not candidate_digest or candidate["candidateDigest"] != candidate_digest:
+                raise ContentConflict("release candidate changed; review again")
+            entity = self.get_entity(entity["entity_id"])
+            self._assert_publishable(site_id, entity, candidate)
+            snapshot = candidate["snapshot"]
+            override = snapshot["override"]
+            digest = candidate["candidateDigest"]
+            previous = candidate["currentReleaseId"]
+            event = candidate["pointerGeneration"] + 1
             self.conn.execute(
                 """
                 INSERT INTO content_site_releases (
@@ -597,34 +630,37 @@ class ContentStore:
         revision: int = 0,
         release_id: str | None = None,
         expected_version: int,
-        site_tenant_id: str,
-        site_organization_id: str,
     ) -> dict[str, Any]:
         entity = self.get_entity(entity_id)
         if not entity:
             raise KeyError("entity not found")
-        binding = self.get_binding(site_id, entity["entity_id"], locale)
-        if not binding:
-            raise KeyError("binding not found")
-        if int(binding["edit_version"]) != int(expected_version):
-            raise ContentConflict("binding version conflict")
-        target = None
-        if release_id:
-            target = self.get_release(release_id)
-        elif revision:
-            rows = [row for row in self.list_releases(site_id, entity["entity_id"], locale) if int(row["entity_revision"]) == int(revision)]
-            target = rows[0] if rows else None
-        if not target or target["site_id"] != site_id or target["entity_id"] != entity["entity_id"] or target["locale"] != locale:
-            raise ContentConflict("rollback release is not a historical published snapshot")
-        if int(target["revoked"]):
-            raise ContentConflict("revoked release cannot be restored")
-        if entity["state"] in {"withdrawn", "archived"}:
-            raise ContentConflict("withdrawn source cannot be restored")
-        revision_row = self.get_revision(entity["entity_id"], int(target["entity_revision"]))
-        if entity["entity_type"] == "faculty_profile" and revision_row:
-            self._assert_faculty_publishable(entity, revision_row, site_id)
         now = utcnow()
-        with self._write():
+        with self._locked():
+            entity = self.get_entity(entity["entity_id"])
+            binding = self.get_binding(site_id, entity["entity_id"], locale)
+            if not binding:
+                raise KeyError("binding not found")
+            if int(binding["edit_version"]) != int(expected_version):
+                raise ContentConflict("binding version conflict")
+            target = None
+            if release_id:
+                target = self.get_release(release_id)
+            elif revision:
+                rows = [row for row in self.list_releases(site_id, entity["entity_id"], locale) if int(row["entity_revision"]) == int(revision)]
+                target = rows[0] if rows else None
+            if not target or target["site_id"] != site_id or target["entity_id"] != entity["entity_id"] or target["locale"] != locale:
+                raise ContentConflict("rollback release is not a historical published snapshot")
+            if int(target["revoked"]):
+                raise ContentConflict("revoked release cannot be restored")
+            if entity["state"] in {"withdrawn", "archived"}:
+                raise ContentConflict("withdrawn source cannot be restored")
+            revision_row = self.get_revision(entity["entity_id"], int(target["entity_revision"]))
+            if not revision_row or revision_row["state"] not in {"approved", "published"}:
+                raise ContentConflict("rollback revision is not approved")
+            self._assert_scope_and_media(site_id, entity, json.loads(target["media_refs"] or "[]"))
+            self._assert_slug_free(site_id, entity["entity_id"], locale, target["slug"])
+            if entity["entity_type"] == "faculty_profile":
+                self._assert_faculty_publishable(entity, revision_row, site_id)
             pointer = self.get_pointer(site_id, entity["entity_id"], locale)
             generation = int(pointer["generation"]) + 1 if pointer else 1
             self.conn.execute(
@@ -665,18 +701,250 @@ class ContentStore:
                 raise ContentConflict("binding version conflict")
         return self.binding_dict(site_id, entity["entity_id"], locale)
 
+    def release_candidate(self, site_id: str, entity_id: str, locale: str) -> dict[str, Any]:
+        """Exact site release a reviewer confirms. Any edit to these inputs changes the digest."""
+        entity = self.get_entity(entity_id)
+        if not entity:
+            raise KeyError("entity not found")
+        binding = self.get_binding(site_id, entity["entity_id"], locale)
+        if not binding:
+            raise KeyError("binding not found")
+        revision = self.get_revision(entity["entity_id"], int(binding["pinned_revision"]))
+        if not revision:
+            raise KeyError("revision not found")
+        pointer = self.get_pointer(site_id, entity["entity_id"], locale)
+        current_id = pointer["current_release_id"] if pointer else None
+        raw_override = binding["draft_override"] if binding["draft_override"] is not None else binding["approved_override"]
+        snapshot = {
+            "revision": int(binding["pinned_revision"]),
+            "override": json.loads(raw_override or "{}"),
+            "slug": binding["slug"],
+            "visible": int(binding["visible"]),
+            "ordering": int(binding["ordering"]),
+            "mediaRefs": json.loads(binding["media_refs"] or "[]"),
+            "locale": locale,
+        }
+        bound = {
+            "siteId": site_id,
+            "entityId": entity["entity_id"],
+            "entityType": entity["entity_type"],
+            "locale": locale,
+            "revision": snapshot["revision"],
+            "revisionState": revision["state"],
+            "revisionDigest": revision["source_digest"],
+            "entityGeneration": int(entity["edit_generation"]),
+            "bindingVersion": int(binding["edit_version"]),
+            "pointerGeneration": int(pointer["generation"]) if pointer else 0,
+            "currentReleaseId": current_id,
+            "snapshot": snapshot,
+        }
+        current = self.get_release(current_id) if current_id else None
+        return {
+            **bound,
+            "candidateDigest": payload_digest(bound),
+            "currentRelease": _release_summary(current),
+            "diff": self._candidate_diff(entity["entity_id"], snapshot, current),
+        }
+
+    def _candidate_diff(self, entity_id: str, snapshot: dict[str, Any], current: sqlite3.Row | None) -> list[dict[str, Any]]:
+        before_binding = (
+            {
+                "revision": int(current["entity_revision"]),
+                "override": json.loads(current["published_override"] or "{}"),
+                "slug": current["slug"],
+                "visible": int(current["visible"]),
+                "ordering": int(current["ordering"]),
+                "mediaRefs": json.loads(current["media_refs"] or "[]"),
+            }
+            if current
+            else {}
+        )
+        changes: list[dict[str, Any]] = []
+        for key in ("revision", "override", "slug", "visible", "ordering", "mediaRefs"):
+            if before_binding.get(key) != snapshot[key]:
+                changes.append({"field": f"binding.{key}", "before": _clip(before_binding.get(key)), "after": _clip(snapshot[key])})
+        after_rev = self.get_revision(entity_id, snapshot["revision"])
+        before_rev = self.get_revision(entity_id, int(current["entity_revision"])) if current else None
+        after_payload = json.loads(after_rev["typed_payload"]) if after_rev else {}
+        before_payload = json.loads(before_rev["typed_payload"]) if before_rev else {}
+        for key in sorted(set(after_payload) | set(before_payload)):
+            if after_payload.get(key) != before_payload.get(key):
+                changes.append({"field": f"payload.{key}", "before": _clip(before_payload.get(key)), "after": _clip(after_payload.get(key))})
+        return changes
+
+    def _assert_publishable(self, site_id: str, entity: sqlite3.Row, candidate: dict[str, Any]) -> None:
+        if entity["state"] in {"withdrawn", "archived"} or int(entity["archived"]):
+            raise ContentConflict("withdrawn source cannot be published")
+        if candidate["revisionState"] not in {"approved", "published"}:
+            raise ContentConflict("revision is not approved")
+        snapshot = candidate["snapshot"]
+        self._assert_scope_and_media(site_id, entity, snapshot["mediaRefs"])
+        self._assert_slug_free(site_id, entity["entity_id"], snapshot["locale"], snapshot["slug"])
+        if entity["entity_type"] == "faculty_profile":
+            revision = self.get_revision(entity["entity_id"], snapshot["revision"])
+            self._assert_faculty_publishable(entity, revision, site_id)
+
+    def _assert_scope_and_media(self, site_id: str, entity: sqlite3.Row, media_refs: list[str]) -> None:
+        site = self.conn.execute("SELECT tenant_id, organization_id FROM sites WHERE site_id = ?", (site_id,)).fetchone()
+        if not site:
+            raise KeyError("site not found")
+        if entity["owner_scope"] != TEMPLATE_SCOPE and (
+            entity["tenant_id"] != site["tenant_id"] or (site["organization_id"] and entity["organization_id"] != site["organization_id"])
+        ):
+            raise ContentConflict("owner scope mismatch")
+        if _has_open_conflict(self.conn, entity["entity_id"], site_id):
+            raise ContentConflict("scope conflict pending resolution")
+        if set(media_refs) - self._site_media(site_id, approved_only=True):
+            raise ContentConflict("media not approved and licensed for this site")
+
+    def _assert_slug_free(self, site_id: str, entity_id: str, locale: str, slug: str) -> None:
+        clash = self.conn.execute(
+            """
+            SELECT 1 FROM content_release_pointers p
+            JOIN content_site_releases r ON r.release_id = p.current_release_id
+            WHERE p.site_id = ? AND p.locale = ? AND p.entity_id != ? AND r.slug = ? AND r.revoked = 0
+            """,
+            (site_id, locale, entity_id, slug),
+        ).fetchone()
+        if clash:
+            raise ContentConflict("slug already published on this site")
+
+    def _site_media(self, site_id: str, *, approved_only: bool) -> set[str]:
+        sql = "SELECT asset_id FROM media_assets WHERE site_id = ?"
+        if approved_only:
+            sql += " AND approval_state = 'approved' AND license != ''"
+        return {row["asset_id"] for row in self.conn.execute(sql, (site_id,))}
+
+    def list_conflicts(self, *, include_resolved: bool = False) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM content_scope_conflicts"
+        if not include_resolved:
+            sql += " WHERE state != 'resolved'"
+        sql += " ORDER BY created_at, conflict_id"
+        return [
+            {
+                "conflictId": row["conflict_id"],
+                "entityId": row["entity_id"],
+                "siteId": row["site_id"],
+                "kind": row["kind"],
+                "detail": row["detail"],
+                "state": row["state"],
+                "resolution": row["resolution"],
+                "resolvedBy": row["resolved_by"],
+                "resolvedAt": row["resolved_at"],
+                "createdAt": row["created_at"],
+            }
+            for row in self.conn.execute(sql)
+        ]
+
+    def resolve_conflict(self, conflict_id: str, *, resolution: str, actor: str) -> dict[str, Any]:
+        if resolution not in {"acknowledge", "unbind", "clone_to_site_owner", "archive_entity"}:
+            raise ValueError("unknown resolution")
+        now = utcnow()
+        with self._locked():
+            row = self.conn.execute("SELECT * FROM content_scope_conflicts WHERE conflict_id = ?", (conflict_id,)).fetchone()
+            if not row:
+                raise KeyError("conflict not found")
+            if row["state"] == "resolved":
+                raise ContentConflict("conflict already resolved")
+            entity_id, site_id = row["entity_id"], row["site_id"]
+            state = "resolved"
+            if resolution == "acknowledge":
+                state = "acknowledged"
+            elif resolution == "unbind":
+                if not site_id:
+                    raise ValueError("unbind needs a site-level conflict")
+                self._drop_site_binding(entity_id, site_id, now)
+            elif resolution == "clone_to_site_owner":
+                if row["kind"] != "mixed_scope" or not site_id:
+                    raise ValueError("clone needs a mixed-scope site conflict")
+                self._clone_bindings_to_site_owner(entity_id, site_id, actor, now)
+            else:
+                entity = self.conn.execute("SELECT * FROM content_entities WHERE entity_id = ?", (entity_id,)).fetchone()
+                if entity:
+                    self.conn.execute(
+                        "UPDATE content_entities SET state = 'archived', archived = 1, edit_generation = edit_generation + 1, updated_at = ? WHERE entity_id = ?",
+                        (now, entity_id),
+                    )
+                self.conn.execute("UPDATE content_site_releases SET revoked = 1 WHERE entity_id = ?", (entity_id,))
+                self.conn.execute(
+                    "UPDATE content_release_pointers SET current_release_id = NULL, generation = generation + 1, updated_at = ? WHERE entity_id = ?",
+                    (now, entity_id),
+                )
+            self.conn.execute(
+                "UPDATE content_scope_conflicts SET state = ?, resolution = ?, resolved_by = ?, resolved_at = ? WHERE conflict_id = ?",
+                (state, resolution, actor, now, conflict_id),
+            )
+        return next(item for item in self.list_conflicts(include_resolved=True) if item["conflictId"] == conflict_id)
+
+    def _drop_site_binding(self, entity_id: str, site_id: str, now: str) -> None:
+        self.conn.execute("UPDATE content_site_releases SET revoked = 1 WHERE entity_id = ? AND site_id = ?", (entity_id, site_id))
+        self.conn.execute(
+            "UPDATE content_release_pointers SET current_release_id = NULL, generation = generation + 1, updated_at = ? WHERE entity_id = ? AND site_id = ?",
+            (now, entity_id, site_id),
+        )
+        self.conn.execute("DELETE FROM content_site_bindings WHERE entity_id = ? AND site_id = ?", (entity_id, site_id))
+
+    def _clone_bindings_to_site_owner(self, entity_id: str, site_id: str, actor: str, now: str) -> None:
+        entity = self.conn.execute("SELECT * FROM content_entities WHERE entity_id = ?", (entity_id,)).fetchone()
+        site = self.conn.execute("SELECT tenant_id, organization_id FROM sites WHERE site_id = ?", (site_id,)).fetchone()
+        if not entity or not site:
+            raise KeyError("entity or site not found")
+        organization_id = site["organization_id"] or entity["organization_id"]
+        scope = owner_scope(site["tenant_id"], organization_id)
+        if self.conn.execute(
+            "SELECT 1 FROM content_entities WHERE owner_scope = ? AND entity_type = ? AND locale = ? AND stable_slug = ?",
+            (scope, entity["entity_type"], entity["locale"], entity["stable_slug"]),
+        ).fetchone():
+            raise ContentConflict("site owner already has this slug; resolve manually")
+        bindings = list(self.conn.execute("SELECT * FROM content_site_bindings WHERE entity_id = ? AND site_id = ?", (entity_id, site_id)))
+        if not bindings:
+            raise KeyError("binding not found")
+        clones: list[tuple[sqlite3.Row, dict[str, Any]]] = []
+        for binding in bindings:
+            revision = self.get_revision(entity_id, int(binding["pinned_revision"]))
+            if not revision:
+                raise KeyError("revision not found")
+            clone = self.upsert_draft(
+                entity_id="",
+                entity_type=entity["entity_type"],
+                tenant_id=site["tenant_id"],
+                organization_id=organization_id,
+                locale=entity["locale"],
+                stable_slug=entity["stable_slug"],
+                payload=json.loads(revision["typed_payload"]),
+                actor=actor,
+                source_owner="conflict-clone",
+                source_id=entity_id,
+            )
+            clones.append((binding, clone))
+        self._drop_site_binding(entity_id, site_id, now)
+        for binding, clone in clones:
+            self.bind_site(
+                site_id=site_id,
+                entity_id=clone["entityId"],
+                locale=binding["locale"],
+                pinned_revision=clone["revision"],
+                slug=binding["slug"],
+                visible=bool(binding["visible"]),
+                ordering=int(binding["ordering"]),
+            )
+
+    _PUBLIC_RELEASE_SQL = f"""
+        SELECT r.*, e.entity_type, e.availability, e.state AS entity_state, e.archived, e.tenant_id, e.organization_id,
+               p.generation, p.current_release_id
+        FROM content_release_pointers p
+        JOIN content_site_releases r ON r.release_id = p.current_release_id
+             AND r.site_id = p.site_id AND r.entity_id = p.entity_id AND r.locale = p.locale
+        JOIN content_entities e ON e.entity_id = p.entity_id
+        JOIN sites s ON s.site_id = p.site_id
+        WHERE p.site_id = ? AND p.locale = ? AND p.current_release_id IS NOT NULL
+          AND r.visible = 1 AND r.revoked = 0 AND e.archived = 0 AND e.state != 'withdrawn'
+          AND {OWNER_MATCH_SQL} AND {OPEN_CONFLICT_SQL}
+    """
+
     def published_bindings(self, site_id: str, locale: str, *, entity_type: str | None = None) -> list[dict[str, Any]]:
         rows = self.conn.execute(
-            """
-            SELECT r.*, e.entity_type, e.availability, e.state AS entity_state, e.archived, e.tenant_id, e.organization_id,
-                   p.generation, p.current_release_id
-            FROM content_release_pointers p
-            JOIN content_site_releases r ON r.release_id = p.current_release_id
-            JOIN content_entities e ON e.entity_id = p.entity_id
-            WHERE p.site_id = ? AND p.locale = ? AND p.current_release_id IS NOT NULL
-              AND r.visible = 1 AND r.revoked = 0 AND e.archived = 0 AND e.state != 'withdrawn'
-            ORDER BY r.ordering, r.slug
-            """,
+            self._PUBLIC_RELEASE_SQL + " ORDER BY r.ordering, r.slug",
             (site_id, locale),
         ).fetchall()
         items = []
@@ -689,19 +957,10 @@ class ContentStore:
         return items
 
     def published_by_slug(self, site_id: str, locale: str, slug: str) -> dict[str, Any] | None:
-        row = self.conn.execute(
-            """
-            SELECT r.*, e.entity_type, e.availability, e.state AS entity_state, e.archived, e.tenant_id, e.organization_id,
-                   p.generation, p.current_release_id
-            FROM content_release_pointers p
-            JOIN content_site_releases r ON r.release_id = p.current_release_id
-            JOIN content_entities e ON e.entity_id = p.entity_id
-            WHERE p.site_id = ? AND p.locale = ? AND r.slug = ? AND p.current_release_id IS NOT NULL
-              AND r.visible = 1 AND r.revoked = 0 AND e.archived = 0 AND e.state != 'withdrawn'
-            """,
-            (site_id, locale, slug),
-        ).fetchone()
-        return self.public_from_release(row, site_id=site_id) if row else None
+        rows = self.conn.execute(self._PUBLIC_RELEASE_SQL + " AND r.slug = ?", (site_id, locale, slug)).fetchall()
+        if len(rows) != 1:
+            return None
+        return self.public_from_release(rows[0], site_id=site_id)
 
     def public_from_release(self, row: sqlite3.Row | None, *, site_id: str) -> dict[str, Any] | None:
         if not row:
@@ -712,7 +971,7 @@ class ContentStore:
         payload = json.loads(revision["typed_payload"])
         override = json.loads(row["published_override"] or "{}")
         payload.update({key: value for key, value in override.items() if value})
-        availability = self._public_availability(row["entity_type"], payload, row["availability"])
+        availability = self._public_availability(row["entity_type"], payload, row["availability"], site_id=site_id, row=row)
         if row["entity_type"] == "faculty_profile":
             try:
                 grant = self.faculty_source.resolve(str(payload.get("consentGrant") or ""))
@@ -722,10 +981,10 @@ class ContentStore:
                     organization_id=row["organization_id"],
                     site_id=site_id,
                     kind=str(payload.get("kind") or "human"),
+                    payload=payload,
                 )
             except (SourceDenied, SourceUnavailable, ValueError):
                 return None
-        public_payload = sanitize_public_payload(payload)
         return {
             "entityId": row["entity_id"],
             "type": row["entity_type"],
@@ -733,30 +992,11 @@ class ContentStore:
             "revision": int(row["entity_revision"]),
             "releaseId": row["release_id"] if "release_id" in row.keys() else row["current_release_id"],
             "availability": availability,
-            "payload": public_payload,
+            "payload": public_payload(row["entity_type"], payload),
             "enrollOpen": False,
         }
 
-    def public_from_binding(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
-        if not row:
-            return None
-        site_id = row["site_id"] if "site_id" in row.keys() else ""
-        pointer = self.get_pointer(site_id, row["entity_id"], row["locale"] if "locale" in row.keys() else "zh-CN") if site_id else None
-        if not pointer or not pointer["current_release_id"]:
-            return None
-        release = self.get_release(pointer["current_release_id"])
-        if not release:
-            return None
-        entity = self.get_entity(row["entity_id"])
-        merged = dict(release)
-        if entity:
-            merged["entity_type"] = entity["entity_type"]
-            merged["availability"] = entity["availability"]
-            merged["tenant_id"] = entity["tenant_id"]
-            merged["organization_id"] = entity["organization_id"]
-        return self.public_from_release(_Row(merged), site_id=site_id)
-
-    def _public_availability(self, entity_type: str, payload: dict[str, Any], stored: str) -> str:
+    def _public_availability(self, entity_type: str, payload: dict[str, Any], stored: str, *, site_id: str = "", row: Any = None) -> str:
         if entity_type != "course":
             return stored or "planned"
         source_id = payload.get("sourceCourseId")
@@ -765,6 +1005,19 @@ class ContentStore:
         try:
             offer = self.offer_source.resolve_offer(str(source_id))
         except (SourceDenied, SourceUnavailable):
+            return "planned"
+        if row is not None and (
+            offer.tenant_id != row["tenant_id"]
+            or offer.organization_id != row["organization_id"]
+            or site_id not in offer.site_ids
+        ):
+            return "planned"
+        if payload.get("sourceRevision") and str(payload["sourceRevision"]) != offer.source_revision:
+            return "unavailable"
+        try:
+            if not offer.valid_until or parse_expiry(offer.valid_until) <= utc_now():
+                return "unavailable"
+        except ValueError:
             return "planned"
         if offer.published and offer.available:
             return "available"
@@ -782,6 +1035,7 @@ class ContentStore:
                 organization_id=entity["organization_id"],
                 site_id=site_id,
                 kind=str(payload.get("kind") or "human"),
+                payload=payload,
             )
         except SourceUnavailable as exc:
             raise ContentConflict("faculty grant source unavailable") from exc
@@ -871,70 +1125,185 @@ class ContentStore:
         return self.conn.execute("SELECT * FROM showcase_org_halls WHERE slug = ?", (slug,)).fetchone()
 
 
-class _Row(dict):
-    def keys(self):
-        return dict.keys(self)
+def build_content_sources(settings) -> dict[str, Any]:
+    """Real sources only when configured; otherwise the store keeps its fail-closed defaults."""
+    sources: dict[str, Any] = {}
+    if getattr(settings, "faculty_source_base", ""):
+        sources["faculty_source"] = HttpFacultySource(base=settings.faculty_source_base, service_token=settings.faculty_source_token)
+    if getattr(settings, "offer_source_base", ""):
+        sources["offer_source"] = HttpOfferSource(base=settings.offer_source_base, service_token=settings.offer_source_token)
+    return sources
 
 
-def migrate_content_scope(conn: sqlite3.Connection) -> None:
+def _media_ref_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 24:
+        raise ValueError("mediaRefs invalid")
+    refs: list[str] = []
+    for item in value:
+        text = str(item).strip()
+        if not text or len(text) > 80:
+            raise ValueError("mediaRefs invalid")
+        if text not in refs:
+            refs.append(text)
+    return refs
+
+
+def _clip(value: Any) -> Any:
+    text = json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else value
+    return text if len(text) <= 240 else text[:240] + "…"
+
+
+def _release_summary(row: sqlite3.Row | None) -> dict[str, Any] | None:
+    if not row:
+        return None
+    return {
+        "releaseId": row["release_id"],
+        "revision": int(row["entity_revision"]),
+        "slug": row["slug"],
+        "visible": bool(row["visible"]),
+        "reviewedBy": row["reviewed_by"],
+        "reviewedAt": row["reviewed_at"],
+        "approvedDigest": row["approved_digest"],
+    }
+
+
+def _record_conflict(conn, conflict_id: str, entity_id: str, site_id: str | None, kind: str, detail: str, now: str) -> int:
+    cursor = conn.execute(
+        """
+        INSERT OR IGNORE INTO content_scope_conflicts (conflict_id, entity_id, site_id, kind, detail, state, created_at)
+        VALUES (?, ?, ?, ?, ?, 'open', ?)
+        """,
+        (conflict_id, entity_id, site_id, kind, detail, now),
+    )
+    return cursor.rowcount
+
+
+def _has_open_conflict(conn, entity_id: str, site_id: str) -> bool:
+    row = conn.execute(
+        """
+        SELECT 1 FROM content_scope_conflicts
+        WHERE entity_id = ? AND state != 'resolved' AND (site_id IS NULL OR site_id = ?)
+        """,
+        (entity_id, site_id),
+    ).fetchone()
+    return row is not None
+
+
+def migrate_content_scope(conn: sqlite3.Connection) -> dict[str, int]:
+    """Remap legacy IDs and isolate anything whose ownership cannot be proven.
+
+    Conflicts are recorded for a human to resolve; bindings are never merged or rewritten here.
+    Safe to rerun: every write is keyed and idempotent.
+    """
+    report = {"entities": 0, "remapped": 0, "conflicts": 0, "promoted": 0, "skippedPromotion": 0}
     try:
         conn.execute("SELECT owner_scope FROM content_entities LIMIT 1")
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(content_scope_conflicts)")}
     except sqlite3.OperationalError:
-        return
-    rows = list(conn.execute("SELECT * FROM content_entities"))
+        return report
+    if "site_id" not in columns:
+        raise RuntimeError("migration 011 required before content scope migration")
+    own_txn = not conn.in_transaction
+    if own_txn:
+        conn.execute("BEGIN IMMEDIATE")
+    try:
+        _migrate_content_scope(conn, report)
+    except Exception:
+        if own_txn:
+            conn.rollback()
+        raise
+    if own_txn:
+        conn.commit()
+    return report
+
+
+def _migrate_content_scope(conn, report: dict[str, int]) -> None:
     now = utcnow()
+    for legacy in conn.execute("SELECT conflict_id FROM content_scope_conflicts WHERE site_id IS NULL").fetchall():
+        conflict_id = legacy["conflict_id"]
+        if conflict_id.startswith("collision:"):
+            conn.execute("UPDATE content_scope_conflicts SET kind = 'id_collision' WHERE conflict_id = ?", (conflict_id,))
+        elif ":" in conflict_id and not conflict_id.startswith(("orphan", "pointer")):
+            conn.execute(
+                "UPDATE content_scope_conflicts SET site_id = ? WHERE conflict_id = ?",
+                (conflict_id.rsplit(":", 1)[1], conflict_id),
+            )
+    rows = list(conn.execute("SELECT * FROM content_entities ORDER BY created_at, entity_id"))
+    report["entities"] = len(rows)
+    held = {
+        row["entity_id"]
+        for row in conn.execute("SELECT entity_id FROM content_scope_conflicts WHERE kind = 'id_collision' AND state != 'resolved'")
+    }
     for row in rows:
         scope = row["owner_scope"] or owner_scope(row["tenant_id"], row["organization_id"])
         alias = row["public_alias"] or row["entity_id"]
         target = internal_entity_id(scope, row["entity_type"], row["locale"], row["stable_slug"])
-        mixed = list(
-            conn.execute(
-                """
-                SELECT b.site_id, s.tenant_id, s.organization_id
-                FROM content_site_bindings b
-                LEFT JOIN sites s ON s.site_id = b.site_id
-                WHERE b.entity_id = ?
-                """,
-                (row["entity_id"],),
-            )
-        )
-        for binding in mixed:
-            if binding["tenant_id"] and (binding["tenant_id"] != row["tenant_id"] or (binding["organization_id"] and binding["organization_id"] != row["organization_id"])):
-                conn.execute(
-                    "INSERT OR IGNORE INTO content_scope_conflicts (conflict_id, entity_id, detail, created_at) VALUES (?, ?, ?, ?)",
-                    (f"{row['entity_id']}:{binding['site_id']}", row["entity_id"], "mixed tenant/org binding isolated", now),
-                )
-        conn.execute(
-            "INSERT OR IGNORE INTO content_entity_aliases (alias_id, owner_scope, entity_id, created_at) VALUES (?, ?, ?, ?)",
-            (alias, scope, row["entity_id"] if row["entity_id"] == target else target, now),
-        )
         if row["entity_id"] == target:
+            conn.execute(
+                "INSERT OR IGNORE INTO content_entity_aliases (alias_id, owner_scope, entity_id, created_at) VALUES (?, ?, ?, ?)",
+                (alias, scope, target, now),
+            )
             if row["owner_scope"] != scope or row["public_alias"] != alias:
                 conn.execute(
                     "UPDATE content_entities SET owner_scope = ?, public_alias = ? WHERE entity_id = ?",
                     (scope, alias, row["entity_id"]),
                 )
             continue
+        if row["entity_id"] in held:
+            continue
         collision = conn.execute("SELECT entity_id FROM content_entities WHERE entity_id = ?", (target,)).fetchone()
         if collision:
-            conn.execute(
-                "INSERT OR IGNORE INTO content_scope_conflicts (conflict_id, entity_id, detail, created_at) VALUES (?, ?, ?, ?)",
-                (f"collision:{row['entity_id']}", row["entity_id"], "target id already exists; left unchanged", now),
+            report["conflicts"] += _record_conflict(
+                conn, f"collision:{row['entity_id']}", row["entity_id"], None, "id_collision", "target id already exists; left unchanged", now
             )
             continue
         conn.execute("UPDATE content_revisions SET entity_id = ? WHERE entity_id = ?", (target, row["entity_id"]))
         conn.execute("UPDATE content_site_bindings SET entity_id = ? WHERE entity_id = ?", (target, row["entity_id"]))
         conn.execute("UPDATE content_release_pointers SET entity_id = ? WHERE entity_id = ?", (target, row["entity_id"]))
         conn.execute("UPDATE content_site_releases SET entity_id = ? WHERE entity_id = ?", (target, row["entity_id"]))
+        conn.execute("UPDATE content_scope_conflicts SET entity_id = ? WHERE entity_id = ?", (target, row["entity_id"]))
         conn.execute(
             "UPDATE content_entities SET entity_id = ?, owner_scope = ?, public_alias = ? WHERE entity_id = ?",
             (target, scope, alias, row["entity_id"]),
         )
+        conn.execute("UPDATE content_entity_aliases SET entity_id = ? WHERE entity_id = ?", (target, row["entity_id"]))
         conn.execute(
-            "UPDATE content_entity_aliases SET entity_id = ? WHERE entity_id = ?",
-            (target, row["entity_id"]),
+            "INSERT OR IGNORE INTO content_entity_aliases (alias_id, owner_scope, entity_id, created_at) VALUES (?, ?, ?, ?)",
+            (alias, scope, target, now),
         )
-    # Promote already published 009 pointers into immutable releases once.
+        report["remapped"] += 1
+    bindings = conn.execute(
+        """
+        SELECT b.site_id, b.entity_id, b.locale, b.published_pointer,
+               e.entity_id AS e_id, e.owner_scope, e.tenant_id AS e_tenant, e.organization_id AS e_org,
+               s.site_id AS s_id, s.tenant_id AS s_tenant, s.organization_id AS s_org
+        FROM content_site_bindings b
+        LEFT JOIN content_entities e ON e.entity_id = b.entity_id
+        LEFT JOIN sites s ON s.site_id = b.site_id
+        """
+    ).fetchall()
+    for binding in bindings:
+        key = f"{binding['entity_id']}:{binding['site_id']}"
+        if binding["e_id"] is None or binding["s_id"] is None:
+            report["conflicts"] += _record_conflict(
+                conn, f"orphan:{key}:{binding['locale']}", binding["entity_id"], binding["site_id"], "orphan_binding", "binding has no entity or site", now
+            )
+            continue
+        if binding["owner_scope"] == TEMPLATE_SCOPE:
+            continue
+        site_org = binding["s_org"] or ""
+        if binding["e_tenant"] != binding["s_tenant"] or (site_org and binding["e_org"] != site_org):
+            report["conflicts"] += _record_conflict(
+                conn, key, binding["entity_id"], binding["site_id"], "mixed_scope", "mixed tenant/org binding isolated", now
+            )
+    for orphan in conn.execute(
+        "SELECT DISTINCT r.entity_id FROM content_revisions r LEFT JOIN content_entities e ON e.entity_id = r.entity_id WHERE e.entity_id IS NULL"
+    ).fetchall():
+        report["conflicts"] += _record_conflict(
+            conn, f"orphan_revision:{orphan['entity_id']}", orphan["entity_id"], None, "orphan_revision", "revision rows without entity", now
+        )
     published = list(conn.execute("SELECT * FROM content_site_bindings WHERE published_pointer IS NOT NULL"))
     for binding in published:
         pointer = conn.execute(
@@ -942,6 +1311,25 @@ def migrate_content_scope(conn: sqlite3.Connection) -> None:
             (binding["site_id"], binding["entity_id"], binding["locale"]),
         ).fetchone()
         if pointer and pointer["current_release_id"]:
+            continue
+        if _has_open_conflict(conn, binding["entity_id"], binding["site_id"]):
+            report["skippedPromotion"] += 1
+            continue
+        revision = conn.execute(
+            "SELECT state FROM content_revisions WHERE entity_id = ? AND revision = ?",
+            (binding["entity_id"], binding["published_pointer"]),
+        ).fetchone()
+        if not revision or revision["state"] not in {"approved", "published"}:
+            report["conflicts"] += _record_conflict(
+                conn,
+                f"pointer:{binding['entity_id']}:{binding['site_id']}:{binding['locale']}",
+                binding["entity_id"],
+                binding["site_id"],
+                "unapproved_pointer",
+                "009 published pointer targets a missing or unapproved revision",
+                now,
+            )
+            report["skippedPromotion"] += 1
             continue
         release_id = "rel_migrated_" + secrets.token_hex(8)
         override = binding["approved_override"] or "{}"
@@ -974,4 +1362,4 @@ def migrate_content_scope(conn: sqlite3.Connection) -> None:
             """,
             (binding["site_id"], binding["entity_id"], binding["locale"], release_id, now),
         )
-    conn.commit()
+        report["promoted"] += 1

@@ -108,9 +108,17 @@ def _faq(value: Any) -> list[dict[str, str]]:
     return items
 
 
+def _text_list(value: Any, field: str, *, max_items: int = 12, max_length: int = 200) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > max_items:
+        raise ValueError(f"{field} invalid")
+    return [_text(item, f"{field}[{index}]", max_length=max_length, required=True) for index, item in enumerate(value)]
+
+
 def _course(payload: dict[str, Any]) -> dict[str, Any]:
     modules_in = payload.get("modules")
-    if not isinstance(modules_in, list) or not modules_in:
+    if not isinstance(modules_in, list) or not modules_in or len(modules_in) > 60:
         raise ValueError("modules required")
     modules = []
     seen: set[str] = set()
@@ -124,15 +132,21 @@ def _course(payload: dict[str, Any]) -> dict[str, Any]:
         seen.add(module_id)
         hours = _hours(module.get("hours"), f"modules[{index}].hours")
         total += hours
-        modules.append(
-            {
-                "id": module_id,
-                "title": _text(module.get("title"), f"modules[{index}].title", max_length=160, required=True),
-                "hours": hours,
-                "summary": _text(module.get("summary"), f"modules[{index}].summary", max_length=400, required=True),
-            }
-        )
-    hours = _hours(payload.get("hours"), "hours")
+        entry = {
+            "id": module_id,
+            "title": _text(module.get("title"), f"modules[{index}].title", max_length=160, required=True),
+            "hours": hours,
+            "summary": _text(module.get("summary"), f"modules[{index}].summary", max_length=400, required=True),
+        }
+        objectives = _text_list(module.get("objectives"), f"modules[{index}].objectives", max_items=8)
+        if objectives:
+            entry["objectives"] = objectives
+        practice = _text(module.get("practice") or "", f"modules[{index}].practice", max_length=400)
+        if practice:
+            entry["practice"] = practice
+        modules.append(entry)
+    total = round(total, 2)
+    hours = total if payload.get("hours") in (None, "") else _hours(payload.get("hours"), "hours")
     if abs(total - hours) > 0.01:
         raise ValueError("module hours must equal course hours")
     slug = _text(payload.get("slug") or str(payload.get("id") or "").lower(), "slug", max_length=64, required=True)
@@ -159,7 +173,17 @@ def _course(payload: dict[str, Any]) -> dict[str, Any]:
         "relatedProgramRefs": _id_list(payload.get("relatedProgramRefs"), "relatedProgramRefs"),
         "projectRefs": _id_list(payload.get("projectRefs"), "projectRefs"),
         "direction": slug.split("-")[0],
+        **_optional(
+            level=_text(payload.get("level") or "", "level", max_length=40),
+            stage=_text(payload.get("stage") or "", "stage", max_length=80),
+            objectives=_text_list(payload.get("objectives"), "objectives"),
+        ),
     }
+
+
+def _optional(**fields: Any) -> dict[str, Any]:
+    """Studio-only fields are stored only when set, so legacy payload digests stay stable."""
+    return {key: value for key, value in fields.items() if value not in (None, "", [], {})}
 
 
 def _program(payload: dict[str, Any]) -> dict[str, Any]:
@@ -184,7 +208,41 @@ def _program(payload: dict[str, Any]) -> dict[str, Any]:
         "outcome": _text(payload.get("outcome"), "outcome", max_length=400, required=True),
         "sourceProgramId": payload.get("sourceProgramId"),
         "sourceRevision": payload.get("sourceRevision"),
+        **_optional(
+            stages=_stages(payload.get("stages"), set(course_refs)),
+            projectRefs=_id_list(payload.get("projectRefs"), "projectRefs"),
+            facultyRoleRefs=_id_list(payload.get("facultyRoleRefs"), "facultyRoleRefs"),
+        ),
     }
+
+
+def _stages(value: Any, course_refs: set[str]) -> list[dict[str, Any]]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 12:
+        raise ValueError("stages invalid")
+    stages = []
+    seen: set[str] = set()
+    for index, stage in enumerate(value):
+        if not isinstance(stage, dict):
+            raise ValueError("stages invalid")
+        stage_id = _text(stage.get("id"), f"stages[{index}].id", max_length=40, required=True)
+        if stage_id in seen:
+            raise ValueError("duplicate stage")
+        seen.add(stage_id)
+        refs = _id_list(stage.get("courseRefs"), f"stages[{index}].courseRefs")
+        if set(refs) - course_refs:
+            raise ValueError("stage course must be in courseRefs")
+        stages.append(
+            {
+                "id": stage_id,
+                "title": _text(stage.get("title"), f"stages[{index}].title", max_length=120, required=True),
+                "goal": _text(stage.get("goal") or "", f"stages[{index}].goal", max_length=240),
+                "courseRefs": refs,
+                "required": bool(stage.get("required", True)),
+            }
+        )
+    return stages
 
 
 def _product(payload: dict[str, Any], *, allow_verified: bool = False) -> dict[str, Any]:
@@ -271,8 +329,12 @@ def _faculty_profile(payload: dict[str, Any], *, allow_verified: bool = False) -
         "roleRefs": _id_list(payload.get("roleRefs"), "roleRefs"),
         "approvedBio": _text(payload.get("approvedBio"), "approvedBio", max_length=800, required=True),
         "fields": _id_list(payload.get("fields"), "fields"),
-        "verifiedCredentialClaims": (payload.get("verifiedCredentialClaims") or []) if allow_verified else [],
+        "verifiedCredentialClaims": _text_list(payload.get("verifiedCredentialClaims"), "verifiedCredentialClaims", max_items=8, max_length=80),
         "courseRefs": _id_list(payload.get("courseRefs"), "courseRefs"),
+        "providerRef": _text(payload.get("providerRef"), "providerRef", max_length=80, required=True),
+        "subjectRef": _text(payload.get("subjectRef"), "subjectRef", max_length=120, required=True),
+        "grantVersion": _text(payload.get("grantVersion"), "grantVersion", max_length=40, required=True),
+        "portraitRef": _text(payload.get("portraitRef") or "", "portraitRef", max_length=80) or None,
         "consentGrant": _text(payload.get("consentGrant"), "consentGrant", max_length=80, required=True),
         "expiry": _utc_expiry(payload.get("expiry")),
         "scope": _id_list(payload.get("scope"), "scope"),
@@ -294,7 +356,32 @@ def _project_template(payload: dict[str, Any]) -> dict[str, Any]:
         "brief": _text(payload.get("brief"), "brief", max_length=800, required=True),
         "courseRefs": _id_list(payload.get("courseRefs"), "courseRefs"),
         "audience": _text(payload.get("audience") or "", "audience", max_length=240),
+        **_optional(
+            programRefs=_id_list(payload.get("programRefs"), "programRefs"),
+            taskSteps=_text_list(payload.get("taskSteps"), "taskSteps", max_items=12, max_length=240),
+            deliverables=_text(payload.get("deliverables") or "", "deliverables", max_length=400),
+            evidenceRequirements=_text(payload.get("evidenceRequirements") or "", "evidenceRequirements", max_length=400),
+            rubric=_rubric(payload.get("rubric")),
+        ),
     }
+
+
+def _rubric(value: Any) -> list[dict[str, str]]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 10:
+        raise ValueError("rubric invalid")
+    items = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            raise ValueError("rubric invalid")
+        items.append(
+            {
+                "criterion": _text(item.get("criterion"), f"rubric[{index}].criterion", max_length=120, required=True),
+                "description": _text(item.get("description"), f"rubric[{index}].description", max_length=400, required=True),
+            }
+        )
+    return items
 
 
 def _utc_expiry(value: Any) -> str:

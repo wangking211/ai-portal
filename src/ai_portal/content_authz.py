@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
+from urllib.parse import quote, urlparse
+
+import httpx
 
 
 class SourceUnavailable(RuntimeError):
@@ -33,6 +37,8 @@ class FacultyGrant:
     ai_teacher_ref: str | None = None
     course_revision: str | None = None
     knowledge_revision: str | None = None
+    approved_aliases: tuple[str, ...] = ()
+    portrait_ref: str | None = None
 
 
 @dataclass(frozen=True)
@@ -42,6 +48,10 @@ class CourseOffer:
     published: bool
     available: bool
     launch_path: str | None = None
+    tenant_id: str = ""
+    organization_id: str = ""
+    site_ids: tuple[str, ...] = ()
+    valid_until: str | None = None
 
 
 class FacultyGrantSource(Protocol):
@@ -96,6 +106,134 @@ class MemoryOfferSource:
         return offer
 
 
+def _source_url(base: str, path: str) -> str:
+    parsed = urlparse(base or "")
+    loopback = parsed.hostname in {"127.0.0.1", "localhost", "::1"}
+    if parsed.scheme != "https" and not (parsed.scheme == "http" and loopback):
+        raise SourceUnavailable("source base must be https")
+    return base.rstrip("/") + path
+
+
+def _source_get(base: str, path: str, *, token: str, audience: str, timeout: float, params: dict[str, str] | None = None) -> dict[str, Any]:
+    if not token:
+        raise SourceUnavailable("service identity missing")
+    url = _source_url(base, path)
+    try:
+        response = httpx.get(
+            url,
+            params=params,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "X-Portal-Audience": audience,
+                "X-Request-Id": secrets.token_hex(12),
+                "Accept": "application/json",
+            },
+            timeout=timeout,
+            follow_redirects=False,
+        )
+    except httpx.HTTPError as exc:
+        raise SourceUnavailable("source timeout") from exc
+    if response.status_code in {401, 403, 404, 410}:
+        raise SourceDenied("source denied")
+    if response.status_code == 409:
+        raise SourceDenied("source stale")
+    if response.status_code != 200:
+        raise SourceUnavailable("source unavailable")
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise SourceUnavailable("source payload invalid") from exc
+    if not isinstance(payload, dict):
+        raise SourceUnavailable("source payload invalid")
+    return payload
+
+
+def _required_str(payload: dict[str, Any], key: str) -> str:
+    value = payload.get(key)
+    if not isinstance(value, str) or not value or len(value) > 200:
+        raise SourceUnavailable(f"source field {key} invalid")
+    return value
+
+
+def _str_tuple(payload: dict[str, Any], key: str) -> tuple[str, ...]:
+    value = payload.get(key) or []
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise SourceUnavailable(f"source field {key} invalid")
+    return tuple(value)
+
+
+@dataclass
+class HttpFacultySource:
+    """AICourse/DeepTutor faculty grant lookup. Contract path is a proposal until the source ships it."""
+
+    base: str
+    service_token: str
+    audience: str = "ai-course"
+    timeout_seconds: float = 3.0
+    path: str = "/internal/portal/v1/faculty-grants"
+
+    def resolve(self, consent_grant: str) -> FacultyGrant:
+        if not consent_grant:
+            raise SourceDenied("faculty grant missing")
+        payload = _source_get(
+            self.base, f"{self.path}/{quote(consent_grant, safe='')}", token=self.service_token, audience=self.audience, timeout=self.timeout_seconds
+        )
+        kind = _required_str(payload, "kind")
+        if kind not in {"human", "ai"}:
+            raise SourceUnavailable("source field kind invalid")
+        return FacultyGrant(
+            provider_ref=_required_str(payload, "providerRef"),
+            subject_ref=_required_str(payload, "subjectRef"),
+            purpose=_required_str(payload, "purpose"),
+            version=_required_str(payload, "version"),
+            tenant_id=_required_str(payload, "tenantId"),
+            organization_id=_required_str(payload, "organizationId"),
+            site_ids=_str_tuple(payload, "siteIds"),
+            expires_at=_required_str(payload, "expiresAt"),
+            revoked=payload.get("revoked") is not False,
+            display_name=_required_str(payload, "displayName"),
+            claims=_str_tuple(payload, "claims"),
+            avatar_allowed=payload.get("avatarAllowed") is True,
+            kind=kind,
+            ai_teacher_ref=payload.get("aiTeacherRef") if isinstance(payload.get("aiTeacherRef"), str) else None,
+            course_revision=payload.get("courseRevision") if isinstance(payload.get("courseRevision"), str) else None,
+            knowledge_revision=payload.get("knowledgeRevision") if isinstance(payload.get("knowledgeRevision"), str) else None,
+            approved_aliases=_str_tuple(payload, "approvedAliases"),
+            portrait_ref=payload.get("portraitRef") if isinstance(payload.get("portraitRef"), str) else None,
+        )
+
+
+@dataclass
+class HttpOfferSource:
+    """AICourse offer lookup. Portal only reads availability; enrollment and entitlement stay in AICourse."""
+
+    base: str
+    service_token: str
+    audience: str = "ai-course"
+    timeout_seconds: float = 3.0
+    path: str = "/internal/portal/v1/offers"
+
+    def resolve_offer(self, source_course_id: str) -> CourseOffer:
+        if not source_course_id:
+            raise SourceDenied("offer missing")
+        payload = _source_get(
+            self.base, self.path, token=self.service_token, audience=self.audience, timeout=self.timeout_seconds, params={"sourceCourseId": source_course_id}
+        )
+        if payload.get("sourceCourseId") != source_course_id:
+            raise SourceUnavailable("offer does not match request")
+        return CourseOffer(
+            source_course_id=source_course_id,
+            source_revision=_required_str(payload, "sourceRevision"),
+            published=payload.get("published") is True,
+            available=payload.get("available") is True,
+            launch_path=None,
+            tenant_id=_required_str(payload, "tenantId"),
+            organization_id=_required_str(payload, "organizationId"),
+            site_ids=_str_tuple(payload, "siteIds"),
+            valid_until=_required_str(payload, "validUntil"),
+        )
+
+
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -117,6 +255,7 @@ def assert_faculty_grant(
     organization_id: str,
     site_id: str,
     kind: str,
+    payload: dict[str, Any] | None = None,
 ) -> None:
     if grant.revoked or grant.purpose != "public_faculty":
         raise SourceDenied("faculty grant revoked")
@@ -131,51 +270,116 @@ def assert_faculty_grant(
             raise SourceDenied("AI faculty evidence missing")
     elif grant.kind != "human":
         raise SourceDenied("faculty kind mismatch")
+    if payload is not None:
+        assert_profile_matches_grant(grant, payload, kind=kind)
 
 
-PUBLIC_CARD_FIELDS = (
-    "entityId",
-    "type",
-    "slug",
-    "href",
-    "title",
-    "summary",
-    "hours",
-    "audience",
-    "category",
-    "availability",
-    "aiLabeled",
-    "courseSelection",
-)
-PUBLIC_PAYLOAD_BLOCK = {
-    "consentGrant",
-    "verificationRef",
-    "proofRef",
-    "sourceRegistryId",
-    "registryRef",
-    "idNumber",
-    "phone",
-    "credentialNumber",
-    "grant",
-    "token",
-    "actor",
-    "tenantId",
-    "organizationId",
+def assert_profile_matches_grant(grant: FacultyGrant, payload: dict[str, Any], *, kind: str) -> None:
+    """The frozen profile may only display what the source approved for this subject and grant version."""
+    if not payload.get("providerRef") or not payload.get("subjectRef") or not payload.get("grantVersion"):
+        raise SourceDenied("faculty source metadata missing")
+    if (
+        str(payload["providerRef"]) != grant.provider_ref
+        or str(payload["subjectRef"]) != grant.subject_ref
+        or str(payload["grantVersion"]) != str(grant.version)
+    ):
+        raise SourceDenied("faculty source metadata mismatch")
+    if str(payload.get("publicDisplayName") or "") not in {grant.display_name, *grant.approved_aliases}:
+        raise SourceDenied("display name not approved by source")
+    if not set(payload.get("verifiedCredentialClaims") or []) <= set(grant.claims):
+        raise SourceDenied("credential claims not approved by source")
+    portrait = payload.get("portraitRef")
+    if portrait and (not grant.avatar_allowed or portrait != grant.portrait_ref):
+        raise SourceDenied("portrait not licensed by source")
+    if kind == "ai" and (
+        payload.get("aiTeacherRef") != grant.ai_teacher_ref
+        or payload.get("courseRevision") != grant.course_revision
+        or payload.get("knowledgeRevision") != grant.knowledge_revision
+    ):
+        raise SourceDenied("AI tutor versions do not match source")
+
+
+def _texts(value: Any) -> list[str]:
+    return [str(item) for item in value if isinstance(item, (str, int, float))] if isinstance(value, list) else []
+
+
+def _objects(value: Any, fields: dict[str, Any]) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    return [_pick(item, fields) for item in value if isinstance(item, dict)]
+
+
+def _pick(source: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
+    picked: dict[str, Any] = {}
+    for key, rule in fields.items():
+        if key not in source or source[key] is None:
+            continue
+        value = source[key]
+        if rule is str:
+            if isinstance(value, (str, int, float)) and not isinstance(value, bool):
+                picked[key] = value
+        elif rule is bool:
+            picked[key] = bool(value)
+        elif rule is list:
+            picked[key] = _texts(value)
+        elif callable(rule):
+            picked[key] = rule(value)
+    return picked
+
+
+def _feature(value: Any) -> list[dict[str, Any]]:
+    items = []
+    for item in value if isinstance(value, list) else []:
+        if isinstance(item, dict):
+            items.append({"text": str(item.get("text") or ""), "claimState": "verified" if item.get("claimState") == "verified" else "planned"})
+        elif isinstance(item, str):
+            items.append({"text": item, "claimState": "planned"})
+    return items
+
+
+_MODULE = {"id": str, "title": str, "hours": str, "summary": str, "objectives": list, "practice": str}
+_STAGE = {"id": str, "title": str, "goal": str, "courseRefs": list, "required": bool}
+_RUBRIC = {"criterion": str, "description": str}
+_FAQ = {"q": str, "a": str}
+
+PUBLIC_FIELDS: dict[str, dict[str, Any]] = {
+    "course": {
+        "id": str, "slug": str, "title": str, "hours": str, "priority": str, "description": str, "audience": str,
+        "prerequisites": str, "teachingMode": str, "outcome": str, "acceptance": str, "evaluation": str,
+        "aiTutorRole": str, "direction": str, "level": str, "stage": str, "objectives": list,
+        "relatedProgramRefs": list, "projectRefs": list,
+        "modules": lambda value: _objects(value, _MODULE),
+    },
+    "program": {
+        "id": str, "slug": str, "title": str, "audience": str, "hours": str, "courseRefs": list, "courseSelection": str,
+        "prerequisites": str, "outcome": str, "projectRefs": list, "facultyRoleRefs": list,
+        "stages": lambda value: _objects(value, _STAGE),
+    },
+    "product": {
+        "id": str, "slug": str, "name": str, "tagline": str, "summary": str, "audience": str, "problem": str,
+        "scenario": str, "deliverables": str, "workflow": list, "relatedSiteIds": list, "asset": str,
+        "features": _feature,
+        "faq": lambda value: _objects(value, _FAQ),
+        "cta": lambda value: {"kind": "consult", "label": str(value.get("label") or "")} if isinstance(value, dict) else {"kind": "consult", "label": ""},
+    },
+    "faculty_role": {
+        "id": str, "slug": str, "title": str, "kind": str, "expertise": str, "verificationRequired": str, "aiLabeled": bool,
+    },
+    "faculty_profile": {
+        "slug": str, "publicDisplayName": str, "kind": str, "aiLabeled": bool, "approvedBio": str, "fields": list,
+        "verifiedCredentialClaims": list, "courseRefs": list,
+    },
+    "project_template": {
+        "id": str, "slug": str, "title": str, "brief": str, "audience": str, "courseRefs": list, "programRefs": list,
+        "taskSteps": list, "deliverables": str, "evidenceRequirements": str,
+        "rubric": lambda value: _objects(value, _RUBRIC),
+    },
 }
 
 
-def sanitize_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    cleaned: dict[str, Any] = {}
-    for key, value in payload.items():
-        if key in PUBLIC_PAYLOAD_BLOCK:
-            continue
-        if key == "features" and isinstance(value, list):
-            cleaned[key] = [
-                {"text": item.get("text"), "claimState": item.get("claimState") if item.get("claimState") == "verified" else "planned"}
-                if isinstance(item, dict)
-                else item
-                for item in value
-            ]
-            continue
-        cleaned[key] = value
-    return cleaned
+def public_payload(entity_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Per-type nested allowlist. Anything not listed (grants, source refs, scope, proofs) never leaves the server."""
+    fields = PUBLIC_FIELDS.get(entity_type)
+    if not fields or not isinstance(payload, dict):
+        return {}
+    return _pick(payload, fields)

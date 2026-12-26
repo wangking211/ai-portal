@@ -42,6 +42,23 @@ def csrf_token(app, session_id: str) -> str:
     return app.state.store.get_session(session_id)["csrf_token"]
 
 
+def publish_reviewed(client: TestClient, session_id: str, csrf: str, site_id: str, entity_id: str, locale: str = "zh-CN"):
+    """Reviewer flow: read the exact release candidate, then publish with its digest and binding version."""
+    candidate = client.get(
+        f"/api/admin/sites/{site_id}/content/{entity_id}/candidate",
+        params={"locale": locale},
+        cookies={SESSION_COOKIE: session_id},
+    )
+    assert candidate.status_code == 200, candidate.text
+    body = candidate.json()
+    return client.post(
+        f"/api/admin/sites/{site_id}/content/publish",
+        cookies={SESSION_COOKIE: session_id},
+        headers={"X-CSRF-Token": csrf},
+        json={"entityId": entity_id, "expectedVersion": body["bindingVersion"], "candidateDigest": body["candidateDigest"], "locale": locale},
+    )
+
+
 def cms_cas(client: TestClient, session_id: str, site_id: str = "corporate", locale: str = "zh-CN") -> dict:
     revisions = client.get(
         f"/api/admin/sites/{site_id}/revisions",

@@ -15,6 +15,8 @@ from .sanitize import sanitize_text
 DIGEST_PREFIX = "sha256:"
 OWNER_PRODUCTS = {"ai-course"}
 PURPOSES = {"public_showcase", "org_showcase", "private_portfolio", "commercial"}
+ELIGIBLE_PAGE_SIZE = 50
+ELIGIBLE_MAX_PAGES = 4
 
 
 class SourceUnavailable(RuntimeError):
@@ -200,7 +202,7 @@ class MemoryShowcaseSource:
             raise SourceDenied("profile not public")
         return profile
 
-    def list_eligible(self, *, subject_id: str, tenant_id: str, organization_id: str) -> list[PublishableProjection]:
+    def list_eligible(self, *, subject_id: str, tenant_id: str, organization_id: str, issuer: str = "") -> list[PublishableProjection]:
         if self.unavailable:
             raise SourceUnavailable("showcase source unavailable")
         items = []
@@ -245,6 +247,46 @@ class HttpShowcaseSource:
             audience="ai-course",
         )
         return projection_from_payload(payload, owner_product=owner_product, work_id=work_id, revision_id=revision_id)
+
+    def list_eligible(self, *, subject_id: str, tenant_id: str, organization_id: str, issuer: str = "") -> list[PublishableProjection]:
+        """Source decides eligibility from issuer+sub and scope; Portal re-applies the same gates locally."""
+        if not self.course_base:
+            raise SourceUnavailable("course source unavailable")
+        items: list[PublishableProjection] = []
+        cursor = ""
+        for _page in range(ELIGIBLE_MAX_PAGES):
+            params = {"issuer": issuer, "sub": subject_id, "tenant_id": tenant_id, "organization_id": organization_id, "limit": str(ELIGIBLE_PAGE_SIZE)}
+            if cursor:
+                params["cursor"] = cursor
+            payload = self._get(self.course_base, "/internal/innovation/v1/eligible", params, audience="ai-course")
+            raw = payload.get("items")
+            if not isinstance(raw, list) or len(raw) > ELIGIBLE_PAGE_SIZE:
+                raise SourceUnavailable("eligible payload invalid")
+            for entry in raw:
+                if not isinstance(entry, dict) or entry.get("owner_product") not in OWNER_PRODUCTS:
+                    raise SourceUnavailable("eligible payload invalid")
+                projection = projection_from_payload(
+                    entry,
+                    owner_product=str(entry["owner_product"]),
+                    work_id=str(entry.get("work_id") or ""),
+                    revision_id=str(entry.get("revision_id") or ""),
+                )
+                if not projection.work_id or not projection.revision_id:
+                    raise SourceUnavailable("eligible payload invalid")
+                if (
+                    projection.grant_purpose == "public_showcase"
+                    and projection.tenant_ref == tenant_id
+                    and subject_id in projection.contributor_subject_ids
+                    and projection.adult
+                    and projection.age_verified
+                    and not projection.minor
+                    and projection.team_consents_complete
+                ):
+                    items.append(projection)
+            cursor = payload.get("next_cursor") or ""
+            if not isinstance(cursor, str) or not cursor:
+                break
+        return items
 
     def get_public_profile(self, slug: str) -> PublicProfileProjection:
         if not self.career_base:

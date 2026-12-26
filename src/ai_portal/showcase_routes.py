@@ -261,6 +261,7 @@ def register_showcase_routes(
         session, user = require_session(request)
         rows = [row for row in listings.list_for_author(user["subjectId"]) if row["tenant_id"] == user["tenantId"]]
         eligible = []
+        eligible_error = None
         src = source()
         if hasattr(src, "list_eligible"):
             try:
@@ -276,11 +277,21 @@ def register_showcase_routes(
                         subject_id=user["subjectId"],
                         tenant_id=user["tenantId"],
                         organization_id=session["organization_id"],
+                        issuer=str(session["issuer"] or ""),
                     )
                 ]
             except SourceUnavailable:
-                eligible = []
-        return no_store({"items": [listings.admin_dict(row) for row in rows], "eligible": eligible, "sourceStatus": _source_status()})
+                eligible_error = "source_unavailable"
+            except SourceDenied:
+                eligible_error = "source_denied"
+        return no_store(
+            {
+                "items": [listings.admin_dict(row) for row in rows],
+                "eligible": eligible,
+                "eligibleError": eligible_error,
+                "sourceStatus": _source_status(),
+            }
+        )
 
     def _source_status() -> str:
         try:
