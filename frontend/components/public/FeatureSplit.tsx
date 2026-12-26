@@ -11,7 +11,7 @@ export function FeatureSplit({ block, media }: { block: Block; media?: Record<st
             {block.body ? <p>{block.body}</p> : null}
           </div>
           {image ? (
-            <img src={image.url} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+            <img src={image.url} srcSet={image.srcSet} sizes="(max-width: 900px) 100vw, 50vw" alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
           ) : null}
         </div>
       </div>

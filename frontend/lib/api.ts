@@ -19,6 +19,7 @@ export type MediaAsset = {
   width: number;
   height: number;
   mime: string;
+  srcSet?: string;
   approvalState?: string;
 };
 

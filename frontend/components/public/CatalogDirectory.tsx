@@ -55,7 +55,7 @@ export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: 
           const className = image ? "site-card site-photo-card" : "site-card site-product-card";
           const inner = image ? (
             <>
-              <img src={image.url} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+              <img src={image.url} srcSet={image.srcSet} sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw" alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
               <div className="site-photo-text">
                 {tag ? <span className="site-tag">{tag}</span> : null}
                 <h3>{title}</h3>

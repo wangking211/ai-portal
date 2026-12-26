@@ -33,7 +33,7 @@ function CardItem({
   const tag = item.category || item.status || "";
   const content = image ? (
     <>
-      <img src={image.url} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
+      <img src={image.url} srcSet={image.srcSet} sizes="(max-width: 900px) 100vw, 50vw" alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" />
       <div className="site-photo-text">
         {tag ? <span className="site-tag">{tag}</span> : null}
         <h3>{title}</h3>

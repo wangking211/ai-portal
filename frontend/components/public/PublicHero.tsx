@@ -20,6 +20,8 @@ export function PublicHero({ block, media }: { block: Block; media?: Record<stri
         <div className="site-hero-image">
           <img
             src={image.url}
+            srcSet={image.srcSet}
+            sizes="(max-width: 900px) 100vw, 50vw"
             alt={image.alt}
             width={image.width}
             height={image.height}
