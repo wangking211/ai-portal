@@ -4,18 +4,22 @@ from __future__ import annotations
 
 from typing import Any
 
+from .content_authz import sanitize_public_payload
 from .content_import import legacy_mapping
 from .content_store import ContentStore
 
 LIST_ROUTES = {
     "/courses": "course",
     "/programs": "program",
+    "/products": "product",
+    "/projects": "project_template",
     "/faculty": "faculty_role",
 }
 DETAIL_PREFIXES = (
     ("/courses/", "course"),
     ("/programs/", "program"),
     ("/products/", "product"),
+    ("/projects/", "project_template"),
     ("/faculty/", "faculty"),
 )
 LEGACY_KEEP_CMS = {
@@ -47,7 +51,7 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
             if not item or item["type"] not in {"faculty_role", "faculty_profile"}:
                 return None
             return _detail_payload(route, item)
-        expected = {"course": "course", "program": "program", "product": "product"}[kind]
+        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template"}[kind]
         item = store.published_by_slug(site_id, locale, slug)
         if not item or item["type"] != expected:
             return None
@@ -60,47 +64,47 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
 def resolve_content_ref(store: ContentStore, site_id: str, locale: str, block: dict[str, Any]) -> dict[str, Any] | None:
     entity_id = str(block.get("entityId") or "")
     revision = block.get("revision")
-    if not entity_id or not isinstance(revision, int):
+    release_id = block.get("releaseId")
+    if not entity_id:
         return None
-    entity = store.get_entity(entity_id)
+    entity = store.resolve_for_site(site_id, entity_id)
     if not entity:
         return None
-    binding = store.get_binding(site_id, entity_id, locale)
-    if not binding or binding["published_pointer"] is None:
+    pointer = store.get_pointer(site_id, entity["entity_id"], locale)
+    if not pointer or not pointer["current_release_id"]:
         return None
-    if int(binding["published_pointer"]) != int(revision) or int(binding["pinned_revision"]) != int(revision):
+    release = store.get_release(pointer["current_release_id"])
+    if not release or int(release["revoked"]) or not int(release["visible"]):
         return None
-    row = {
-        "entity_id": entity_id,
-        "published_pointer": binding["published_pointer"],
-        "approved_override": binding["approved_override"],
-        "slug": binding["slug"],
-        "entity_type": entity["entity_type"],
-        "availability": entity["availability"],
-    }
-    # public_from_binding expects sqlite3.Row-like mapping
-    item = store.public_from_binding(_BindingView(row))
-    if not item:
+    if release_id and release_id not in {release["release_id"], pointer["current_release_id"]}:
+        # Stale pin: keep serving the published release for the original revision only when revision still matches.
+        if not isinstance(revision, int) or int(release["entity_revision"]) != int(revision):
+            return None
+    if isinstance(revision, int) and int(release["entity_revision"]) != int(revision) and not release_id:
+        # Pointer moved after the CMS pin. Do not silently swap; hide until editor repairs.
+        return None
+    if isinstance(revision, int) and int(release["entity_revision"]) != int(revision):
+        return None
+    item = store.published_by_slug(site_id, locale, release["slug"])
+    if not item or item["entityId"] != entity["entity_id"]:
         return None
     return item
 
 
-class _BindingView(dict):
-    def __getitem__(self, key):
-        return dict.__getitem__(self, key)
-
-
-def apply_content_refs(store: ContentStore, site_id: str, locale: str, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def apply_content_refs(store: ContentStore, site_id: str, locale: str, blocks: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
     resolved: list[dict[str, Any]] = []
+    saw_ref = False
     for block in blocks:
         if block.get("type") != "content_ref":
             resolved.append(block)
             continue
+        saw_ref = True
         item = resolve_content_ref(store, site_id, locale, block)
         if not item:
+            resolved.append({**block, "unresolved": True, "repair": "引用的发布版本已变化或不可公开，请编辑修复"})
             continue
         resolved.append({**block, "resolved": item})
-    return resolved
+    return resolved, saw_ref
 
 
 def typed_sitemap_routes(store: ContentStore, site_id: str, locale: str) -> list[str]:
@@ -108,6 +112,7 @@ def typed_sitemap_routes(store: ContentStore, site_id: str, locale: str) -> list
     courses = store.published_bindings(site_id, locale, entity_type="course")
     programs = store.published_bindings(site_id, locale, entity_type="program")
     products = store.published_bindings(site_id, locale, entity_type="product")
+    projects = store.published_bindings(site_id, locale, entity_type="project_template")
     faculty = store.published_bindings(site_id, locale, entity_type="faculty_role") + store.published_bindings(
         site_id, locale, entity_type="faculty_profile"
     )
@@ -117,7 +122,12 @@ def typed_sitemap_routes(store: ContentStore, site_id: str, locale: str) -> list
     if programs:
         routes.append("/programs")
         routes.extend(f"/programs/{item['slug']}" for item in programs)
-    routes.extend(f"/products/{item['slug']}" for item in products)
+    if products:
+        routes.append("/products")
+        routes.extend(f"/products/{item['slug']}" for item in products)
+    if projects:
+        routes.append("/projects")
+        routes.extend(f"/projects/{item['slug']}" for item in projects)
     if faculty:
         routes.append("/faculty")
         routes.extend(f"/faculty/{item['slug']}" for item in faculty)
@@ -142,6 +152,8 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
     titles = {
         "/courses": ("课程目录", "按方向、学时和先修浏览已发布课程。未映射真实开班信息时仅提供咨询。"),
         "/programs": ("培养方案", "培养方案引用共享课程版本。PR-22 为可选专题集合。"),
+        "/products": ("产品目录", "仅展示已发布产品介绍。未核验能力保持规划状态，入口以咨询为准。"),
+        "/projects": ("项目模板", "项目模板描述任务与量规，不是学员成果或作品。"),
         "/faculty": ("师资与导师角色", "当前仅展示已审核角色。真实姓名与头像须另行授权；未确认前显示师资安排待确认。"),
     }
     title, description = titles[route]
@@ -165,33 +177,41 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
             ],
         },
     ]
+    kind = {
+        "course": "course_list",
+        "program": "program_list",
+        "product": "product_list",
+        "project_template": "project_list",
+        "faculty_role": "faculty_list",
+    }[entity_type]
     return {
         "seo": {"title": title, "description": description},
         "blocks": blocks,
-        "typed": {"kind": f"{entity_type}_list" if entity_type != "faculty_role" else "faculty_list", "items": public_items},
+        "typed": {"kind": kind, "items": public_items},
     }
 
 
 def _detail_payload(route: str, item: dict[str, Any]) -> dict[str, Any]:
-    payload = item["payload"]
+    payload = sanitize_public_payload(item["payload"])
     title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or item["slug"]
-    description = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or title
-    enroll_open = bool(payload.get("sourceCourseId")) and item.get("availability") == "available"
+    description = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("brief") or title
+    enroll_open = False
     typed = {
         "kind": item["type"],
         "item": {
             **_public_card(item),
             "payload": payload,
             "revision": item["revision"],
+            "releaseId": item.get("releaseId"),
             "availability": item.get("availability") or "planned",
             "enrollOpen": enroll_open,
-            "consultOnly": not enroll_open,
+            "consultOnly": True,
             "courses": item.get("courses") or [],
             "facultyPending": item["type"] in {"faculty_role", "course", "program"} and not payload.get("teacherRefs") and not payload.get("publicDisplayName"),
         },
     }
     blocks = [
-        {"id": "typed-hero", "type": "hero", "title": title[:160], "body": str(description)[:1200], "variant": "split", "actions": [{"label": "咨询课程或方案", "href": "/contact"}]},
+        {"id": "typed-hero", "type": "hero", "title": str(title)[:160], "body": str(description)[:1200], "variant": "split", "actions": [{"label": "咨询课程或方案", "href": "/contact"}]},
         {"id": "typed-cta", "type": "cta", "title": "开班与费用以授权源为准", "body": "未完成真实课程映射或权益核验时，本页只提供咨询，不展示虚构班期或价格。", "href": "/contact", "label": "提交咨询"},
     ]
     if item["type"] == "course":
@@ -208,7 +228,7 @@ def _detail_payload(route: str, item: dict[str, Any]) -> dict[str, Any]:
 
 
 def _public_card(item: dict[str, Any]) -> dict[str, Any]:
-    payload = item["payload"]
+    payload = sanitize_public_payload(item["payload"])
     entity_type = item["type"]
     slug = item["slug"]
     href = {
@@ -217,10 +237,10 @@ def _public_card(item: dict[str, Any]) -> dict[str, Any]:
         "product": f"/products/{slug}",
         "faculty_role": f"/faculty/{slug}",
         "faculty_profile": f"/faculty/{slug}",
-        "project_template": f"/programs/{slug}",
+        "project_template": f"/projects/{slug}",
     }.get(entity_type, f"/{slug}")
     title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or slug
-    summary = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("outcome") or ""
+    summary = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("outcome") or payload.get("brief") or ""
     category = payload.get("direction") or payload.get("kind") or entity_type
     return {
         "entityId": item["entityId"],

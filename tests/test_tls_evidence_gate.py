@@ -26,8 +26,10 @@ class TlsScanGateTests(unittest.TestCase):
                            oldSid=dict(firstRejectMs=45000), freeze=dict(firstRejectMs=45000),
                            entitlement=dict(firstRejectMs=45000), maxRejectMs=45000, targetMs=60000)
 
-    def scan(self, expected):
-        for name, value in [("results", self.results), ("cookies", {}), ("run-meta", self.meta), ("revoke", self.revoke)]:
+    def scan(self, expected, nav=None):
+        if nav is None:
+            nav = [{"at": "2026-12-26T00:00:00Z", "scenario": "tls-negative-origin-host", "event": "scenario-start", "url": "https://www.portal.test/", "error": "", "status": None}]
+        for name, value in [("results", self.results), ("cookies", {}), ("run-meta", self.meta), ("revoke", self.revoke), ("nav", nav)]:
             (self.dir/f"003b-tls-{name}.json").write_text(json.dumps(value))
         env = dict(os.environ, AI_PORTAL_EVIDENCE_DIR=str(self.dir))
         r = subprocess.run([sys.executable, str(ROOT/"scripts/scan_evidence.py"), "--tls"], env=env, capture_output=True)
@@ -35,6 +37,8 @@ class TlsScanGateTests(unittest.TestCase):
         self.assertIs(json.loads((self.dir/"scan-summary.json").read_text())["ok"], expected)
 
     def test_valid_synthetic_evidence(self): self.scan(True)
+    def test_missing_nav(self):
+        self.scan(False, nav=[])
     def test_missing_case(self):
         self.results.pop(); self.scan(False)
     def test_duplicate_case(self):

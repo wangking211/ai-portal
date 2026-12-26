@@ -49,7 +49,7 @@ TYPE_FIELDS: dict[str, set[str]] = {
     "timeline": {"id", "type", "title", "items"},
     "cta": {"id", "type", "title", "body", "href", "label"},
     "lead_form": {"id", "type"},
-    "content_ref": {"id", "type", "entityId", "revision", "title"},
+    "content_ref": {"id", "type", "entityId", "revision", "releaseId", "title"},
     # legacy v1 blocks remain recognized for historical revisions
     "faq": {"id", "type", "title", "items"},
     "program_path": {"id", "type", "title", "items"},
@@ -298,13 +298,19 @@ def _validate_v2_block(
 
     if block_type == "content_ref":
         entity_id = _text(block.get("entityId"), f"{context}.entityId", max_length=80, required=True)
-        if not entity_id.replace("-", "").isalnum():
+        if not entity_id.replace("-", "").replace("_", "").isalnum():
             raise ValueError(f"{context}.entityId invalid")
         revision = block.get("revision")
-        if not isinstance(revision, int) or revision < 1:
+        release_id = block.get("releaseId")
+        if release_id is not None:
+            release_id = _text(release_id, f"{context}.releaseId", max_length=80, required=True)
+        if (not isinstance(revision, int) or revision < 1) and not release_id:
             raise ValueError(f"{context}.revision pin required")
         out["entityId"] = entity_id
-        out["revision"] = revision
+        if isinstance(revision, int) and revision >= 1:
+            out["revision"] = revision
+        if release_id:
+            out["releaseId"] = release_id
         if block.get("title") is not None:
             out["title"] = _text(block.get("title"), f"{context}.title", max_length=160)
         return out

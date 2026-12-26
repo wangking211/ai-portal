@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import secrets
 import threading
@@ -623,15 +624,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         site = cached_published_site(binding.site_id, chosen)
         if not site:
             raise HTTPException(status_code=404, detail="unpublished")
-        typed = overlay_public_typed(content_store, binding.site_id, chosen, normalized)
+        typed = overlay_public_typed(content_store, binding.site_id, chosen, normalized) if settings.typed_overlay_enabled else None
+        saw_ref = False
         if typed:
             page = {"seo": typed["seo"], "blocks": typed["blocks"], "schemaVersion": "portal.cms/v2"}
         elif normalized not in site["pages"]:
             raise HTTPException(status_code=404, detail="page not found")
         else:
             page = dict(site["pages"][normalized])
-            page["blocks"] = apply_content_refs(content_store, binding.site_id, chosen, list(page.get("blocks") or []))
-        cache = "no-store" if typed or any(block.get("type") == "content_ref" for block in page.get("blocks") or []) else (
+            page["blocks"], saw_ref = apply_content_refs(content_store, binding.site_id, chosen, list(page.get("blocks") or []))
+        dynamic = bool(typed) or saw_ref or any(block.get("type") == "content_ref" for block in page.get("blocks") or [])
+        cache = "no-store" if dynamic else (
             "public, max-age=60" if settings.app_env == "production" else "no-store"
         )
         root_canonical = canonical_for(binding, "/")
@@ -672,9 +675,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if typed:
             payload["typed"] = typed["typed"]
             payload["page"]["typed"] = typed["typed"]
-        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-{normalized.strip("/") or "home"}"'
+        representation = hashlib.sha256(json.dumps({"revision": site["revision"], "route": normalized, "page": page, "typed": typed}, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-{normalized.strip("/") or "home"}-{representation}"'
         headers = {"Cache-Control": cache, "ETag": etag}
-        if request.headers.get("if-none-match") == etag:
+        if not dynamic and request.headers.get("if-none-match") == etag:
             return Response(status_code=304, headers=headers)
         if request.method == "HEAD":
             return Response(status_code=200, headers=headers)
@@ -788,9 +792,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 except (SourceDenied, SourceUnavailable):
                     continue
                 routes.append(f"/works/{listing['slug']}")
-        for extra in typed_sitemap_routes(content_store, binding.site_id, chosen):
-            if extra not in routes:
-                routes.append(extra)
+        if settings.typed_overlay_enabled:
+            for extra in typed_sitemap_routes(content_store, binding.site_id, chosen):
+                if extra not in routes:
+                    routes.append(extra)
         for route in routes:
             loc = canonical_for(binding, route)
             if chosen != binding.locale:

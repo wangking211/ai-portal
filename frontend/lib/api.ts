@@ -233,7 +233,7 @@ export type ShowcasePublic = {
   experience_href?: string | null;
 };
 
-export async function fetchPublicWorks(params: { category?: string; q?: string } = {}): Promise<{ status: number; items: ShowcasePublic[]; total: number }> {
+export async function fetchPublicWorks(params: { category?: string; q?: string } = {}): Promise<{ status: number; items: ShowcasePublic[]; nextCursor: number | null }> {
   const host = await requestHost();
   const query = new URLSearchParams();
   if (params.category) query.set("category", params.category);
@@ -243,9 +243,9 @@ export async function fetchPublicWorks(params: { category?: string; q?: string }
     headers: internalHeaders(host),
     cache: "no-store",
   });
-  if (!response.ok) return { status: response.status, items: [], total: 0 };
-  const payload = (await response.json()) as { items?: ShowcasePublic[]; total?: number };
-  return { status: 200, items: payload.items || [], total: payload.total || 0 };
+  if (!response.ok) return { status: response.status, items: [], nextCursor: null };
+  const payload = (await response.json()) as { items?: ShowcasePublic[]; nextCursor?: number | null };
+  return { status: 200, items: payload.items || [], nextCursor: payload.nextCursor ?? null };
 }
 
 export async function fetchPublicWork(slug: string): Promise<{ status: number; item: ShowcasePublic | null }> {

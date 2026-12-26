@@ -22,28 +22,44 @@ export function TypedContent({
   if (typed.kind === "course") return <CourseDetail typed={typed} locale={locale} youthGate={youthGate} />;
   if (typed.kind === "program") return <ProgramDetail typed={typed} locale={locale} />;
   if (typed.kind === "product") return <ProductDetail typed={typed} locale={locale} />;
+  if (typed.kind === "project_template") return <ProjectDetail typed={typed} locale={locale} />;
   return <FacultyDetail typed={typed} locale={locale} />;
 }
 
 function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string }) {
   const [query, setQuery] = useState("");
   const [direction, setDirection] = useState("");
+  const [hours, setHours] = useState("");
   const items = typed.items || [];
   const directions = Array.from(new Set(items.map((item) => item.category).filter(Boolean))) as string[];
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return items.filter((item) => {
       if (direction && item.category !== direction) return false;
+      if (hours === "short" && !(item.hours && item.hours <= 8)) return false;
+      if (hours === "long" && !(item.hours && item.hours > 8)) return false;
       if (!needle) return true;
       return `${item.title} ${item.summary} ${item.audience || ""}`.toLowerCase().includes(needle);
     });
-  }, [items, query, direction]);
+  }, [items, query, direction, hours]);
   const faculty = typed.kind === "faculty_list";
+  const humans = filtered.filter((item) => !item.aiLabeled);
+  const ais = filtered.filter((item) => item.aiLabeled);
   return (
     <section className="site-section typed-directory">
       <div className="site-wrap">
         <p className="typed-kicker">{faculty ? "师资安排" : "已发布内容"}</p>
-        <h1>{faculty ? "师资与导师角色" : typed.kind === "program_list" ? "培养方案" : "课程目录"}</h1>
+        <h1>
+          {faculty
+            ? "师资与导师角色"
+            : typed.kind === "program_list"
+              ? "培养方案"
+              : typed.kind === "product_list"
+                ? "产品目录"
+                : typed.kind === "project_list"
+                  ? "项目模板"
+                  : "课程目录"}
+        </h1>
         {faculty ? <p className="typed-pending">师资安排待确认。当前仅展示角色职责，不展示未经授权的姓名、头像或资历。</p> : null}
         <form className="typed-filters" onSubmit={(event) => event.preventDefault()}>
           <label>
@@ -63,9 +79,54 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
               </select>
             </label>
           ) : null}
+          {typed.kind === "course_list" ? (
+            <label>
+              学时
+              <select value={hours} onChange={(event) => setHours(event.target.value)}>
+                <option value="">全部</option>
+                <option value="short">8 学时及以内</option>
+                <option value="long">8 学时以上</option>
+              </select>
+            </label>
+          ) : null}
         </form>
         {filtered.length === 0 ? (
           <p role="status">没有符合筛选的条目</p>
+        ) : faculty ? (
+          <>
+            <h2>教学角色与真人档案</h2>
+            {humans.length ? (
+              <ul className="typed-grid">
+                {humans.map((item) => (
+                  <li key={item.entityId}>
+                    <a className="typed-card" href={localeHref(item.href, locale)}>
+                      <p className="typed-meta">教学角色</p>
+                      <h2>{item.title}</h2>
+                      <p>{item.summary}</p>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="typed-pending">师资安排待确认。当前没有可公开的真人档案。</p>
+            )}
+            <h2>AI 导师</h2>
+            {ais.length ? (
+              <ul className="typed-grid">
+                {ais.map((item) => (
+                  <li key={item.entityId}>
+                    <a className="typed-card" href={localeHref(item.href, locale)}>
+                      <p className="typed-meta">AI 导师</p>
+                      <h2>{item.title}</h2>
+                      <p>{item.summary}</p>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">当前没有已发布的 AI 导师条目。</p>
+            )}
+          </>
         ) : (
           <ul className="typed-grid">
             {filtered.map((item) => (
@@ -230,6 +291,27 @@ function ProductDetail({ typed, locale }: { typed: TypedPayload; locale: string 
               咨询应用方案
             </a>
           </aside>
+        </div>
+      </section>
+    </article>
+  );
+}
+
+function ProjectDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
+  const item = typed.item!;
+  const payload = item.payload;
+  return (
+    <article className="typed-detail">
+      <section className="site-section">
+        <div className="site-wrap">
+          <p className="typed-kicker">项目模板 · 非学员成果</p>
+          <h1>{item.title}</h1>
+          <p>{String(payload.brief || item.summary)}</p>
+          <p>关联课程：{Array.isArray(payload.courseRefs) ? payload.courseRefs.join("、") : "待发布"}</p>
+          <p className="typed-pending">样例仅供教学说明，不会作为公开作品。</p>
+          <a className="site-btn typed-cta" href={localeHref("/contact", locale)}>
+            咨询项目安排
+          </a>
         </div>
       </section>
     </article>

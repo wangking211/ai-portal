@@ -58,7 +58,7 @@ def _id_list(value: Any, field: str) -> list[str]:
     return items
 
 
-def validate_typed_payload(entity_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+def validate_typed_payload(entity_type: str, payload: dict[str, Any], *, allow_verified: bool = False) -> dict[str, Any]:
     if entity_type not in ENTITY_TYPES:
         raise ValueError("unsupported entity type")
     if not isinstance(payload, dict):
@@ -68,11 +68,11 @@ def validate_typed_payload(entity_type: str, payload: dict[str, Any]) -> dict[st
     if entity_type == "program":
         return _program(payload)
     if entity_type == "product":
-        return _product(payload)
+        return _product(payload, allow_verified=allow_verified)
     if entity_type == "faculty_role":
         return _faculty_role(payload)
     if entity_type == "faculty_profile":
-        return _faculty_profile(payload)
+        return _faculty_profile(payload, allow_verified=allow_verified)
     return _project_template(payload)
 
 
@@ -187,7 +187,7 @@ def _program(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _product(payload: dict[str, Any]) -> dict[str, Any]:
+def _product(payload: dict[str, Any], *, allow_verified: bool = False) -> dict[str, Any]:
     slug = _text(payload.get("slug") or payload.get("id"), "slug", max_length=64, required=True)
     if not ID_RE.fullmatch(slug):
         raise ValueError("invalid slug")
@@ -197,11 +197,14 @@ def _product(payload: dict[str, Any]) -> dict[str, Any]:
     claims = []
     for index, feature in enumerate(features):
         if isinstance(feature, dict):
+            claim_state = feature.get("claimState") if feature.get("claimState") in {"planned", "verified"} else "planned"
+            if claim_state == "verified" and not allow_verified:
+                raise ValueError("verified claims require source verification")
             claims.append(
                 {
                     "text": _text(feature.get("text") or feature.get("name"), f"features[{index}]", max_length=160, required=True),
-                    "claimState": feature.get("claimState") if feature.get("claimState") in {"planned", "verified"} else "planned",
-                    "proofRef": feature.get("proofRef"),
+                    "claimState": claim_state if allow_verified else "planned",
+                    "proofRef": feature.get("proofRef") if allow_verified else None,
                 }
             )
         else:
@@ -250,7 +253,7 @@ def _faculty_role(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _faculty_profile(payload: dict[str, Any]) -> dict[str, Any]:
+def _faculty_profile(payload: dict[str, Any], *, allow_verified: bool = False) -> dict[str, Any]:
     slug = _text(payload.get("slug"), "slug", max_length=64, required=True)
     if not ID_RE.fullmatch(slug):
         raise ValueError("invalid slug")
@@ -268,10 +271,10 @@ def _faculty_profile(payload: dict[str, Any]) -> dict[str, Any]:
         "roleRefs": _id_list(payload.get("roleRefs"), "roleRefs"),
         "approvedBio": _text(payload.get("approvedBio"), "approvedBio", max_length=800, required=True),
         "fields": _id_list(payload.get("fields"), "fields"),
-        "verifiedCredentialClaims": payload.get("verifiedCredentialClaims") or [],
+        "verifiedCredentialClaims": (payload.get("verifiedCredentialClaims") or []) if allow_verified else [],
         "courseRefs": _id_list(payload.get("courseRefs"), "courseRefs"),
         "consentGrant": _text(payload.get("consentGrant"), "consentGrant", max_length=80, required=True),
-        "expiry": _text(payload.get("expiry"), "expiry", max_length=40, required=True),
+        "expiry": _utc_expiry(payload.get("expiry")),
         "scope": _id_list(payload.get("scope"), "scope"),
         "verificationRef": _text(payload.get("verificationRef"), "verificationRef", max_length=80, required=True),
         "aiTeacherRef": payload.get("aiTeacherRef"),
@@ -292,6 +295,13 @@ def _project_template(payload: dict[str, Any]) -> dict[str, Any]:
         "courseRefs": _id_list(payload.get("courseRefs"), "courseRefs"),
         "audience": _text(payload.get("audience") or "", "audience", max_length=240),
     }
+
+
+def _utc_expiry(value: Any) -> str:
+    text = _text(value, "expiry", max_length=40, required=True)
+    if "T" not in text or not (text.endswith("Z") or text.endswith("+00:00")):
+        raise ValueError("expiry must be UTC timestamp")
+    return text
 
 
 def public_entity_id(entity_type: str, slug: str) -> str:

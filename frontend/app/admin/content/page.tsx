@@ -32,7 +32,7 @@ export default async function AdminContentPage() {
         </a>
       </header>
       <main className="admin-main">
-        <ContentAdmin csrfToken={me.csrfToken} roles={me.roles || []} />
+        <ContentAdmin csrfToken={me.csrfToken} roles={me.roles || []} sites={sites.sites || []} />
       </main>
     </div>
   );

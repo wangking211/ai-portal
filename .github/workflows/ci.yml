@@ -137,6 +137,7 @@ jobs:
             evidence/003b-tls-cookies.json
             evidence/003b-tls-run-meta.json
             evidence/003b-tls-revoke.json
+            evidence/003b-tls-nav.json
             evidence/scan-summary.json
           if-no-files-found: error
       - name: Upload TLS scan summary only

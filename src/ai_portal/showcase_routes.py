@@ -152,7 +152,7 @@ def register_showcase_routes(
         page, next_cursor = visible_page(rows, cursor=cursor, limit=limit)
         if request.method == "HEAD":
             return JSONResponse({}, headers={"Cache-Control": "no-store"})
-        return no_store({"items": page, "nextCursor": next_cursor, "total": len(rows)})
+        return no_store({"items": page, "nextCursor": next_cursor})
 
     @app.api_route("/api/public/works/{slug}", methods=["GET", "HEAD"])
     def public_work_detail(request: Request, slug: str):
@@ -176,25 +176,22 @@ def register_showcase_routes(
         return no_store(payload)
 
     @app.api_route("/api/public/orgs/{slug}/works", methods=["GET", "HEAD"])
-    def public_org_works(request: Request, slug: str, category: str | None = None, q: str | None = None):
+    def public_org_works(request: Request, slug: str, category: str | None = None, q: str | None = None, cursor: int = 0, limit: int = 12):
         binding = public_binding(request)
         hall = content_hall(slug)
-        if hall:
-            if hall["site_id"] != binding.site_id or hall["tenant_id"] != binding.tenant_id:
-                raise HTTPException(status_code=404, detail="not found")
-            rows = matching_published(
-                binding.site_id,
-                category=category,
-                query=q,
-                org_only=True,
-                organization_id=hall["organization_id"],
-            )
-        elif slug == binding.site_id:
-            rows = matching_published(binding.site_id, category=category, query=q, org_only=True)
-        else:
+        if not hall or hall["site_id"] != binding.site_id or hall["tenant_id"] != binding.tenant_id:
             raise HTTPException(status_code=404, detail="not found")
-        items, _ = visible_page(rows, cursor=0, limit=24, budget=48)
-        return no_store({"siteId": binding.site_id, "items": items, "featured": [item for item in items if item.get("slug")][:3]})
+        rows = matching_published(
+            binding.site_id,
+            category=category,
+            query=q,
+            org_only=True,
+            organization_id=hall["organization_id"],
+        )
+        limit = min(max(limit, 1), 24)
+        cursor = max(cursor, 0)
+        items, next_cursor = visible_page(rows, cursor=cursor, limit=limit, budget=48)
+        return no_store({"siteId": binding.site_id, "items": items, "nextCursor": next_cursor, "featured": [item for item in items if item.get("slug")][:3]})
 
     @app.api_route("/api/public/profiles/{slug}", methods=["GET", "HEAD"])
     def public_profile(request: Request, slug: str):
@@ -263,7 +260,27 @@ def register_showcase_routes(
         enabled_or_404()
         session, user = require_session(request)
         rows = [row for row in listings.list_for_author(user["subjectId"]) if row["tenant_id"] == user["tenantId"]]
-        return no_store({"items": [listings.admin_dict(row) for row in rows], "sourceStatus": _source_status()})
+        eligible = []
+        src = source()
+        if hasattr(src, "list_eligible"):
+            try:
+                eligible = [
+                    {
+                        "ownerProduct": item.owner_product,
+                        "workId": item.work_id,
+                        "revisionId": item.revision_id,
+                        "title": item.title,
+                        "summary": item.summary,
+                    }
+                    for item in src.list_eligible(
+                        subject_id=user["subjectId"],
+                        tenant_id=user["tenantId"],
+                        organization_id=session["organization_id"],
+                    )
+                ]
+            except SourceUnavailable:
+                eligible = []
+        return no_store({"items": [listings.admin_dict(row) for row in rows], "eligible": eligible, "sourceStatus": _source_status()})
 
     def _source_status() -> str:
         try:

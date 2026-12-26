@@ -14,6 +14,8 @@ type Listing = {
 
 export function WorkspaceWorks({ csrfToken }: { csrfToken: string }) {
   const [items, setItems] = useState<Listing[]>([]);
+  const [eligible, setEligible] = useState<{ workId: string; revisionId: string; title: string; summary: string }[]>([]);
+  const [picked, setPicked] = useState("");
   const [sourceStatus, setSourceStatus] = useState("UNAVAILABLE");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,8 +26,13 @@ export function WorkspaceWorks({ csrfToken }: { csrfToken: string }) {
       setError(response.status === 503 ? "来源暂不可用" : "无法读取我的展示申请");
       return;
     }
-    const payload = (await response.json()) as { items?: Listing[]; sourceStatus?: string };
+    const payload = (await response.json()) as {
+      items?: Listing[];
+      eligible?: { workId: string; revisionId: string; title: string; summary: string }[];
+      sourceStatus?: string;
+    };
     setItems(payload.items || []);
+    setEligible(payload.eligible || []);
     setSourceStatus(payload.sourceStatus || "UNAVAILABLE");
     setError("");
   }
@@ -42,8 +49,8 @@ export function WorkspaceWorks({ csrfToken }: { csrfToken: string }) {
       body: JSON.stringify({
         siteId: String(form.get("siteId") || ""),
         ownerProduct: "ai-course",
-        workId: String(form.get("workId") || ""),
-        revisionId: String(form.get("revisionId") || ""),
+        workId: String(form.get("workId") || picked.split("::")[0] || ""),
+        revisionId: String(form.get("revisionId") || picked.split("::")[1] || ""),
         slug: String(form.get("slug") || ""),
         title: String(form.get("title") || ""),
         summary: String(form.get("summary") || ""),
@@ -89,13 +96,18 @@ export function WorkspaceWorks({ csrfToken }: { csrfToken: string }) {
           <input name="siteId" defaultValue="corporate" required />
         </label>
         <label>
-          来源作品 ID
-          <input name="workId" required />
+          已授权源作品
+          <select name="eligible" value={picked} onChange={(event) => setPicked(event.target.value)} required>
+            <option value="">选择本人或当前组织获授权的版本</option>
+            {eligible.map((item) => (
+              <option key={`${item.workId}-${item.revisionId}`} value={`${item.workId}::${item.revisionId}`}>
+                {item.title} · {item.revisionId}
+              </option>
+            ))}
+          </select>
         </label>
-        <label>
-          固定版本
-          <input name="revisionId" required />
-        </label>
+        <input type="hidden" name="workId" value={picked.split("::")[0] || ""} />
+        <input type="hidden" name="revisionId" value={picked.split("::")[1] || ""} />
         <label>
           公开 slug
           <input name="slug" required />

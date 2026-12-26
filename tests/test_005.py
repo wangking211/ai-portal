@@ -111,7 +111,7 @@ def test_import_stays_draft_and_is_idempotent(settings):
         "/api/admin/content/import/draft",
         cookies={SESSION_COOKIE: session_id},
         headers={"X-CSRF-Token": csrf},
-        json={"siteId": "education", "dryRunHash": catalog_hash(), "idempotencyKey": "edu-005-1"},
+        json={"siteId": "education", "dryRunHash": first["dryRunHash"], "idempotencyKey": "edu-005-1"},
     )
     assert second.status_code == 200
     listed = client.get("/api/admin/content?siteId=education&type=course", cookies={SESSION_COOKIE: session_id})

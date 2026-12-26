@@ -73,6 +73,7 @@ class Settings:
     tutor_rp_base: str
     catalog_seed: bool = False
     showcase_enabled: bool = False
+    typed_overlay_enabled: bool = False
     showcase_course_base: str = ""
     showcase_career_base: str = ""
     showcase_service_token: str = ""
@@ -197,6 +198,7 @@ def load_settings() -> Settings:
         tutor_rp_base=tutor_rp_base,
         catalog_seed=_flag("AI_PORTAL_CATALOG_SEED", app_env == "development" and demo_seed),
         showcase_enabled=_flag("AI_PORTAL_SHOWCASE_ENABLED", False),
+        typed_overlay_enabled=_flag("AI_PORTAL_TYPED_OVERLAY", app_env in {"development", "test"}),
         showcase_course_base=_env("AI_PORTAL_SHOWCASE_COURSE_BASE", "").rstrip("/"),
         showcase_career_base=_env("AI_PORTAL_SHOWCASE_CAREER_BASE", "").rstrip("/"),
         showcase_service_token=_env("AI_PORTAL_SHOWCASE_SERVICE_TOKEN", ""),

@@ -200,6 +200,20 @@ class MemoryShowcaseSource:
             raise SourceDenied("profile not public")
         return profile
 
+    def list_eligible(self, *, subject_id: str, tenant_id: str, organization_id: str) -> list[PublishableProjection]:
+        if self.unavailable:
+            raise SourceUnavailable("showcase source unavailable")
+        items = []
+        for projection in self.works.values():
+            if projection.grant_purpose != "public_showcase" or projection.tenant_ref != tenant_id:
+                continue
+            if subject_id not in projection.contributor_subject_ids:
+                continue
+            if projection.minor or not projection.adult or not projection.age_verified or not projection.team_consents_complete:
+                continue
+            items.append(projection)
+        return items
+
 
 @dataclass
 class HttpShowcaseSource:

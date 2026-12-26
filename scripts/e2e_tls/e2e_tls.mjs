@@ -40,9 +40,30 @@ function redact(value) {
     .replace(/PortalDemo!23/g, "[redacted]");
 }
 
+const navLog = [];
+
 function record(id, status, detail) {
   results.push({ id, status, detail: redact(detail) });
   console.log(`${id} ${status} ${redact(detail)}`);
+}
+
+function logNav(scenario, event, extra = {}) {
+  navLog.push({
+    at: new Date().toISOString(),
+    scenario,
+    event,
+    url: redact(extra.url || ""),
+    error: redact(extra.error || ""),
+    status: extra.status ?? null,
+  });
+}
+
+function attachNav(page, scenario) {
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) logNav(scenario, "main-frame", { url: frame.url() });
+  });
+  page.on("pageerror", (error) => logNav(scenario, "pageerror", { error: String(error), url: page.url() }));
+  page.on("crash", () => logNav(scenario, "crash", { url: page.url() }));
 }
 
 function postWithOrigin(hostname, cookieHeader, csrf, originHeader) {
@@ -198,6 +219,7 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
+  attachNav(page, "tls-main");
   if (process.env.AI_PORTAL_TLS_NEGATIVE_VERIFIED !== "1") {
     throw new Error("untrusted browser probe not completed by TLS runner");
   }
@@ -271,16 +293,46 @@ try {
     JSON.stringify({ workspaceCookies, adminCookies, courseCookies, tutorCookies }, null, 2),
   );
 
+  logNav("tls-negative-origin-host", "scenario-start", { url: page.url() });
   await page.goto(`${origin("www.portal.test")}/`, { waitUntil: "networkidle" });
   const negatives = await page.evaluate(async () => {
     const forgedHost = await fetch("/api/me", { headers: { "X-Forwarded-Host": "edu.portal.test" } });
     const forgedProto = await fetch("/api/public/site", { headers: { "X-Forwarded-Proto": "http" } });
-    const unknownHost = await fetch("/api/public/site", { headers: { Host: "unknown.portal.test" } }).catch(() => ({ status: 0 }));
-    return { forgedHost: forgedHost.status, forgedProto: forgedProto.status, siteOk: forgedProto.ok, unknownHost: unknownHost.status };
+    return { forgedHost: forgedHost.status, forgedProto: forgedProto.status, siteOk: forgedProto.ok };
   });
-  const unknown = await page.goto(`${origin("unknown.portal.test")}/`, { waitUntil: "domcontentloaded" }).catch(() => null);
+  const uncovered = await browser.newContext({ ignoreHTTPSErrors: false });
+  const uncoveredPage = await uncovered.newPage();
+  attachNav(uncoveredPage, "tls-unknown-uncovered-cert");
+  let uncoveredRejected = false;
+  let uncoveredError = "";
+  try {
+    await uncoveredPage.goto(`${origin("unknown.portal.test")}/`, { waitUntil: "domcontentloaded", timeout: 10000 });
+  } catch (error) {
+    uncoveredError = String(error);
+    uncoveredRejected = /ERR_CERT|ERR_SSL|COMMON_NAME|AUTHORITY_INVALID|CERT_/.test(uncoveredError);
+    logNav("tls-unknown-uncovered-cert", "navigation-error", { url: origin("unknown.portal.test"), error: uncoveredError });
+  }
+  await uncovered.close();
+  const covered = await browser.newContext({ ignoreHTTPSErrors: false });
+  const coveredPage = await covered.newPage();
+  attachNav(coveredPage, "tls-unknown-covered-cert");
+  let coveredStatus = 0;
+  try {
+    const coveredResponse = await coveredPage.goto(`${origin("nosite.portal.test")}/`, { waitUntil: "domcontentloaded", timeout: 15000 });
+    coveredStatus = coveredResponse ? coveredResponse.status() : 0;
+    logNav("tls-unknown-covered-cert", "navigation", { url: coveredPage.url(), status: coveredStatus });
+  } catch (error) {
+    logNav("tls-unknown-covered-cert", "navigation-error", { url: origin("nosite.portal.test"), error: String(error) });
+    coveredStatus = 0;
+  }
+  await covered.close();
+  const strictUnknown = await httpsGet("nosite.portal.test", "/").then((result) => result.status).catch((error) => {
+    logNav("tls-unknown-covered-cert", "https-get-error", { error: String(error) });
+    return 0;
+  });
   await page.goto(`${origin("www.portal.test")}/`, { waitUntil: "networkidle" });
   const protoCanonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+  logNav("tls-negative-origin-host", "scenario-end", { url: page.url() });
   const csrfPayload = await adminPage.evaluate(async () => {
     const csrf = await fetch("/api/csrf");
     return csrf.ok ? await csrf.json() : {};
@@ -300,10 +352,10 @@ try {
   );
   record(
     "tls-negative-origin-host",
-    negatives.forgedHost !== 200 && unknown && unknown.status() === 404 && originReject === 403 && String(protoCanonical || "").startsWith("https://www.portal.test") && redirectHostname(badRedirect.location) !== "evil.example" && (badRedirect.status >= 400 || String(badRedirect.location).includes("/login"))
+    negatives.forgedHost !== 200 && uncoveredRejected && coveredStatus === 404 && strictUnknown === 404 && originReject === 403 && String(protoCanonical || "").startsWith("https://www.portal.test") && redirectHostname(badRedirect.location) !== "evil.example" && (badRedirect.status >= 400 || String(badRedirect.location).includes("/login"))
       ? "PASS"
       : "FAIL",
-    `forgedHost=${negatives.forgedHost}; forgedProto=${negatives.forgedProto}; protoCanonical=${protoCanonical}; unknown=${unknown ? unknown.status() : 0}; crossPortOrigin=${originReject}; badRedirect=${badRedirect.status}; badRedirectHost=${redirectHostname(badRedirect.location) || "none"}`,
+    `forgedHost=${negatives.forgedHost}; forgedProto=${negatives.forgedProto}; protoCanonical=${protoCanonical}; uncoveredRejected=${uncoveredRejected}; coveredStatus=${coveredStatus}; strictUnknown=${strictUnknown}; crossPortOrigin=${originReject}; badRedirect=${badRedirect.status}; badRedirectHost=${redirectHostname(badRedirect.location) || "none"}`,
   );
 
   const edu = await page.goto(`${origin("edu.portal.test")}/`, { waitUntil: "networkidle" });
@@ -484,6 +536,7 @@ try {
 } finally {
   await browser.close();
   fs.writeFileSync(path.join(evidenceDir, "003b-tls-results.json"), JSON.stringify(results, null, 2));
+  fs.writeFileSync(path.join(evidenceDir, "003b-tls-nav.json"), JSON.stringify(navLog, null, 2));
 }
 
 if (!results.length || results.some((item) => item.status !== "PASS")) {

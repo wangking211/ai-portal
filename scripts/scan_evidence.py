@@ -23,6 +23,7 @@ TLS_REQUIRED = [
     "003b-tls-cookies.json",
     "003b-tls-run-meta.json",
     "003b-tls-revoke.json",
+    "003b-tls-nav.json",
 ]
 TLS_SCENARIOS = {
     "tls-untrusted-browser-rejected", "tls-public-https", "tls-login-surfaces",
@@ -43,6 +44,7 @@ SAFE_UPLOAD = {
         "003b-tls-cookies.json",
         "003b-tls-run-meta.json",
         "003b-tls-revoke.json",
+        "003b-tls-nav.json",
         "scan-summary.json",
     ],
 }
@@ -96,6 +98,10 @@ def main() -> int:
             write_summary(False, "TLS scenario set incomplete or duplicated", scanned)
             return 1
         try:
+            nav = json.loads((EVIDENCE / "003b-tls-nav.json").read_text(encoding="utf-8"))
+            if not isinstance(nav, list) or not nav:
+                write_summary(False, "TLS navigation evidence missing", scanned)
+                return 1
             meta = json.loads((EVIDENCE / "003b-tls-run-meta.json").read_text(encoding="utf-8"))
             revoke = json.loads((EVIDENCE / "003b-tls-revoke.json").read_text(encoding="utf-8"))
             times = [r["firstRejectMs"] for r in revoke["repeats"]]

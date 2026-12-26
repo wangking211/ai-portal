@@ -1,0 +1,42 @@
+task,id,expected,status,evidence
+00,TLS-01,untrusted probe拒绝、正向严格校验、未知host预期错误；独立负向context,NOT_RUN,已改 e2e_tls：独立 uncovered 证书拒绝与 covered nosite 404；本轮未跑本地 TLS
+00,TLS-02,定位274/282导航日志；三次完整TLS成功；5/5同SHA,NOT_RUN,已加 nav 日志与 003b-tls-nav.json 扫描门禁；本地三次 TLS 与同 SHA GitHub CI 本轮未跑
+01,PUB-01,发布R1，编辑override/slug/visible/order/repin，不改变公开R1或路径,PASS_LOCAL,tests/test_005r1.py::test_draft_override_does_not_change_public_release
+01,PUB-02,override单独审核；编辑不能修改已发布，审批绑定版本与digest,PASS_LOCAL,草稿 bind 只写 draft_override；publish 冻结 approved_digest 与快照。独立审批队列浏览器验收 NOT_RUN
+01,PUB-03,content_ref在草稿repin后仍正常；撤回后隐藏，禁止旧CMS泄露,PASS_LOCAL,test_content_ref_survives_draft_repin；全局撤回后公开 404 见 test_unbound_entity_requires_owner_and_site_unpublish_is_local
+01,PUB-04,本站历史release回滚恢复完整快照；拒绝其他site/未发布/已撤权,PASS_LOCAL,test_rollback_uses_site_release_not_revision_minus_one；撤权后 rollback 409
+01,PUB-05,本站撤回不影响其他站；全局撤回显式授权和影响审计,PASS_LOCAL,test_unbound_entity_requires_owner_and_site_unpublish_is_local
+02,ISO-01,不同tenant同type/slug/locale导入，实体独立不互相读写,PASS_LOCAL,test_two_tenants_same_slug_are_isolated
+02,ISO-02,同tenant两org同名，明确共享模板只读；未授权org不能修改源,PASS_LOCAL,test_same_tenant_two_orgs_and_shared_template_are_isolated（fixture：corporate/org-a 与 lab/org-a-lab）
+02,ISO-03,list/detail/related/receipt只显scope；unbound也校验owner,PASS_LOCAL,未绑定实体对其他租户 editor 返回 404；跨 org 详情 404
+02,ISO-04,bind/rollback/withdraw/archive跨域拒绝；迁移冲突隔离无静默合并,PARTIAL,跨 org bind 404、跨站 rollback 拒绝已测。迁移冲突隔离有 content_scope_conflicts，备份还原演练 NOT_RUN
+03,CAS-01,两个编辑并发、ABA、旧expectedRevision；仅一个成功，其余409,PASS_LOCAL,test_concurrent_revision_cas_and_import_fault_injection
+03,CAS-02,发布/回滚/撤回并发无半成品，失败不写audit成功事件,PARTIAL,发布/回滚/撤回走 binding CAS；并发 publish/withdraw 竞态未单独压测
+03,IMPORT-01,dry-run proof绑定站点scope与版本，变更后409；冲突默认阻断,PASS_LOCAL,test_import_conflict_blocks_and_receipt_is_scoped
+03,IMPORT-02,导入中途故障注入、receipt同事务，重试幂等，同key不同scope无泄露,PASS_LOCAL,test_import_fault_injection_receipt_scope_and_reserved_slug
+03,IMPORT-03,slug/locale/reserved/引用/媒体ACL无效拒绝，旧数据迁移备份可还原,PARTIAL,reserved slug 422；010 备份表存在。媒体 ACL 发布前校验与备份还原演练 NOT_RUN
+04,AUTHZ-01,师资真实grant scope/expiry/撤销和源异常全部fail closed,PASS_LOCAL,MemoryFacultySource fixture：无 grant 不能发布；源 unavailable 后 GET/HEAD 404。真实师资源 BLOCKED
+04,AUTHZ-02,AI师资真实版本、标记，伪造资质与verified claim拒绝,PARTIAL,编辑写入 verified claim 422；公开 AI 角色带标识。真实 DeepTutor 版本绑定 NOT_RUN
+04,DTO-01,公开list/detail/typed/content_ref一致白名单，不含grant/proof/internal字段,PASS_LOCAL,test_public_dto_hides_internal_fields_and_offer_stays_closed
+04,DTO-02,公开API只可信public surface已发布站点及locale,PASS_LOCAL,typed overlay 关闭后公开 API 404；草稿导入后公开列表为空（test_005）
+04,OFFER-01,无offer、源下架或权益不足仅咨询，不展示伪价格班期,PASS_LOCAL,公开课程 enrollOpen=false、consultOnly=true。真实 offer/SSO NOT_RUN
+04,CACHE-01,R1→R2发布CMS revision不变，旧ETag不304；撤权GET/HEAD不泄露,PASS_LOCAL,typed 页 no-store 且 If-None-Match 不 304；师资撤权 HEAD 404
+04,CACHE-02,动态引用解析为空仍no-store，Next/proxy/CDN一致；静态ETag保留,PARTIAL,content_ref 动态页 no-store；静态 ETag 含 representation hash。Next/CDN 联调 NOT_RUN
+05,CMS-01,授权站选择、locale、请求竞态；筛选、分页、空态、保存,PARTIAL,ContentAdmin 改为授权站点下拉、locale、requestSeq。未登录 /admin/content 跳转 Auth。登录后浏览器操作 NOT_RUN
+05,CMS-02,课程模块排序/学时校验、培养方案选修/引用、产品能力证据字段,PARTIAL,课程章节增删排序与学时汇总已做。培养方案课程顺序编辑与引用选择器仍不完整
+05,CMS-03,师资授权/媒体、项目模板、关联选择皆可操作；无手输越权ID,PARTIAL,项目模板只读说明；引用选择器与媒体审批 UI 未做完。服务端仍拒绝 verified 伪造
+05,CMS-04,提交/审核/逐站发布/显式历史版本回滚；手机预览noindex no-store,PARTIAL,发布/本站撤回/按 releaseId 回滚已接。管理员 preview 仍走 CMS 草稿页，typed 草稿预览与手机视口 NOT_RUN
+06,UI-01,/products、/projects、faculty目录/详情可达；旧CMS slug保持,PARTIAL,公开 overlay 与 TypedContent 已加 /products /projects；浏览器与 8 站路径 NOT_RUN。旧 /courses/aigc-101 保持 CMS
+06,UI-02,课程/产品/培养/师资/项目细节、图文、源证据、空态和关联切换,PARTIAL,详情含大纲/能力/项目模板声明/师资分区与学时筛选。真实截图与授权媒体 NOT_RUN
+07,WORK-01,源作品选取/申请/审核/撤回，禁止手写他人ID；授权者可操作,PARTIAL,工作台改为 eligible 选择器；服务端仍接受可回源且为贡献者的 ID。flag 默认关闭，浏览器 NOT_RUN
+07,WORK-02,真实安全预览衍生媒体、全部作者、举报、评价说明；撤权拒绝,BLOCKED,真实衍生预览与举报流未接真实源。本地 stub 详情沿用 005
+07,WORK-03,稳定分页、无泄露total、org/profile scope和预算，全读fail closed,PASS_LOCAL,公开列表省略 total；org hall 需批准映射并返回 nextCursor。真实源预算联调 NOT_RUN
+08,DOMAIN-01,skills门户与career产品域严格分离，配置一致；不改DNS,PASS_LOCAL,content/005 site_relations 与 004B 均为 skills.mizhike.com；career.mizhike.com 仍保留。未改 DNS
+08,VIS-01,八站320/390/768/1440视觉测试+截图，无溢出/死链/无障碍错误,NOT_RUN,本轮未采集 8 站四宽度截图
+08,VIS-02,三类移动真机：iOS Safari、Android Chrome、微信，回退SSO与safe-area,NOT_RUN,无真机证据
+09,JOINT-01,真实AICourse catalog/offer/roles/SSO entitlement，不用stub,BLOCKED,无真实 AICourse 源合同与运行环境
+09,JOINT-02,真实DeepTutor AI导师绑定；Career真实源每条授权、成人作品撤权,BLOCKED,无真实 DeepTutor/Career 联合环境
+09,JOINT-03,2tenant×2org；源异常、他人ID、撤权、年龄未知、多作者；默认flag off,BLOCKED,仅有本地 fixture 隔离；真实 2x2 源联调未做。作品 flag 保持默认关闭
+10,AI-01,MindOS生成草稿有来源/版本/预算/审核，不自动发布或虚构事实,NOT_RUN,P1 未实施
+10,LEAD-01,真实lead幂等重试、同意/撤回、AICourse handoff；关键承诺人审,NOT_RUN,P1 未实施；既有 LeadForm 未在本轮改验收
+ALL,GO-01,门禁、批准、回滚、备份证据完整，否则NO GO；作品旗标独立批准,NOT_RUN,默认 NO GO。未自动发布、未开作品 flag、未改 DNS/issuer

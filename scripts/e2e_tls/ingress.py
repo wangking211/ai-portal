@@ -17,6 +17,7 @@ ROUTES = {
     "auth.portal.test": ("127.0.0.1", 8100),
     "course.portal.test": ("127.0.0.1", 8201),
     "tutor.portal.test": ("127.0.0.1", 8202),
+    "nosite.portal.test": ("127.0.0.1", 3010),
 }
 STRIP = {
     "x-forwarded-for",

@@ -21,6 +21,7 @@ HOSTS = (
     "auth.portal.test",
     "course.portal.test",
     "tutor.portal.test",
+    "nosite.portal.test",
 )
 
 
