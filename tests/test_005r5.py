@@ -59,3 +59,25 @@ def test_r4_report_records_r5_closure_evidence_and_limits():
         "NO_GO",
     ):
         assert needle in text, needle
+
+
+def test_r5_acceptance_matrix_and_report_keep_unverified_items_explicit():
+    rows = list(csv.DictReader((ROOT / "tests" / "acceptance-005r5.csv").open(encoding="utf-8-sig")))
+    assert len(rows) == 43
+    assert len({row["id"] for row in rows}) == 43
+    assert {row["task"] for row in rows} == {f"R5-{i:02d}" for i in range(9)}
+    assert {row["status"] for row in rows} <= VALID_STATUSES
+    assert all(row["evidence"].strip() for row in rows)
+    by_id = {row["id"]: row for row in rows}
+    assert by_id["R5-00-01"]["status"] == "PASS_FIXTURE"
+    assert by_id["R5-00-02"]["status"] == "PASS_FIXTURE"
+    assert by_id["R5-00-03"]["status"] == "PASS_FIXTURE"
+    assert by_id["R5-00-04"]["status"] == "BLOCKED"
+    assert by_id["R5-01-01"]["status"] == "NOT_RUN"
+    assert by_id["R5-06-01"]["status"] == "BLOCKED_REAL_SOURCE"
+    assert by_id["R5-05-03"]["status"] == "BLOCKED_DEVICE"
+    assert by_id["R5-08-02"]["status"] == "NO_GO"
+    assert "未达到建议目标" in by_id["R5-00-02"]["evidence"] or "NOT met" in by_id["R5-00-02"]["evidence"]
+    report = (ROOT / "docs" / "REPORT-005R5.md").read_text(encoding="utf-8")
+    assert "2cf2b70" in report and "NOT_RUN" in report and "BLOCKED_REAL_SOURCE" in report
+    assert "非批准 SLA" in report

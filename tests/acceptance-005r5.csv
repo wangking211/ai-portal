@@ -1,0 +1,44 @@
+﻿id,task,priority,scenario,expected,status,evidence
+R5-00-01,R5-00,P0,R4报告和 CI证据回填,同SHA实际结果、恢复基线,PASS_FIXTURE,"docs/REPORT-005R4.md + tests/acceptance-005r4.csv; CI run 52215178910 on 7e72149: 5/5 jobs green (python 204 passed/1 skipped, concurrency repeats 1/2/3 each 14 passed, wheel smoke, frontend, staging, browser 003+005R3, TLS 10 scenarios); baseline remains 7e72149; no production change."
+R5-00-02,R5-00,P1,10k opt-in benchmark,实跑报告p50/p95/EXPLAIN/环境，未达目标记录,PASS_FIXTURE,"Local opt-in run 2026-12-28 on 7e72149: evidence/005r4-catalog-bench-r5-closure.json; 10k entities, page 50, p50/p95 per case, 9-10 queries, peak 319-361 KiB; EXPLAIN uses idx_content_entities_catalog and idx_content_bindings_entity. HTTP p95 852-1018ms > suggested 500ms target (NOT met); baseline conflicts 757ms p95 vs store-only p95 11.0ms; Windows 10/Python 3.12.9/SQLite 3.45.3; no historical baseline; target not an approved SLA."
+R5-00-03,R5-00,P0,011→012升级、恢复,备份恢复及原子回归,PASS_FIXTURE,"scripts/migration_drill_012.py exit 0; evidence/005r4-migration-011-012.json: synthetic 011 backup, apply 012 twice idempotent, data unchanged, indexes created and used by EXPLAIN, restore matches pre-upgrade 011 state, integrity ok; tests/test_005r5.py covers drill."
+R5-00-04,R5-00,P0,同SHA TLS三轮,撤权时延与owner批准SLA,BLOCKED,"CI run 52215178910 TLS job 161469384634: 10 scenarios PASS on 7e72149, maxRejectMs=44943, ownerSlaApproved=false; only one same-SHA TLS run, three independent runs and owner-approved SLA absent -> NO_GO."
+R5-01-01,R5-01,P1,课程编辑器,UI模块删增排序、学时、审核发布撤回,NOT_RUN,New e2e_005r5.mjs not written; course editor module add/delete/reorder/hours and submit->approve->preview->digest publish->anonymous->withdraw UI flow not executed. Backend schema tests only.
+R5-01-02,R5-01,P1,培养方案编辑器,课程引用、选修、成果,NOT_RUN,Program editor refs/electives/completion UI flow not executed.
+R5-01-03,R5-01,P1,产品编辑器,营销修订保留 verified，伪造拒绝,NOT_RUN,Product editor UI verified-claim preservation/forgery rejection not executed; backend tests in test_005r3.py pass (fixture).
+R5-01-04,R5-01,P0,角色及人/AI导师,授权事实锁定、未授权拒发,NOT_RUN,Role/human/AI faculty editor UI authorization and no-grant release refusal not executed; backend read-only/preview tests pass.
+R5-01-05,R5-01,P1,项目编辑器,任务和验收、来源绑定,NOT_RUN,Project editor tasks/acceptance/source binding UI flow not executed.
+R5-01-06,R5-01,P0,typed多locale发布/回滚,两个release独立；手选版本,NOT_RUN,"Typed zh-CN/en-US independent releases, manual history rollback and old-409 re-review not executed in browser; no report evidence."
+R5-01-07,R5-01,P0,冲突四动作及越权,不自动公开；不越权,NOT_RUN,Conflict four-action UI and cross-scope authz not executed in browser; backend conflict race tests pass (fixture).
+R5-01-08,R5-01,P0,preview/媒体/异步串站,无泄漏、旧摘要409再确认,PASS_FIXTURE,"Existing R3/R4 evidence: tests/test_005r3.py private preview all-six-types no-store/noindex/expires, access-log redaction; e2e_005r3 R3-02-private-preview/preview-not-shareable/stale-409-reconfirm/slow-site-switch PASS. No new R5 suite; media preview denial and async entity/locale not fully exercised."
+R5-01-09,R5-01,P0,新浏览器suite纳入CI,fresh state、证据扫描、故障自检,NOT_RUN,scripts/e2e_005r5.mjs suite not created/run and not added to CI; CI currently gates only e2e_003.mjs and e2e_005r3.mjs.
+R5-02-01,R5-02,P1,八站隔离seed,从原模板配置，非生产域名,NOT_RUN,Eight-site isolated seeds from R5 portal_content_drafts/site_launch configs not created; existing 004b talent template infrastructure not yet exercised for all 8 R5 sites.
+R5-02-02,R5-02,P1,8站营销草稿导入dry-run,差异、版本和引用验证，不自动发布,NOT_RUN,R5 config mapping/dry-run for 8 sites not implemented; pack config hashes recorded in REPORT-005R5; no auto-publish.
+R5-02-03,R5-02,P1,CMS站点主题及导航,运营修改不改代码，独立站点,NOT_RUN,R5 CMS site theme/navigation editing without code change not verified for 8 sites.
+R5-02-04,R5-02,P0,host canonical/SEO,不混Career、未知host拒绝,NOT_RUN,R5 eight-site host/canonical/SEO checks not executed; baseline 003 verifies www/edu/lab canonical/sitemap/unknown host and 004b tests reserve career.mizhike.com.
+R5-02-05,R5-02,P0,草稿/越权隔离,未审批匿名不可见,NOT_RUN,R5 draft/cross-scope isolation across 8 sites not verified; baseline 004b/005 tests cover draft-only template and preview isolation.
+R5-03-01,R5-03,P1,课程详情及大纲,章节学时、目标、项目、后续路径,NOT_RUN,Course detail chapter collapse/hours/prereq/paths for GEN-104/FDE-202 not verified in UI/public with R5 content.
+R5-03-02,R5-03,P1,产品方案详情,能力证据、场景流程FAQ,NOT_RUN,Product/solution detail evidence/flow/FAQ not verified with R5 draft content.
+R5-03-03,R5-03,P1,培养方案和师资/项目关联,只有合法release；角色代替假姓名,NOT_RUN,Program/faculty/project association and role-only faculty display not verified for R5 content.
+R5-03-04,R5-03,P1,教研资料映射,E01仅核实后映射，源课程版本确认,NOT_RUN,E01 textbook mapping requires teaching-research confirmation; no verified mapping performed.
+R5-03-05,R5-03,P0,课程报名与源事实,无真实offer/entitlement时仅咨询,NOT_RUN,No real offer/entitlement; consultation-only public behavior for GEN-104/FDE-202 not verified end-to-end.
+R5-04-01,R5-04,P1,作品UI完整闭环,选择/提交/审核/展示/撤回,NOT_RUN,Works UI select->grant->submit->review->publish->anonymous->withdraw flow not executed in browser.
+R5-04-02,R5-04,P1,公开搜索/详情/org/profile,授权投影、反馈入口、分页,NOT_RUN,Public works search/filter/pagination/org gallery/profile feedback entry not verified.
+R5-04-03,R5-04,P0,未成年/团队缺许可,不可公开,NOT_RUN,Works UI minor/team-consent negative tests not executed; backend tests test_innovation_ap01.py::test_minor_and_commercial_grant_rejected pass.
+R5-04-04,R5-04,P0,源撤权/超时/猜slug,详情、媒体、列表、profile均不泄漏,NOT_RUN,Works UI source revoke/timeout/slug guessing invisibility across list/detail/media/profile not executed; backend fail-closed tests pass.
+R5-05-01,R5-05,P1,8站32视口128截图,首页/列表/长详情/咨询,NOT_RUN,8 sites x 4 widths x routes (>=128 screenshots) not produced.
+R5-05-02,R5-05,P1,移动交互,导航CTA、键盘、表单、无溢出,NOT_RUN,"R5 mobile interaction QA (tap targets, bottom CTA, overflow, keyboard, form error/refill, return path) not executed for 8 sites."
+R5-05-03,R5-05,P1,真机三环境,iOS Android 微信，缺设备标阻断,BLOCKED_DEVICE,No iOS Safari/Android Chrome/WeChat WebView real device available; R5 device evidence BLOCKED_DEVICE.
+R5-05-04,R5-05,P0,登录返回与canonical,合法host/locale/route，不泄露,NOT_RUN,R5 login return/canonical/host/locale/route privacy matrix not executed; baseline 003 tests cover legacy portal.test hosts only.
+R5-06-01,R5-06,P0,真实manifest核验,实际repo/owner/deployedSHA/route/Auth,BLOCKED_REAL_SOURCE,config/source_manifest.json in R5 pack has all owners/deployedSha/routes/issuer/audience/secretRef empty and BLOCKED_REAL_SOURCE; no source owner sign-off.
+R5-06-02,R5-06,P0,源签名与跨scope,错误aud/iss/exp及租户/组织拒绝,BLOCKED_REAL_SOURCE,No real signed service identity/aud/iss/exp/scope verification; fixture fail-closed adapters only.
+R5-06-03,R5-06,P0,AICourse课程/offer/entitlement,真实源版本及权限,BLOCKED_REAL_SOURCE,No real AICourse catalog/offer/entitlement/registry access; not enabled enrollOpen.
+R5-06-04,R5-06,P0,DeepTutor师资及Career作品,grant版本、撤权、媒资,BLOCKED_REAL_SOURCE,No real DeepTutor/AICourse faculty grant or Career work publishable projection; no consent/revocation evidence.
+R5-06-05,R5-06,P0,真实源故障与撤权,fail closed，无缓存回退,BLOCKED_REAL_SOURCE,No real source outage/revocation test; fixture fail-closed tests only.
+R5-07-01,R5-07,P1,四站隔离试点,每站至少2条经审核内容；有权限才真实发布,NOT_RUN,Four-site isolated pilot with >=2 reviewed contents per site not executed; fixture content approval absent.
+R5-07-02,R5-07,P0,成人课程/导师/作品真源闭环,源授权/撤权；未达到记BLOCKED,BLOCKED_REAL_SOURCE,Adult course/authorized instructor/authorized adult work real-source loop blocked by source authorization and consent.
+R5-07-03,R5-07,P1,运营培训与反馈,记录任务耗时与问题，不依赖改代码,NOT_RUN,Operator training/rehearsal timing/errors/feedback not recorded.
+R5-07-04,R5-07,P0,线索同意/撤回,最少数据、幂等源接入，异常转人工,BLOCKED_REAL_SOURCE,AICourse lead consent/minimal-field/idempotent withdraw/exception handoff contract not signed; local portal lead withdraw fixture test only.
+R5-08-01,R5-08,P0,实际报告及原验收映射,证据真实、阻断明确,PASS_FIXTURE,docs/REPORT-005R5.md and tests/acceptance-005r5.csv created; R5-00 actual evidence filled; remaining items explicitly NOT_RUN/BLOCKED/BLOCKED_REAL_SOURCE/BLOCKED_DEVICE; no overstated PASS.
+R5-08-02,R5-08,P0,feature发布签核,未授权默认NO_GO，无生产变更,NO_GO,No feature owner approval; all features default NO_GO; no production DNS/auth/flags/content changes.
+R5-08-03,R5-08,P1,006招生准备,FAQ/lead合同/异常人工升级,BLOCKED_REAL_SOURCE,006 FAQ/lead intake/exception escalation contracts pending source owner sign-off; not implemented.
