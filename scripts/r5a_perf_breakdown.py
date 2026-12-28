@@ -223,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
             now = int(time.time())
             id_conn.execute(
                 "INSERT INTO auth_sessions (session_id, subject_id, auth_time, expires_at) VALUES (?, ?, ?, ?)",
-                (auth_sid, "r5a-platformadmin", now, now + 8 * 3600),
+                (auth_sid, "r5a-platform-admin", now, now + 8 * 3600),
             )
             id_conn.commit()
         finally:
@@ -232,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             store = PortalStore(portal_conn)
             portal_sid = store.create_session(
-                subject_id="r5a-platformadmin",
+                subject_id="r5a-platform-admin",
                 tenant_id="r5a-fixture-tenant",
                 organization_id="r5a-fixture-org",
                 id_token=None,
