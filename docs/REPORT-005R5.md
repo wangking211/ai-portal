@@ -3,7 +3,7 @@
 - 日期：2026-12-28
 - 任务包：`AP-PORTAL-005R5_Portal_Content_Operations_and_Multisite_Pilot_TaskPack_V1.0.zip`
 - baseline SHA：`7e72149ebb30f840f61bb8166cd9924e15af5905`
-- 本阶段新增提交：`2cf2b70`（R5-00 收口）
+- 本阶段新增提交：`2cf2b70`（R5-00 收口）、`960cf2c`（R5 验收矩阵/阶段报告）、`0f83d15`（8 站 dry-run mapping）、`014f2b2`（隔离 draft seed）
 - deployed SHA：无。本阶段未部署生产，未修改生产 DNS/认证/feature flags/真实师生资料/对外发布；已有生产部署沿用此前 `1bf56a3`，不属于 005R5 上线。
 - 环境：Windows 10，Python 3.12.9，SQLite 3.45.3，Node 24.15.0（本地）；GitHub Actions Linux/Python 3.12.16/Node 22/Chromium 161（CI 隔离 `portal.test`）。
 - 验收矩阵：`tests/acceptance-005r5.csv`（43 项）
@@ -152,4 +152,6 @@ R5-00 已完成并给出实际证据；R5-01～R5-07 仍为未执行/受阻项�
 
 ## 附加说明：本仓库当前 CI
 
-`2cf2b70` 推送后新的 GitHub Actions 运行在本次报告生成时仍在进行中；最新完成的同候选完整绿色基线为 `7e72149`（run `52215178910`）。合并前应以 `2cf2b70` 的最终运行结果为准（见下节/CI 链接）。本报告不把进行中写成通过。
+- 最新完整绿色同候选基线：`7e72149`（run `52215178910`，5/5 jobs success）。
+- 本阶段首提交 `2cf2b70`（run `52285394444`）：frontend、python、browser、staging 已 success；python job `161695525119` 输出 `207 passed, 1 skipped`（含新增 `tests/test_005r5.py` 3 项）、并发门禁 repeat 1/2/3 各 `14 passed`、`wheel smoke passed`；browser 包含 003 与 005R3 均通过；TLS job 在报告生成时仍在运行。
+- 后续提交 `960cf2c`、`0f83d15`、`014f2b2` 的 CI 处于排队/进行中；合并前应以最终最新 SHA 的五 job 结果为准，本报告不把进行中/排队写成通过。
