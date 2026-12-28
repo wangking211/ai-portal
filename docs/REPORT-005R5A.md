@@ -2,7 +2,7 @@
 
 - 日期：2026-12-28
 - 任务包：`AP-PORTAL-005R5A_FourSite_Operational_Browser_Closure_TaskPack_V1.0.zip`
-- 005R5 基线：`fcbd7ab05c1acc6848cf0f0523dfce4986aa37fd`；A0 报告修正/配置导入：`36cf807`；R5A 实施提交：待最终证据回填（本地 git 实施提交）；最终 R5A 浏览器/扫描 evidence 的 testedSha：待最终证据回填（`005r5a-run-meta.json`）
+- 005R5 基线：`fcbd7ab05c1acc6848cf0f0523dfce4986aa37fd`；A0 报告修正/配置导入：`36cf807`；R5A 实施提交：`4f02b47`（`4f02b47e6ed8a211c720057f1122ddeb77e6be00`）；最终 R5A 浏览器/扫描 evidence 的 testedSha：`4f02b47e6ed8a211c720057f1122ddeb77e6be00`（`evidence/005r5a-run-meta.json`；runId `8042a0b4490f3dec`，buildId `xrz2gUq_1r5ZMxPkjVZpf`，功能结果 19/19 `PASS_FIXTURE`，128/128 路由行 `PASS_FIXTURE`，`evidence scan passed`）；性能脚本修复提交 `ed0fd4f`（仅 `r5a_perf_breakdown.py` fixture subject id，性能 evidence testedSha `ed0fd4f1558edb0a046a1b5b38fcf24240e9ce65`）；本报告/验收表紧随其后的文档提交不计入受测代码变更。
 - 部署：**无生产部署**。未修改生产 DNS、认证、feature flags、内容、真实媒体或师生资料；R5A harness 全部为 `TEST_FIXTURE_ONLY`、`APP_ENV=test`、显式 `AI_PORTAL_R5A_FIXTURE=1`、loopback `127.0.0.1`、`<siteId>.r5.portal.test` 严格 allowlist。生产默认 **NO_GO**。
 - 验收矩阵：`tests/acceptance-005r5a.csv`（37 项，逐项回填）。
 - 机器/环境（本地证据）：Windows 10（10.0.19045）AMD64，Python 3.12.9，SQLite 3.45.3，Node 24.15.0，本地 Chromium（Playwright；另支持 Edge fallback）；CI 环境为 Linux/Python 3.12/Node 22/Chromium（新提交 CI 未观测，见 A8-01）。
@@ -93,9 +93,22 @@
 
 命令：`AI_PORTAL_R5A_PERF=1 python scripts/r5a_perf_breakdown.py --out evidence/005r5a-perf-breakdown.json`（隔离 fixture，本地 loopback uvicorn auth/portal + Next production start；`warmSamples` 与各分项样本数见 JSON；非生产 SLA）。
 
-（性能分项结果在最终本地运行后回填；权威数据见 `evidence/005r5a-perf-breakdown.json`，包含 cold/warm、p50/p95、样本数、SQL 查询数、并发 1/5/20、硬件/版本；本节所有数值均为本机隔离 fixture 诊断，不是生产 SLA。）
+| 分项（隔离 fixture，本地真实进程 HTTP / 进程内） | n | first/cold ms | p50 ms | p95 ms | max ms | 备注 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `directoryAndSession/me/cold` | 1 | 713.4 | — | — | — | HTTP 200 |
+| `directoryAndSession/me/warmCached` | 30 | — | 6.2 | 10.3 | 16.6 | HTTP 200 |
+| `bffFrontend/me/warmCached` | 30 | — | 16.9 | 56.8 | 86.5 | HTTP 200 |
+| `authSessionAdminContentList/warm` | 30 | — | 709.6 | 801.6 | 833.2 | HTTP 200 |
+| `portalPublicPageOverlayJson/warm` | 30 | — | 33.1 | 40.0 | 41.6 | HTTP 200 |
+| `frontendPublicCoursesSsr/warm` | 30 | — | 70.9 | 100.8 | 149.6 | HTTP 200 |
+| `frontendPublicHomeSsr/warm` | 30 | — | 52.8 | 64.7 | 100.6 | HTTP 200 |
+| 进程内 `catalog_page`（search=gen, 50 rows, SQL+hydration） | 30 | 8.5 | 5.5 | 6.4 | 6.7 | queries/call=2; rows=24; more=False |
+| 进程内 `published_site` JSON serialize | 50 | — | 0.6 | 0.9 | 1.0 | bytes=23045 |
+| 前端 SSR `/courses` concurrency1 | 30 | — | 62.8 | 79.2 | 107.4 | workers=1; wall=2642.82ms |
+| 前端 SSR `/courses` concurrency5 | 50 | — | 147.0 | 174.7 | 191.5 | workers=5; wall=2311.13ms |
+| 前端 SSR `/courses` concurrency20 | 100 | — | 824.2 | 1287.9 | 1339.6 | workers=20; wall=5986.2ms |
 
-- 结论：`- 结论（最终数值回填后更新）：见上一节与 `evidence/005r5a-perf-breakdown.json` 的 `summary.suggested500msMetByAllWarmHttp`；无论是否满足 500ms 均仅为建议目标，不改变生产默认 NO_GO。`
+- 结论：本机隔离实测：`/api/me` 冷请求 713.4 ms，暖缓存 p50/p95 6.2/10.3 ms；admin 内容列表（每次 fresh 目录核验）p50/p95 709.6/801.6 ms；portal 公共 overlay JSON p95 40.0 ms；前端 SSR `/courses` p95 100.8 ms；进程内 catalog SQL+hydration p95 6.4 ms（2 queries/call），序列化 p95 0.9 ms；并发 1/5/20 前端 SSR p95 分别为 79.2/174.7/1287.9 ms。warm p95 ≤ 500ms 建议目标全部满足=False（仅本机诊断，不是批准 SLA；不因性能放宽目录缓存 TTL/撤权）。
 - 500ms 仅为建议目标（非批准 SLA），不因性能测试而延长目录缓存 TTL/撤权窗口：admin API 每次 `fresh=True` 目录核验；`/api/me` 暖缓存仅使用默认目录 TTL（≤撤权 SLA 配置约束）。`inProcess` 同时给出 `catalog_page` SQL+hydration 的 `queriesPerCall` 与序列化字节数；HTTP 给出 portal 直连与 Next BFF/SSR 分项，避免再把 TestClient 数字混同为纯 SQL。
 - 真实源（A7-02/A7-03）：`source_manifest.json` 5 个源仍全部 `BLOCKED_REAL_SOURCE`，无 owner/authority/routes/credentials；未发真实请求、未用真实凭据、未写真实成人课程/师资/作品许可。AICourse/DeepTutor/Career/ai-platform/MindOS 需 owner 提供签名服务身份、endpoint、scope/issuer/aud、版本与撤权合同后另开真实源验收。
 
@@ -104,6 +117,8 @@
 ### 签核与 CI/TLS 状态
 
 - 本提交的本地证据完整（见上）；但 **未观测到最终 tested SHA 的 5-job CI run**，也无三次同 SHA 严格 TLS（真实证书校验/撤权时延）与 ownerSLA 签核；`ownerSlaApproved=false` 延续。对应 A8-01 `BLOCKED`，生产默认 `NO_GO`。
+- 本地全量证据：`runId=8042a0b4490f3dec`、`buildId=xrz2gUq_1r5ZMxPkjVZpf`、`testedSha=4f02b47...`；`005r5a-e2e-results.json` 19/19 `PASS_FIXTURE`（含失败自检单独文件），`005r5a-route-results.json` 128/128 `PASS_FIXTURE`，`scan-summary-005r5a.json` `ok=true`；性能 JSON 的 testedSha 为 `ed0fd4f...`（仅性能脚本修复，前端/浏览器代码未变）。
+- 已知边界：Windows 本地 Chromium 在 128 条路由长跑后出现过程序/浏览器内存累积导致的 context 关闭崩溃，因此 e2e 在路由矩阵与功能流之间重启 Chromium（`4f02b47`）；重启后的最终全量本地运行通过。该重启不跳过任何路由或断言；CI Linux Chromium 仍待同 SHA 运行确认。
 - 既有 CI24 run `52287263778`（`fcbd7ab`）5/5 success 仅属于 005R5 基线，不作为 005R5A 新提交的同 SHA 证明；本地 `scan_evidence.py --profile 005r5a` 通过见 `evidence/scan-summary-005r5a.json`。
 - 未进行任何生产部署、DNS/证书、认证/OIDC client、feature flag 或生产内容/媒体变更；未触碰生产 DB/工作站 DB。
 
@@ -119,7 +134,7 @@
 | 真实源接入/许可 | `BLOCKED_REAL_SOURCE` | AICourse/DeepTutor/Career/ai-platform/MindOS owner | 无合同/凭据；`enrollOpen`/真实 showcase 保持关闭 |
 | TLS/SLA/生产发布 | `BLOCKED` / `NO_GO` | deploy owner + feature owner | 需同 SHA 5 CI、三次严格 TLS、owner SLA 签核；当前禁止生产 GO |
 
-- 回滚计划：本阶段仅仓库内脚本/测试/CI/文档变动与本地 gitignored evidence；整体回滚应 revert R5A 实际提交集合：`36cf807`（A0 报告/配置）+ R5A 实施提交 + 其后的报告/验收更新提交（仅文档，见 `git log --oneline fcbd7ab..HEAD`；不是只 revert 单个报告提交）。若未来上线前曾创建隔离 fixture 服务/数据，关闭 fixture 进程并删除自建 temp 目录/测试 DB；不触碰生产资源。生产若需回退，先恢复部署前 SQLite/媒体备份并关闭 showcase/typed overlay 等 flags，再按已签核变更流程处理。
+- 回滚计划：本阶段仅仓库内脚本/测试/CI/文档变动与本地 gitignored evidence；整体回滚应 revert R5A 实际提交集合：`36cf807`（A0 报告/配置）+ `4f02b47`（R5A 实施代码/测试/CI）+ `ed0fd4f`（性能脚本 subject id 修复）+ 其后的报告/验收更新提交（仅文档，见 `git log --oneline fcbd7ab..HEAD`；不是只 revert 单个报告提交）。若未来上线前曾创建隔离 fixture 服务/数据，关闭 fixture 进程并删除自建 temp 目录/测试 DB；不触碰生产资源。生产若需回退，先恢复部署前 SQLite/媒体备份并关闭 showcase/typed overlay 等 flags，再按已签核变更流程处理。
 
 ### 006A 前置合同（准备，不建独立招生/交易系统；详见 `docs/006A_CONTRACT_PREP.md`）
 
