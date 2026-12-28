@@ -1,0 +1,189 @@
+{
+  "mode": "TEST_FIXTURE_ONLY",
+  "sites": [
+    {
+      "siteId": "education",
+      "isolatedHost": "education.r5.portal.test",
+      "plannedProductionHost": "mizhike.com",
+      "wave": 1,
+      "themeAccentProposal": "#1756B8",
+      "heroTitle": "让每个人找到适合自己的AI学习与发展路径",
+      "programRefs": [
+        "PR-01",
+        "PR-04",
+        "PR-18"
+      ],
+      "courseRefs": [
+        "GEN-101",
+        "FDE-202"
+      ],
+      "productRef": "ai-platform",
+      "facultyRoleRef": "engineering-mentor",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    },
+    {
+      "siteId": "ai-engineer",
+      "isolatedHost": "ai-engineer.r5.portal.test",
+      "plannedProductionHost": "engineer.mizhike.com",
+      "wave": 1,
+      "themeAccentProposal": "#163B73",
+      "heroTitle": "从AI应用开发到工程交付",
+      "programRefs": [
+        "PR-05",
+        "PR-04",
+        "PR-23"
+      ],
+      "courseRefs": [
+        "GEN-104",
+        "FDE-202"
+      ],
+      "productRef": "ai-course",
+      "facultyRoleRef": "engineering-mentor",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    },
+    {
+      "siteId": "college-talent",
+      "isolatedHost": "college-talent.r5.portal.test",
+      "plannedProductionHost": "college.mizhike.com",
+      "wave": 1,
+      "themeAccentProposal": "#087F8C",
+      "heroTitle": "让AI走进专业课堂与产业实训",
+      "programRefs": [
+        "PR-10",
+        "PR-11",
+        "PR-12"
+      ],
+      "courseRefs": [
+        "VOC-101",
+        "VOC-102"
+      ],
+      "productRef": "ai-course",
+      "facultyRoleRef": "industry-mentor",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    },
+    {
+      "siteId": "enterprise-ai",
+      "isolatedHost": "enterprise-ai.r5.portal.test",
+      "plannedProductionHost": "enterprise.mizhike.com",
+      "wave": 1,
+      "themeAccentProposal": "#17365D",
+      "heroTitle": "让AI融入岗位与组织业务",
+      "programRefs": [
+        "PR-18",
+        "PR-19",
+        "PR-20"
+      ],
+      "courseRefs": [
+        "ENT-101",
+        "ENT-102"
+      ],
+      "productRef": "ai-talent",
+      "facultyRoleRef": "enterprise-trainer",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    },
+    {
+      "siteId": "career-skills",
+      "isolatedHost": "career-skills.r5.portal.test",
+      "plannedProductionHost": "skills.mizhike.com",
+      "wave": 2,
+      "themeAccentProposal": "#6554B5",
+      "heroTitle": "把学习成果转化为职业能力",
+      "programRefs": [
+        "PR-03",
+        "PR-06",
+        "PR-21"
+      ],
+      "courseRefs": [
+        "GEN-101",
+        "APP-101"
+      ],
+      "productRef": "ai-course",
+      "facultyRoleRef": "career-coach",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    },
+    {
+      "siteId": "educator-ai",
+      "isolatedHost": "educator-ai.r5.portal.test",
+      "plannedProductionHost": "educator.mizhike.com",
+      "wave": 2,
+      "themeAccentProposal": "#168570",
+      "heroTitle": "让教师掌握AI时代的教研与教学能力",
+      "programRefs": [
+        "PR-16",
+        "PR-17"
+      ],
+      "courseRefs": [
+        "TCH-101",
+        "TCH-102"
+      ],
+      "productRef": "ai-course",
+      "facultyRoleRef": "faculty-coach",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    },
+    {
+      "siteId": "global-education",
+      "isolatedHost": "global-education.r5.portal.test",
+      "plannedProductionHost": "global.mizhike.com",
+      "wave": 2,
+      "themeAccentProposal": "#404C9B",
+      "heroTitle": "面向国际学习的语言与学术能力",
+      "programRefs": [
+        "PR-14",
+        "PR-15"
+      ],
+      "courseRefs": [
+        "INT-101",
+        "INT-102"
+      ],
+      "productRef": "ai-course",
+      "facultyRoleRef": "academic-mentor",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    },
+    {
+      "siteId": "youth-ai",
+      "isolatedHost": "youth-ai.r5.portal.test",
+      "plannedProductionHost": "youth.mizhike.com",
+      "wave": 2,
+      "themeAccentProposal": "#E49B47",
+      "heroTitle": "在探究和创作中理解AI",
+      "programRefs": [
+        "PR-07",
+        "PR-08",
+        "PR-09"
+      ],
+      "courseRefs": [
+        "SCH-101",
+        "SCH-102"
+      ],
+      "productRef": "ai-course",
+      "facultyRoleRef": "school-teacher",
+      "projectTemplateRef": null,
+      "projectRule": "choose or create reviewed synthetic template matching site; never real work",
+      "expectedPublicMode": "fixture reviewed release, consultation only",
+      "realEnrollment": false
+    }
+  ],
+  "domainActivation": "isolated approved fixture only",
+  "productionActivation": false
+}

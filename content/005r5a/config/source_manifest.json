@@ -1,0 +1,106 @@
+{
+  "status": "BLOCKED_REAL_SOURCE_UNTIL_OWNER_CONFIRMS",
+  "secrets": "references only; never include values",
+  "sources": [
+    {
+      "product": "AICourse",
+      "repoCandidate": "wangking211/ai-course",
+      "capabilities": [
+        "published catalog",
+        "offer",
+        "faculty grant",
+        "eligible and publishable projection",
+        "lead intake"
+      ],
+      "authority": null,
+      "owner": null,
+      "deployedSha": null,
+      "approvedOrigin": null,
+      "routes": [],
+      "issuer": null,
+      "audience": null,
+      "secretRef": null,
+      "scopeContract": null,
+      "evidence": [],
+      "status": "BLOCKED_REAL_SOURCE"
+    },
+    {
+      "product": "DeepTutor",
+      "repoCandidate": "wangking211/deeptutor-platform",
+      "capabilities": [
+        "AI faculty grant",
+        "teacher and course/knowledge revisions",
+        "learning launch"
+      ],
+      "authority": null,
+      "owner": null,
+      "deployedSha": null,
+      "approvedOrigin": null,
+      "routes": [],
+      "issuer": null,
+      "audience": null,
+      "secretRef": null,
+      "scopeContract": null,
+      "evidence": [],
+      "status": "BLOCKED_REAL_SOURCE"
+    },
+    {
+      "product": "Career Platform",
+      "repoCandidate": "wangking211/ai-platform/products/career-platform (confirm authoritative tree vs independent repo)",
+      "capabilities": [
+        "public profile",
+        "portfolio work ownership and consent"
+      ],
+      "authority": null,
+      "owner": null,
+      "deployedSha": null,
+      "approvedOrigin": null,
+      "routes": [],
+      "issuer": null,
+      "audience": null,
+      "secretRef": null,
+      "scopeContract": null,
+      "evidence": [],
+      "status": "BLOCKED_REAL_SOURCE"
+    },
+    {
+      "product": "ai-platform",
+      "repoCandidate": "wangking211/ai-platform",
+      "capabilities": [
+        "registry",
+        "identity and entitlement",
+        "approved launch routes"
+      ],
+      "authority": null,
+      "owner": null,
+      "deployedSha": null,
+      "approvedOrigin": null,
+      "routes": [],
+      "issuer": null,
+      "audience": null,
+      "secretRef": null,
+      "scopeContract": null,
+      "evidence": [],
+      "status": "BLOCKED_REAL_SOURCE"
+    },
+    {
+      "product": "MindOS",
+      "repoCandidate": "wangking211/mind-os",
+      "capabilities": [
+        "approved FAQ and consultation draft",
+        "consented lead automation"
+      ],
+      "authority": null,
+      "owner": null,
+      "deployedSha": null,
+      "approvedOrigin": null,
+      "routes": [],
+      "issuer": null,
+      "audience": null,
+      "secretRef": null,
+      "scopeContract": null,
+      "evidence": [],
+      "status": "BLOCKED_REAL_SOURCE"
+    }
+  ]
+}

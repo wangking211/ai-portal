@@ -58,7 +58,7 @@ R5-00 已完成并给出实际证据；R5-01～R5-07 仍为未执行/受阻项�
 | store `catalog_page` only (search, 50 rows) | 5.8 | 11.0 | - | - |
 
 - `EXPLAIN QUERY PLAN`：platform `SEARCH e USING INDEX idx_content_entities_catalog ((entity_type,stable_slug,entity_id)>(?,?,?))`，editor scope 另有 `SEARCH b USING COVERING INDEX idx_content_bindings_entity (entity_id=? AND site_id=?)`；search/查询均使用新索引。
-- 结论：**HTTP p95 852–1018 ms，超过建议目标 ≤500 ms，不能记为达标**。但无关 auth/session baseline 也是 757.5 ms p95，而纯 `store.catalog_page` 仅 5.8/11.0 ms；主要耗时来自 TestClient/请求栈/本机环境。无历史同条件基线数据，不能宣称相对旧实现提升比例；50ms 目标非批准 SLA，真实近似生产测量待做。
+- 结论：**HTTP p95 852.3–1017.7 ms，超过 500 ms 建议目标，不能记为达标**。无关 auth/session baseline 为 p50 757.5 / p95 876.2 ms，而纯 `store.catalog_page`（search, 50 rows）为 p50 5.8 / p95 11.0 ms；主要耗时不在目录 SQL，而在 TestClient/请求栈/本机环境。无历史同条件基线数据，不能宣称相对旧实现提升比例；**500 ms 仅为建议目标（非批准 SLA，报告旧文中的 “50ms” 为笔误）**，测量仅 TestClient 本机非生产，真实近似生产 HTTP 分解待做（005R5A A7）。
 
 ### R5-00-03 011 → 012 备份升级与恢复（PASS_FIXTURE）
 
@@ -80,7 +80,7 @@ R5-00 已完成并给出实际证据；R5-01～R5-07 仍为未执行/受阻项�
 
 - 尚未新增 `scripts/e2e_005r5.mjs`（或 studio/portal/showcase 拆套），CI 当前仅运行 `e2e_003.mjs` 与 `e2e_005r3.mjs`。
 - 未在浏览器实际执行：课程模块增删排序/学时/考核、培养方案 refs/选修、产品 verified claim、角色/人/AI 师资授权、项目任务、typed zh-CN/en-US 两 release 与历史手选回滚、冲突四动作、跨 scope 慢响应、媒体授权/preview 过期等新 R5 流程。
-- 现有可引用但不等价于 R5 验收的证据：`e2e_005r3.mjs` 11 项 R3 流程（PASS_FIXTURE，CI run 52215178910）；`tests/test_005r3.py`、`tests/test_005r4_atomic.py` 后端测试。R5-01-08 仅按旧预览/409/异步站点证据记 PASS_FIXTURE，并注明媒体/实体 locale 未覆盖；R5-01-09 为 NOT_RUN。
+- 现有可引用但不等价于 R5 验收的证据：`e2e_005r3.mjs` 11 项 R3 流程（PASS_FIXTURE，CI run 52215178910）；`tests/test_005r3.py`、`tests/test_005r4_atomic.py` 后端测试。**R5-01-08 仅部分覆盖**：旧预览/409/异步站点证据对应预览隔离与 stale 子项，媒体授权/撤回、typed 实体 locale 隔离未实测；不自动标整个 PASS，剩余子项在 005R5A A3-08 拆开验收。R5-01-09 为 NOT_RUN。
 
 ## R5-02 — 八站内容配置与运营包（隔离 draft seed 与 mapping/dry-run PASS_FIXTURE；其余 NOT_RUN）
 
@@ -146,12 +146,12 @@ R5-00 已完成并给出实际证据；R5-01～R5-07 仍为未执行/受阻项�
 | R5-07 四站试点/线索 | `BLOCKED_REAL_SOURCE` | 各源/运营 owner | 无真实授权内容；线索 handoff 合同未签 |
 | 生产 DNS/认证/flags/发布 | `NO_GO` | deploy owner | 本阶段未做任何生产变更；owner 批准前默认关闭 |
 
-- 回滚计划：本阶段仅仓库文档/脚本/测试提交，无运行时/生产变更；如需回滚，revert `2cf2b70` 即可。后续若上线，先备份 SQLite/媒体，按部署前备份恢复并关闭 flags。
+- 回滚计划：本阶段实际提交集合为 `2cf2b70`..`fcbd7ab`（`2cf2b70`、`960cf2c`、`0f83d15`、`014f2b2`、`fcbd7ab`，另含后续报告勘误提交），仅为仓库文档/脚本/测试，无运行时/生产变更；如需整体回滚，应 revert 该实际提交集合（或 revert 整段 merge/区间），仅 revert `2cf2b70` 不完整。后续若上线，先备份 SQLite/媒体，按部署前备份恢复并关闭 flags。
 - 006 入口（未完成，`BLOCKED_REAL_SOURCE`）：先取得 approved FAQ/知识条目、lead intake 最少字段/consent/withdraw 幂等/异常人工升级合同；再评估智能咨询/推荐/渠道归因/线索跟进。教务排课属 AICourse、AI 助教属 DeepTutor、MindOS 仅数字员工任务和草稿；Portal 不复制业务系统或新增独立招生/交易系统。
 - 未完成项/负责人：R5-01～R5-05 待 Portal 前端/测试 owner 在隔离 `.test` 环境实现并由 CI 同 SHA 验证；R5-06/R5-07/006 待 AICourse、DeepTutor、Career、ai-platform、MindOS 源 owner 签核授权与提供实际合同/凭据；真实设备待测试 owner 提供或继续 `BLOCKED_DEVICE`；生产发布待 deploy owner 与 feature owner 分别书面批准。
 
 ## 附加说明：本仓库当前 CI
 
-- 最新完整绿色同候选基线：`7e72149`（run `52215178910`，5/5 jobs success）。
-- 本阶段首提交 `2cf2b70`（run `52285394444`）：frontend、python、browser、staging 已 success；python job `161695525119` 输出 `207 passed, 1 skipped`（含新增 `tests/test_005r5.py` 3 项）、并发门禁 repeat 1/2/3 各 `14 passed`、`wheel smoke passed`；browser 包含 003 与 005R3 均通过；TLS job 在报告生成时仍在运行。
-- 后续提交 `960cf2c`、`0f83d15`、`014f2b2` 的 CI 处于排队/进行中；合并前应以最终最新 SHA 的五 job 结果为准，本报告不把进行中/排队写成通过。
+- 最新完整绿色同候选基线（005R5 收口时）：`7e72149`（run `52215178910`，5/5 jobs success）。
+- 005R5 最终提交 `fcbd7ab` 的 CI 24（run `52287263778`）：**5/5 jobs success**（python job `161701764451`：`210 passed, 1 skipped, 892 warnings, 71.13s`；并发门禁 3 轮各 `14 passed`；`wheel smoke passed`；frontend、browser、staging、tls 均 success；TLS 最后读 `maxRejectMs=44943`，`ownerSlaApproved=false`）。这是一次同候选全绿，不等于三次同 SHA 严格 TLS、owner SLA 批准或生产 GO。
+- 此前 `2cf2b70`（run `52285394444`）在报告生成时 TLS 仍 in_progress，`960cf2c`/`0f83d15`/`014f2b2` 处于排队/进行中；这些中间状态已被 `fcbd7ab` 的 CI 24 取代，旧报告中的 stale/部分状态按此更正。
