@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import secrets
+import sqlite3
 import threading
 import time
 import uuid
@@ -95,6 +97,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="AI Portal", version="0.2.0")
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
+
+    @app.exception_handler(sqlite3.OperationalError)
+    async def sqlite_operational(_request: Request, exc: sqlite3.OperationalError) -> JSONResponse:
+        if "database is locked" in str(exc).lower() or "database is busy" in str(exc).lower():
+            return JSONResponse(
+                {"detail": "service busy; retry later"},
+                status_code=503,
+                headers={"Retry-After": "2", "Cache-Control": "no-store"},
+            )
+        logging.getLogger("ai_portal").error("sqlite operational error", exc_info=exc)
+        return JSONResponse({"detail": "internal error"}, status_code=500, headers={"Cache-Control": "no-store"})
     app.state.settings = settings
     app.state.store = store
     app.state.content = content_store

@@ -1,0 +1,96 @@
+"""Smoke-test an installed ai_portal wheel: resources, migrations, and the content writer lock.
+
+Run from outside the source tree so `ai_portal` resolves to the installed wheel.
+"""
+from __future__ import annotations
+
+import sqlite3
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+import ai_portal
+from ai_portal.content_store import ContentBusy, ContentConflict, ContentStore
+from ai_portal.db import apply_migrations, connect, thread_connection
+from ai_portal.paths import resource_dir
+
+COURSE = {
+    "id": "SMOKE-1", "slug": "smoke-1", "title": "smoke", "hours": 1, "description": "v0",
+    "audience": "internal", "prerequisites": "none",
+    "modules": [{"id": "m1", "title": "m1", "hours": 1, "summary": "s"}],
+    "outcome": "o", "acceptance": "a", "evaluation": "e", "aiTutorRole": "r",
+}
+
+
+def _upsert(store: ContentStore, description: str, expected: int | None = None):
+    return store.upsert_draft(
+        entity_id="", entity_type="course", tenant_id="smoke-tenant", organization_id="smoke-org", locale="zh-CN",
+        stable_slug="smoke-1", payload={**COURSE, "description": description}, actor="smoke",
+        expected_generation=expected,
+    )
+
+
+def main() -> int:
+    package = Path(ai_portal.__file__).resolve()
+    if "site-packages" not in package.parts:
+        print(f"ai_portal imported from source tree, not the wheel: {package}")
+        return 1
+    print("migrations:", resource_dir("migrations"))
+    print("fixtures:", resource_dir("fixtures"))
+    with tempfile.TemporaryDirectory(prefix="portal-wheel-", ignore_cleanup_errors=True) as tmp:
+        path = Path(tmp) / "portal.sqlite"
+        conn = connect(path)
+        apply_migrations(conn, kind="portal")
+        conn.close()
+        seed = ContentStore(thread_connection(path))
+        entity_id = _upsert(seed, "v0")["entityId"]
+        generation = int(seed.conn.execute("SELECT edit_generation FROM content_entities WHERE entity_id = ?", (entity_id,)).fetchone()[0])
+
+        barrier = threading.Barrier(2)
+        outcomes: list[str] = []
+
+        def edit(label: str) -> None:
+            store = ContentStore(thread_connection(path))
+            barrier.wait()
+            try:
+                _upsert(store, label, generation)
+                outcomes.append("ok")
+            except ContentConflict:
+                outcomes.append("conflict")
+            except Exception as exc:
+                outcomes.append(f"error:{type(exc).__name__}:{exc}")
+
+        threads = [threading.Thread(target=edit, args=(name,)) for name in ("a", "b")]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(30)
+        if sorted(outcomes) != ["conflict", "ok"]:
+            print("concurrent edit outcomes:", outcomes)
+            return 1
+        revisions = [row[0] for row in seed.conn.execute("SELECT revision FROM content_revisions WHERE entity_id = ? ORDER BY revision", (entity_id,))]
+        if revisions != list(range(1, len(revisions) + 1)):
+            print("revision sequence has gaps:", revisions)
+            return 1
+
+        busy_store = ContentStore(thread_connection(path))
+        busy_store.conn.execute("PRAGMA busy_timeout = 150")
+        holder = sqlite3.connect(path, isolation_level=None)
+        holder.execute("BEGIN IMMEDIATE")
+        try:
+            _upsert(busy_store, "blocked", generation + 1)
+            print("write succeeded while another connection held the writer lock")
+            return 1
+        except ContentBusy:
+            pass
+        finally:
+            holder.execute("ROLLBACK")
+            holder.close()
+        _upsert(busy_store, "after-busy", generation + 1)
+    print("wheel smoke passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

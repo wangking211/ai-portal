@@ -21,13 +21,21 @@ jobs:
         env:
           APP_ENV: test
         run: python -m pytest -q
+      - name: Concurrency gate (independent repeats, no rerun-on-failure)
+        env:
+          APP_ENV: test
+        run: |
+          for i in 1 2 3; do
+            echo "concurrency repeat $i"
+            python -m pytest -q -p no:cacheprovider tests/test_005r4_atomic.py || exit 1
+          done
       - name: Wheel smoke
         run: |
           python -m pip install build
           python -m build
           python -m venv /tmp/portal-wheel
           /tmp/portal-wheel/bin/pip install dist/*.whl
-          /tmp/portal-wheel/bin/python -c "from ai_portal.paths import resource_dir; print(resource_dir('migrations')); print(resource_dir('fixtures'))"
+          cd /tmp && /tmp/portal-wheel/bin/python "$GITHUB_WORKSPACE/scripts/wheel_smoke.py"
 
   frontend:
     runs-on: ubuntu-latest
@@ -61,17 +69,34 @@ jobs:
           python -m pip install -r requirements.lock
           python -m pip install -e ".[test]"
           cd frontend && npm ci && npx playwright install --with-deps chromium
-      - name: Browser E2E
+      - name: Browser E2E (003)
+        id: e2e003
+        continue-on-error: true
         env:
           APP_ENV: test
+          AI_PORTAL_E2E_SCRIPT: e2e_003.mjs
         run: python scripts/run_e2e.py
-      - name: Scan redacted evidence
+      - name: Browser E2E (005R3 content studio, fresh state, same build)
+        id: e2e005r3
+        if: always()
+        continue-on-error: true
+        env:
+          APP_ENV: test
+          AI_PORTAL_E2E_SCRIPT: e2e_005r3.mjs
+          AI_PORTAL_E2E_SKIP_BUILD: "1"
+        run: python scripts/run_e2e.py
+      - name: Scan redacted evidence (003)
         id: scan
         if: always()
         continue-on-error: true
-        run: python scripts/scan_evidence.py
+        run: python scripts/scan_evidence.py --profile http
+      - name: Scan redacted evidence (005R3)
+        id: scan005r3
+        if: always()
+        continue-on-error: true
+        run: python scripts/scan_evidence.py --profile 005r3
       - name: Upload redacted evidence
-        if: steps.scan.outcome == 'success'
+        if: steps.scan.outcome == 'success' && steps.scan005r3.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: portal-browser-e2e
@@ -81,19 +106,31 @@ jobs:
             evidence/003-surface-cookies.json
             evidence/003-run-meta.json
             evidence/003-*.png
+            evidence/005r3-e2e-results.json
+            evidence/005r3-e2e-self-check.json
+            evidence/005r3-run-meta.json
+            evidence/005r3-*.png
             evidence/scan-summary.json
+            evidence/scan-summary-005r3.json
             frontend/.next/BUILD_ID
           if-no-files-found: error
-      - name: Upload scan summary only
-        if: always() && steps.scan.outcome != 'success'
+      - name: Upload scan summaries only
+        if: always() && (steps.scan.outcome != 'success' || steps.scan005r3.outcome != 'success')
         uses: actions/upload-artifact@v4
         with:
           name: portal-browser-scan-summary
-          path: evidence/scan-summary.json
-          if-no-files-found: error
-      - name: Fail if evidence scan failed
-        if: steps.scan.outcome != 'success'
-        run: exit 1
+          path: |
+            evidence/scan-summary.json
+            evidence/scan-summary-005r3.json
+          if-no-files-found: warn
+      - name: Fail if any suite or evidence scan failed
+        if: always()
+        run: |
+          echo "003=${{ steps.e2e003.outcome }} 005r3=${{ steps.e2e005r3.outcome }} scan003=${{ steps.scan.outcome }} scan005r3=${{ steps.scan005r3.outcome }}"
+          test "${{ steps.e2e003.outcome }}" = success
+          test "${{ steps.e2e005r3.outcome }}" = success
+          test "${{ steps.scan.outcome }}" = success
+          test "${{ steps.scan005r3.outcome }}" = success
 
   tls:
     runs-on: ubuntu-latest

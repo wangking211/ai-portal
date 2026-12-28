@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import secrets
 import sqlite3
 import threading
@@ -30,6 +31,61 @@ from .portal_store import utcnow
 
 class ContentConflict(RuntimeError):
     pass
+
+
+class ContentBusy(RuntimeError):
+    """The SQLite writer lock was not acquired within busy_timeout; nothing was written."""
+
+
+class SourceLocked(ValueError):
+    pass
+
+
+SOURCE_LOCKED = {
+    "course": ("sourceCourseId", "sourceRevision", "modules", "hours"),
+    "program": ("sourceProgramId", "sourceRevision", "courseRefs"),
+    "product": ("registryRef", "sourceRegistryId", "capabilityClaimsState"),
+    "faculty_profile": (
+        "providerRef", "subjectRef", "grantVersion", "consentGrant", "aiTeacherRef", "courseRevision", "knowledgeRevision",
+        "publicDisplayName", "verifiedCredentialClaims", "portraitRef", "expiry", "scope", "verificationRef", "kind", "aiLabeled",
+    ),
+}
+
+
+def locked_source_fields(payload: dict[str, Any], entity_type: str) -> set[str]:
+    """Once an entity is mapped to an authoritative source, its source facts are read-only in the studio."""
+    if entity_type == "faculty_profile":
+        return set(SOURCE_LOCKED[entity_type]) if payload.get("subjectRef") else set()
+    if entity_type == "product":
+        return set(SOURCE_LOCKED[entity_type])
+    source_key = {"course": "sourceCourseId", "program": "sourceProgramId"}.get(entity_type)
+    if source_key and payload.get(source_key):
+        return set(SOURCE_LOCKED[entity_type])
+    return set()
+
+
+def verified_claims_unchanged(entity_type: str, typed: dict[str, Any], current: dict[str, Any]) -> bool:
+    """Studio edits may carry verified product claims forward unchanged; they can never mint or alter one."""
+    if entity_type != "product":
+        return False
+
+    def verified(payload: dict[str, Any]) -> list[tuple[str, Any]]:
+        return [
+            (str(item.get("text") or ""), item.get("proofRef"))
+            for item in payload.get("features") or []
+            if isinstance(item, dict) and item.get("claimState") == "verified"
+        ]
+
+    claimed = verified(typed)
+    if not claimed:
+        return False
+    existing = verified(current)
+    return all(claimed.count(item) <= existing.count(item) for item in claimed)
+
+
+def _is_busy(exc: sqlite3.OperationalError) -> bool:
+    text = str(exc).lower()
+    return "database is locked" in text or "database is busy" in text
 
 
 RESERVED_SLUGS = {
@@ -69,22 +125,31 @@ class ContentStore:
         self.offer_source = offer_source or UnavailableOfferSource()
         self.migration_report = migrate_content_scope(conn)
 
-    @property
-    def _autocommit(self) -> bool:
-        return getattr(self._local, "autocommit", True)
-
-    @_autocommit.setter
-    def _autocommit(self, value: bool) -> None:
-        self._local.autocommit = value
-
     @contextmanager
     def _locked(self):
-        """Serialize a read-check-write sequence against other writers (SQLite write lock)."""
-        if not self._autocommit:
-            yield
+        """The single owner of a write unit: BEGIN IMMEDIATE before any read, commit or roll back as a whole.
+
+        Nested use joins the outer unit. The depth is thread-local, matching the per-thread connection.
+        """
+        depth = getattr(self._local, "depth", 0)
+        if depth:
+            self._local.depth = depth + 1
+            try:
+                yield
+            finally:
+                self._local.depth = depth
             return
-        self.conn.execute("BEGIN IMMEDIATE")
-        self._autocommit = False
+        if self.conn.in_transaction:
+            # Only a statement that failed after an implicit BEGIN leaves this behind; never commit it.
+            logging.getLogger("ai_portal.content").warning("rolling back an unowned open transaction before a content write")
+            self.conn.rollback()
+        try:
+            self.conn.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            if _is_busy(exc):
+                raise ContentBusy("content store busy; retry later") from exc
+            raise
+        self._local.depth = 1
         try:
             yield
         except BaseException:
@@ -93,45 +158,17 @@ class ContentStore:
         else:
             self.conn.commit()
         finally:
-            self._autocommit = True
+            self._local.depth = 0
 
+    @contextmanager
     def transaction(self):
-        store = self
+        with self._locked():
+            yield self
 
-        class _Txn:
-            def __enter__(self_inner):
-                store._autocommit = False
-                return store
-
-            def __exit__(self_inner, exc_type, exc, tb):
-                try:
-                    if exc_type:
-                        store.conn.rollback()
-                    else:
-                        store.conn.commit()
-                finally:
-                    store._autocommit = True
-                return False
-
-        return _Txn()
-
+    @contextmanager
     def _write(self):
-        store = self
-
-        class _Write:
-            def __enter__(self_inner):
-                return store.conn
-
-            def __exit__(self_inner, exc_type, exc, tb):
-                if exc_type:
-                    if store._autocommit:
-                        store.conn.rollback()
-                    return False
-                if store._autocommit:
-                    store.conn.commit()
-                return False
-
-        return _Write()
+        with self._locked():
+            yield self.conn
 
     def get_entity(self, entity_id: str) -> sqlite3.Row | None:
         row = self.conn.execute("SELECT * FROM content_entities WHERE entity_id = ?", (entity_id,)).fetchone()
@@ -220,6 +257,116 @@ class ContentStore:
                 matched.append(row)
         return matched
 
+    def _catalog_sql(
+        self,
+        *,
+        viewer: dict[str, Any] | None,
+        owners: list[str] | None,
+        site: dict[str, Any] | None,
+        entity_type: str | None,
+        state: str | None,
+        locale: str | None,
+        query: str | None,
+        include_archived: bool,
+        after: tuple[str, str, str] | None,
+    ) -> tuple[str, list[Any]]:
+        sql = (
+            "SELECT e.*, r.typed_payload AS current_payload FROM content_entities e "
+            "LEFT JOIN content_revisions r ON r.entity_id = e.entity_id AND r.revision = e.current_revision WHERE 1=1"
+        )
+        params: list[Any] = []
+        if not include_archived:
+            sql += " AND e.archived = 0"
+        for column, value in (("entity_type", entity_type), ("state", state), ("locale", locale)):
+            if value:
+                sql += f" AND e.{column} = ?"
+                params.append(value)
+        if owners is not None:
+            sql += f" AND e.owner_scope IN ({','.join('?' * len(owners))})"
+            params.extend(owners)
+        if viewer is not None:
+            clauses = ["e.owner_scope = ?", "(e.tenant_id = ? AND e.organization_id = ?)"]
+            params.extend([TEMPLATE_SCOPE, viewer["tenantId"], viewer["organizationId"]])
+            sites = sorted(viewer["siteIds"])
+            if sites:
+                clauses.append(
+                    f"EXISTS (SELECT 1 FROM content_site_bindings b WHERE b.entity_id = e.entity_id AND b.site_id IN ({','.join('?' * len(sites))}))"
+                )
+                params.extend(sites)
+            sql += " AND (" + " OR ".join(clauses) + ")"
+        if site is not None:
+            site_clause = "e.owner_scope = ? OR EXISTS (SELECT 1 FROM content_site_bindings b WHERE b.entity_id = e.entity_id AND b.site_id = ?) OR (e.tenant_id = ?"
+            params.extend([TEMPLATE_SCOPE, site["site_id"], site["tenant_id"]])
+            if site["organization_id"]:
+                site_clause += " AND e.organization_id = ?"
+                params.append(site["organization_id"])
+            sql += " AND (" + site_clause + "))"
+        if query:
+            # instr keeps % and _ literal; lower() folds ASCII only, so fold only ASCII in the needle too.
+            needle = "".join(ch.lower() if ch.isascii() else ch for ch in query)
+            sql += " AND instr(lower(e.entity_id || ' ' || e.public_alias || ' ' || e.stable_slug || ' ' || coalesce(r.typed_payload, '')), ?) > 0"
+            params.append(needle)
+        if after is not None:
+            sql += " AND (e.entity_type, e.stable_slug, e.entity_id) > (?, ?, ?)"
+            params.extend(after)
+        sql += " ORDER BY e.entity_type, e.stable_slug, e.entity_id LIMIT ?"
+        return sql, params
+
+    def catalog_page(
+        self,
+        *,
+        limit: int,
+        viewer: dict[str, Any] | None = None,
+        owners: list[str] | None = None,
+        site: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        state: str | None = None,
+        locale: str | None = None,
+        query: str | None = None,
+        include_archived: bool = False,
+        after: tuple[str, str, str] | None = None,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """One keyset page in (entity_type, stable_slug, entity_id) order, scope-filtered in SQL.
+
+        viewer=None means unrestricted (platform); otherwise only templates, the viewer's own org, or rows
+        bound to one of viewer["siteIds"] qualify. Returns (rows, has_more) with batched payloads and bindings.
+        """
+        sql, params = self._catalog_sql(
+            viewer=viewer, owners=owners, site=site, entity_type=entity_type, state=state, locale=locale,
+            query=query, include_archived=include_archived, after=after,
+        )
+        rows = list(self.conn.execute(sql, [*params, limit + 1]))
+        has_more = len(rows) > limit
+        rows = rows[:limit]
+        bindings: dict[str, list[dict[str, Any]]] = {row["entity_id"]: [] for row in rows}
+        if rows:
+            ids = list(bindings)
+            for binding in self.conn.execute(
+                f"""
+                SELECT b.*, p.current_release_id FROM content_site_bindings b
+                LEFT JOIN content_release_pointers p ON p.site_id = b.site_id AND p.entity_id = b.entity_id AND p.locale = b.locale
+                WHERE b.entity_id IN ({','.join('?' * len(ids))})
+                ORDER BY b.entity_id, b.site_id, b.locale
+                """,
+                ids,
+            ):
+                item = dict(binding)
+                item["currentReleaseId"] = item.pop("current_release_id")
+                bindings[binding["entity_id"]].append(item)
+        page = [
+            {"entity": row, "payload": json.loads(row["current_payload"]) if row["current_payload"] else {}, "bindings": bindings[row["entity_id"]]}
+            for row in rows
+        ]
+        return page, has_more
+
+    def explain_catalog(self, **kwargs: Any) -> list[str]:
+        defaults: dict[str, Any] = {
+            "viewer": None, "owners": None, "site": None, "entity_type": None, "state": None, "locale": None,
+            "query": None, "include_archived": True, "after": ("course", "item-00000", "ce_000000000000000000000000"),
+        }
+        sql, params = self._catalog_sql(**{**defaults, **kwargs})
+        return [row[3] for row in self.conn.execute("EXPLAIN QUERY PLAN " + sql, [*params, 51])]
+
     def upsert_draft(
         self,
         *,
@@ -239,15 +386,36 @@ class ContentStore:
         expected_generation: int | None = None,
         allow_verified: bool = False,
         platform_template: bool = False,
+        must_create: bool = False,
+        studio_edit: bool = False,
     ) -> dict[str, Any]:
+        """Create or revise a draft in one write unit.
+
+        ``must_create`` rejects an existing entity instead of revising it. ``studio_edit`` requires
+        ``expected_generation`` and enforces source locks and verified-claim carry-over against the
+        revision current at that generation, read under the same lock.
+        """
         if stable_slug in RESERVED_SLUGS:
             raise ValueError("reserved slug")
-        cleaned = validate_typed_payload(entity_type, payload, allow_verified=allow_verified)
-        digest = payload_digest(cleaned)
-        now = utcnow()
+        if studio_edit and expected_generation is None:
+            raise ContentConflict("expected edit generation required")
         if platform_template:
             tenant_id = "platform"
             organization_id = "template"
+        with self._locked():
+            return self._upsert_draft_locked(
+                entity_type=entity_type, tenant_id=tenant_id, organization_id=organization_id, locale=locale,
+                stable_slug=stable_slug, payload=payload, actor=actor, source_owner=source_owner, source_id=source_id,
+                source_revision=source_revision, import_hash=import_hash, availability=availability,
+                expected_generation=expected_generation, allow_verified=allow_verified,
+                platform_template=platform_template, must_create=must_create, studio_edit=studio_edit,
+            )
+
+    def _upsert_draft_locked(
+        self, *, entity_type, tenant_id, organization_id, locale, stable_slug, payload, actor, source_owner, source_id,
+        source_revision, import_hash, availability, expected_generation, allow_verified, platform_template, must_create, studio_edit,
+    ) -> dict[str, Any]:
+        now = utcnow()
         scope = owner_scope(tenant_id, organization_id, platform_template=platform_template)
         alias = public_alias(entity_type, stable_slug)
         internal = internal_entity_id(scope, entity_type, locale, stable_slug)
@@ -255,12 +423,25 @@ class ContentStore:
             "SELECT * FROM content_entities WHERE owner_scope = ? AND entity_type = ? AND locale = ? AND stable_slug = ?",
             (scope, entity_type, locale, stable_slug),
         ).fetchone()
-        provenance = json.dumps({"source": source_owner or "portal", "digest": digest}, ensure_ascii=False)
+        if existing and must_create:
+            raise ContentConflict("content with this slug already exists in this scope")
         if existing:
             if existing["tenant_id"] != tenant_id or existing["organization_id"] != organization_id:
                 raise ContentConflict("owner scope mismatch")
             if expected_generation is not None and int(existing["edit_generation"]) != int(expected_generation):
                 raise ContentConflict("edit generation conflict")
+        elif studio_edit:
+            raise KeyError("entity not found")
+        if studio_edit:
+            current_row = self.get_revision(existing["entity_id"], int(existing["current_revision"]))
+            current_payload = json.loads(current_row["typed_payload"]) if current_row else {}
+            if any(payload.get(field) != current_payload.get(field) for field in locked_source_fields(current_payload, entity_type)):
+                raise SourceLocked("source-owned fields are read-only; edit marketing fields or site override")
+            allow_verified = verified_claims_unchanged(entity_type, payload, current_payload)
+        cleaned = validate_typed_payload(entity_type, payload, allow_verified=allow_verified)
+        digest = payload_digest(cleaned)
+        provenance = json.dumps({"source": source_owner or "portal", "digest": digest}, ensure_ascii=False)
+        if existing:
             if import_hash and existing["import_hash"] == import_hash:
                 return {"entityId": existing["entity_id"], "revision": int(existing["current_revision"]), "unchanged": True, "alias": alias}
             current = self.get_revision(existing["entity_id"], int(existing["current_revision"]))
@@ -350,19 +531,19 @@ class ContentStore:
     def transition(self, entity_id: str, *, expected_edit_version: int, from_states: set[str], to_state: str) -> dict[str, Any]:
         if to_state not in ENTITY_STATES:
             raise ValueError("invalid state")
-        entity = self.get_entity(entity_id)
-        if not entity:
-            raise KeyError("entity not found")
-        revision = self.get_revision(entity["entity_id"], int(entity["current_revision"]))
-        if not revision:
-            raise KeyError("revision not found")
-        if revision["state"] not in from_states:
-            raise ContentConflict("revision state conflict")
-        if int(entity["edit_generation"]) != int(expected_edit_version):
-            raise ContentConflict("edit version conflict")
         now = utcnow()
-        next_generation = int(entity["edit_generation"]) + 1
-        with self._write():
+        with self._locked():
+            entity = self.get_entity(entity_id)
+            if not entity:
+                raise KeyError("entity not found")
+            revision = self.get_revision(entity["entity_id"], int(entity["current_revision"]))
+            if not revision:
+                raise KeyError("revision not found")
+            if revision["state"] not in from_states:
+                raise ContentConflict("revision state conflict")
+            if int(entity["edit_generation"]) != int(expected_edit_version):
+                raise ContentConflict("edit version conflict")
+            next_generation = int(entity["edit_generation"]) + 1
             updated = self.conn.execute(
                 "UPDATE content_entities SET state = ?, archived = ?, updated_at = ?, edit_generation = ? WHERE entity_id = ? AND edit_generation = ?",
                 (to_state, 1 if to_state == "archived" else 0, now, next_generation, entity["entity_id"], entity["edit_generation"]),
@@ -466,25 +647,26 @@ class ContentStore:
         entity = self.get_entity(entity_id)
         if not entity:
             raise KeyError("entity not found")
-        revision = self.get_revision(entity["entity_id"], pinned_revision)
-        if not revision:
-            raise KeyError("revision not found")
         cleaned_override = validate_override(entity["entity_type"], override)
         refs_list = _media_ref_list(media_refs)
-        unknown = set(refs_list) - self._site_media(site_id, approved_only=False)
-        if unknown:
-            raise ValueError("media not owned by this site")
-        existing = self.get_binding(site_id, entity["entity_id"], locale)
-        now = utcnow()
         refs = json.dumps(refs_list, ensure_ascii=False)
-        try:
-            return self._write_binding(site_id, entity, locale, pinned_revision, slug, expected_version, cleaned_override, visible, ordering, refs, existing, now)
-        except sqlite3.IntegrityError as exc:
-            raise ContentConflict("slug already bound on this site") from exc
+        now = utcnow()
+        with self._locked():
+            if not self.get_revision(entity["entity_id"], pinned_revision):
+                raise KeyError("revision not found")
+            if set(refs_list) - self._site_media(site_id, approved_only=False):
+                raise ValueError("media not owned by this site")
+            existing = self.get_binding(site_id, entity["entity_id"], locale)
+            try:
+                return self._write_binding(site_id, entity, locale, pinned_revision, slug, expected_version, cleaned_override, visible, ordering, refs, existing, now)
+            except sqlite3.IntegrityError as exc:
+                raise ContentConflict("slug already bound on this site") from exc
 
     def _write_binding(self, site_id, entity, locale, pinned_revision, slug, expected_version, cleaned_override, visible, ordering, refs, existing, now) -> dict[str, Any]:
         if existing:
-            if expected_version is not None and int(existing["edit_version"]) != int(expected_version):
+            if expected_version is None:
+                raise ContentConflict("expectedVersion required to overwrite an existing binding")
+            if int(existing["edit_version"]) != int(expected_version):
                 raise ContentConflict("binding version conflict")
             with self._write():
                 updated = self.conn.execute(
@@ -1054,6 +1236,7 @@ class ContentStore:
                 SELECT b.*, p.current_release_id FROM content_site_bindings b
                 LEFT JOIN content_release_pointers p ON p.site_id = b.site_id AND p.entity_id = b.entity_id AND p.locale = b.locale
                 WHERE b.entity_id = ?
+                ORDER BY b.site_id, b.locale
                 """,
                 (entity["entity_id"],),
             )
@@ -1108,7 +1291,7 @@ class ContentStore:
         with self._write():
             self.conn.execute(
                 """
-                INSERT OR REPLACE INTO content_import_receipts_v2
+                INSERT INTO content_import_receipts_v2
                 (tenant_id, site_id, actor, idempotency_key, dry_run_hash, result_json, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,

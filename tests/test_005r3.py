@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from ai_portal.content_routes import _verified_claims_unchanged
+from ai_portal.content_store import verified_claims_unchanged as _verified_claims_unchanged
 from ai_portal.log_redact import AccessLogRedactFilter, redact_target
 from ai_portal.portal_app import SESSION_COOKIE
 from tests.helpers import publish_reviewed

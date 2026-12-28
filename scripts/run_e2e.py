@@ -19,7 +19,8 @@ SRC = ROOT / "src"
 FRONTEND = ROOT / "frontend"
 PORTS = (8100, 8080, 3010, 8201, 8202)
 DEFAULT_SCRIPT = "e2e_003.mjs"
-SCRIPTS = {DEFAULT_SCRIPT, "e2e_005r3.mjs"}
+# script -> (evidence prefix, scan profile)
+SCRIPTS = {DEFAULT_SCRIPT: ("003-", "http"), "e2e_005r3.mjs": ("005r3-", "005r3")}
 
 
 def _port_listening(port: int) -> bool:
@@ -122,9 +123,12 @@ def main() -> None:
     for port in PORTS:
         if not _port_free(port):
             raise SystemExit(f"port {port} is already in use")
+    prefix, profile = SCRIPTS[script]
     data_dir = Path(tempfile.mkdtemp(prefix="portal-e2e-"))
     evidence_dir = ROOT / "evidence"
     evidence_dir.mkdir(parents=True, exist_ok=True)
+    for stale in evidence_dir.glob(f"{prefix}*"):
+        stale.unlink()
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
     env["APP_ENV"] = "test"
@@ -182,23 +186,19 @@ def main() -> None:
         if fail_check.returncode == 0:
             raise SystemExit("intentional FAIL case did not return non-zero")
         result = subprocess.run([node, str(ROOT / "scripts" / script)], cwd=ROOT, env=e2e_env)
-        if script != DEFAULT_SCRIPT:
-            meta = {"script": script, "buildId": e2e_env["AI_PORTAL_BUILD_ID"], "intentionalFailExit": fail_check.returncode, "exit": result.returncode}
-            (evidence_dir / f"{Path(script).stem}-run-meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-            if result.returncode != 0:
-                raise SystemExit(result.returncode)
-            return
         meta = {
+            "script": script,
             "buildId": e2e_env["AI_PORTAL_BUILD_ID"],
             "requirementsLockSha256": _sha256(ROOT / "requirements.lock"),
             "packageLockSha256": _sha256(FRONTEND / "package-lock.json"),
             "rpStateTtl": env["AI_PORTAL_RP_STATE_TTL"],
             "intentionalFailExit": fail_check.returncode,
+            "exit": result.returncode,
         }
-        (evidence_dir / "003-run-meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        (evidence_dir / f"{prefix}run-meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
         if result.returncode != 0:
             raise SystemExit(result.returncode)
-        scan = subprocess.run([sys.executable, str(ROOT / "scripts" / "scan_evidence.py")], cwd=ROOT)
+        scan = subprocess.run([sys.executable, str(ROOT / "scripts" / "scan_evidence.py"), "--profile", profile], cwd=ROOT)
         if scan.returncode != 0:
             raise SystemExit(scan.returncode)
     finally:

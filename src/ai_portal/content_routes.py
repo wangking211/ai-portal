@@ -18,8 +18,8 @@ from .content_ids import owner_scope
 from .content_import import catalog_hash, dry_run_catalog, import_catalog_draft
 from .content_authz import public_payload
 from .content_public import draft_detail_payload
-from .content_store import TEMPLATE_SCOPE, ContentConflict, ContentStore
-from .content_types import ENTITY_STATES, ENTITY_TYPES, validate_typed_payload
+from .content_store import TEMPLATE_SCOPE, ContentBusy, ContentConflict, ContentStore, SourceLocked, locked_source_fields
+from .content_types import ENTITY_STATES, ENTITY_TYPES
 from .sanitize import sanitize_text
 
 
@@ -40,6 +40,14 @@ def register_content_routes(
 ) -> None:
     def no_store(payload: Any, status: int = 200) -> JSONResponse:
         return JSONResponse(payload, status_code=status, headers={"Cache-Control": "no-store"})
+
+    @app.exception_handler(ContentBusy)
+    async def content_busy(_request: Request, _exc: ContentBusy) -> JSONResponse:
+        return JSONResponse(
+            {"detail": "content store busy; nothing was written, retry later"},
+            status_code=503,
+            headers={"Retry-After": "2", "Cache-Control": "no-store"},
+        )
 
     def private_no_store(payload: Any, status: int = 200) -> JSONResponse:
         return JSONResponse(
@@ -133,51 +141,41 @@ def register_content_routes(
         if state and state not in ENTITY_STATES:
             raise HTTPException(status_code=400, detail="invalid state")
         limit = max(1, min(int(limit), 200))
-        after = _decode_cursor(cursor)
+        needle = sanitize_text(q or "", max_length=80) or None
+        fingerprint = _cursor_fingerprint("admin", type, siteId, state, needle, locale)
+        after = _decode_cursor(cursor, fingerprint)
         site = site_scope_or_404(siteId, user, session) if siteId else None
-        rows = content.list_entities(entity_type=type, state=state, query=sanitize_text(q or "", max_length=80) or None, include_archived=True)
-        rows = [row for row in rows if (not locale or row["locale"] == locale) and (after is None or _sort_key(row) > after)]
-        rows.sort(key=_sort_key)
+        platform = is_platform(user)
         allowed_sites = {row["site_id"] for row in accessible_sites(session, user)}
+        viewer = None if platform else {"tenantId": user["tenantId"], "organizationId": session["organization_id"], "siteIds": allowed_sites}
+        page, has_more = content.catalog_page(
+            limit=limit, viewer=viewer, site=site, entity_type=type, state=state, locale=locale,
+            query=needle, include_archived=True, after=after,
+        )
         items = []
-        items_rows: list[Any] = []
-        next_cursor = None
-        for row in rows:
-            if len(items) >= limit:
-                next_cursor = _encode_cursor(_sort_key(items_rows[-1]))
-                break
-            bindings = accessible_bindings(row, user, session)
-            site_ids = [item["site_id"] for item in bindings]
-            template = row["owner_scope"] == "platform:template"
-            if siteId and siteId not in site_ids and not template and not (site and row["tenant_id"] == site["tenant_id"] and row["organization_id"] == (site["organization_id"] or row["organization_id"])):
-                if siteId not in site_ids:
-                    continue
-            if not is_platform(user) and not template and not owner_matches(row, user, session) and not (set(site_ids) & allowed_sites):
-                continue
-            if not is_platform(user) and not template and not site_ids and not owner_matches(row, user, session):
-                continue
-            detail = scoped_admin_dict(row, user, session)
-            payload = content.admin_dict(row["entity_id"]).get("payload") or {}
-            items_rows.append(row)
+        for entry in page:
+            row, payload = entry["entity"], entry["payload"]
+            bindings = entry["bindings"] if platform else [item for item in entry["bindings"] if item["site_id"] in allowed_sites]
             items.append(
                 {
-                    "entityId": detail["entityId"],
-                    "alias": detail.get("alias"),
-                    "type": detail["type"],
-                    "slug": detail["slug"],
-                    "locale": detail["locale"],
-                    "state": detail["state"],
-                    "revision": detail["revision"],
-                    "editVersion": detail["editVersion"],
-                    "availability": detail["availability"],
-                    "archived": detail["archived"],
-                    "ownerScope": detail["ownerScope"],
-                    "siteIds": site_ids,
-                    "title": payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or detail["slug"],
-                    "bindings": detail.get("bindings") or [],
-                    "readOnlySource": detail.get("readOnlySource", False),
+                    "entityId": row["entity_id"],
+                    "alias": row["public_alias"],
+                    "type": row["entity_type"],
+                    "slug": row["stable_slug"],
+                    "locale": row["locale"],
+                    "state": row["state"],
+                    "revision": int(row["current_revision"]),
+                    "editVersion": int(row["edit_generation"]),
+                    "availability": row["availability"],
+                    "archived": bool(row["archived"]),
+                    "ownerScope": row["owner_scope"],
+                    "siteIds": [item["site_id"] for item in bindings],
+                    "title": payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or row["stable_slug"],
+                    "bindings": bindings,
+                    "readOnlySource": not owner_matches(row, user, session),
                 }
             )
+        next_cursor = _encode_cursor(_sort_key(page[-1]["entity"]), fingerprint) if has_more and page else None
         return no_store({"items": items, "nextCursor": next_cursor, "csrfToken": session["csrf_token"]})
 
     @app.get("/api/admin/content/options")
@@ -195,20 +193,18 @@ def register_content_routes(
             raise HTTPException(status_code=400, detail="invalid type")
         site = site_scope_or_404(siteId, user, session)
         limit = max(1, min(int(limit), 50))
-        after = _decode_cursor(cursor)
-        owners = {site_owner(site), TEMPLATE_SCOPE}
         needle = sanitize_text(q or "", max_length=80) or None
-        rows = [
-            row
-            for row in content.list_entities(entity_type=type, query=needle)
-            if row["owner_scope"] in owners and row["locale"] == locale and (after is None or _sort_key(row) > after)
-        ]
-        rows.sort(key=_sort_key)
-        page = rows[:limit]
+        fingerprint = _cursor_fingerprint("options", type, siteId, None, needle, locale)
+        after = _decode_cursor(cursor, fingerprint)
+        page, has_more = content.catalog_page(
+            limit=limit, owners=sorted({site_owner(site), TEMPLATE_SCOPE}), entity_type=type, locale=locale, query=needle, after=after,
+        )
         items = []
-        for row in page:
-            payload = content.admin_dict(row["entity_id"]).get("payload") or {}
-            pointer = content.get_pointer(siteId, row["entity_id"], locale)
+        for entry in page:
+            row, payload = entry["entity"], entry["payload"]
+            published = any(
+                item["site_id"] == siteId and item["locale"] == locale and item["currentReleaseId"] for item in entry["bindings"]
+            )
             items.append(
                 {
                     "entityId": row["entity_id"],
@@ -219,11 +215,11 @@ def register_content_routes(
                     "hours": payload.get("hours"),
                     "state": row["state"],
                     "revision": int(row["current_revision"]),
-                    "publishedOnSite": bool(pointer and pointer["current_release_id"]),
+                    "publishedOnSite": published,
                     "readOnlySource": row["owner_scope"] == TEMPLATE_SCOPE,
                 }
             )
-        next_cursor = _encode_cursor(_sort_key(page[-1])) if len(rows) > limit and page else None
+        next_cursor = _encode_cursor(_sort_key(page[-1]["entity"]), fingerprint) if has_more and page else None
         return no_store({"items": items, "nextCursor": next_cursor})
 
     @app.get("/api/admin/content/conflicts")
@@ -268,7 +264,7 @@ def register_content_routes(
         }
         payload["related"] = _related(content, entity, user, session)
         payload["previewPath"] = _preview_path(entity["entity_type"], entity["stable_slug"])
-        payload["sourceLocked"] = sorted(_locked_source_fields(payload.get("payload") or {}, entity["entity_type"]))
+        payload["sourceLocked"] = sorted(locked_source_fields(payload.get("payload") or {}, entity["entity_type"]))
         return no_store(payload)
 
     @app.get("/api/admin/sites/{site_id}/content/{entity_id}/candidate")
@@ -415,6 +411,7 @@ def register_content_routes(
                 payload=typed,
                 actor=user["subjectId"],
                 platform_template=platform_template,
+                must_create=True,
             )
         except (ValueError, ContentConflict) as exc:
             raise HTTPException(status_code=422 if isinstance(exc, ValueError) else 409, detail=str(exc)) from exc
@@ -464,45 +461,53 @@ def register_content_routes(
         organization_id = site["organization_id"] or session["organization_id"]
         if not key or len(key) > 80:
             raise HTTPException(status_code=400, detail="idempotencyKey required")
-        receipt = content.get_import_receipt(key, tenant_id=site["tenant_id"], site_id=site_id, actor=user["subjectId"])
-        if receipt:
-            if receipt["dry_run_hash"] != dry_run_hash:
-                raise HTTPException(status_code=409, detail="idempotency conflict")
-            return no_store(json.loads(receipt["result_json"]))
-        proof = content.get_import_proof(dry_run_hash)
-        if not proof or proof["site_id"] != site_id or proof["actor"] != user["subjectId"] or proof["tenant_id"] != site["tenant_id"]:
-            raise HTTPException(status_code=409, detail="dry-run hash mismatch")
-        expires = str(proof["expires_at"]).replace("Z", "+00:00")
-        if datetime.fromisoformat(expires) <= datetime.now(timezone.utc):
-            raise HTTPException(status_code=409, detail="dry-run expired")
-        current = dry_run_catalog(
-            site_id=site_id,
-            store=content,
-            media_ids=store.media_ids(site_id),
-            tenant_id=site["tenant_id"],
-            organization_id=organization_id,
-            locale=locale,
-            actor=user["subjectId"],
-        )
-        versions_now = current.get("snapshot")
-        stored = json_snapshot(proof)
-        if stored and stored.get("versions") != versions_now:
-            raise HTTPException(status_code=409, detail="dry-run snapshot changed")
         conflict_policy = str(payload.get("conflictPolicy") or "block")
-        if current.get("conflicts") and conflict_policy == "block":
-            raise HTTPException(status_code=409, detail="import conflicts blocked")
+        media_ids = store.media_ids(site_id)
         try:
-            result = import_catalog_draft(
-                content,
-                site_id=site_id,
-                tenant_id=site["tenant_id"],
-                organization_id=organization_id,
-                actor=user["subjectId"],
-                locale=locale,
-                media_ids=store.media_ids(site_id),
-                conflict_policy=conflict_policy,
-                receipt={"key": key, "dryRunHash": dry_run_hash},
-            )
+            with content.transaction():
+                receipt = content.get_import_receipt(key, tenant_id=site["tenant_id"], site_id=site_id, actor=user["subjectId"])
+                if receipt:
+                    if receipt["dry_run_hash"] != dry_run_hash:
+                        raise HTTPException(status_code=409, detail="idempotency conflict")
+                    return no_store(json.loads(receipt["result_json"]))
+                proof = content.get_import_proof(dry_run_hash)
+                if (
+                    not proof
+                    or proof["site_id"] != site_id
+                    or proof["actor"] != user["subjectId"]
+                    or proof["tenant_id"] != site["tenant_id"]
+                    or (proof["organization_id"] or "") != (organization_id or "")
+                    or proof["locale"] != locale
+                ):
+                    raise HTTPException(status_code=409, detail="dry-run hash mismatch")
+                expires = str(proof["expires_at"]).replace("Z", "+00:00")
+                if datetime.fromisoformat(expires) <= datetime.now(timezone.utc):
+                    raise HTTPException(status_code=409, detail="dry-run expired")
+                current = dry_run_catalog(
+                    site_id=site_id,
+                    store=content,
+                    media_ids=media_ids,
+                    tenant_id=site["tenant_id"],
+                    organization_id=organization_id,
+                    locale=locale,
+                    actor=user["subjectId"],
+                )
+                stored = json_snapshot(proof)
+                if stored and stored.get("versions") != current.get("snapshot"):
+                    raise HTTPException(status_code=409, detail="dry-run snapshot changed")
+                if current.get("conflicts") and conflict_policy == "block":
+                    raise HTTPException(status_code=409, detail="import conflicts blocked")
+                result = import_catalog_draft(
+                    content,
+                    site_id=site_id,
+                    tenant_id=site["tenant_id"],
+                    organization_id=organization_id,
+                    actor=user["subjectId"],
+                    locale=locale,
+                    media_ids=media_ids,
+                    conflict_policy=conflict_policy,
+                    receipt={"key": key, "dryRunHash": dry_run_hash},
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
@@ -628,8 +633,6 @@ def register_content_routes(
         ):
             hide_or_404()
         locale = str(payload.get("locale") or "zh-CN")
-        if payload.get("expectedVersion") is None and content.get_binding(site_id, entity["entity_id"], locale):
-            raise HTTPException(status_code=409, detail="expectedVersion required to overwrite an existing binding")
         try:
             binding = content.bind_site(
                 site_id=site_id,
@@ -731,12 +734,7 @@ def register_content_routes(
         typed = payload.get("payload")
         if not isinstance(typed, dict):
             raise HTTPException(status_code=400, detail="payload required")
-        current = content.admin_dict(entity["entity_id"]).get("payload") or {}
-        locked = _locked_source_fields(current, entity["entity_type"])
-        if any(typed.get(field) != current.get(field) for field in locked):
-            raise HTTPException(status_code=422, detail="source-owned fields are read-only; edit marketing fields or site override")
         try:
-            validate_typed_payload(entity["entity_type"], typed, allow_verified=_verified_claims_unchanged(entity["entity_type"], typed, current))
             result = content.upsert_draft(
                 entity_id=entity["entity_id"],
                 entity_type=entity["entity_type"],
@@ -747,9 +745,12 @@ def register_content_routes(
                 payload=typed,
                 actor=user["subjectId"],
                 expected_generation=int(payload.get("expectedEditVersion") or 0),
+                studio_edit=True,
             )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="not found") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_revision")
@@ -803,57 +804,21 @@ def register_content_routes(
 
 
 PREVIEW_TTL_SECONDS = 600
-SOURCE_LOCKED = {
-    "course": ("sourceCourseId", "sourceRevision", "modules", "hours"),
-    "program": ("sourceProgramId", "sourceRevision", "courseRefs"),
-    "product": ("registryRef", "sourceRegistryId", "capabilityClaimsState"),
-    "faculty_profile": (
-        "providerRef", "subjectRef", "grantVersion", "consentGrant", "aiTeacherRef", "courseRevision", "knowledgeRevision",
-        "publicDisplayName", "verifiedCredentialClaims", "portraitRef", "expiry", "scope", "verificationRef", "kind", "aiLabeled",
-    ),
-}
-
-
-def _locked_source_fields(payload: dict[str, Any], entity_type: str) -> set[str]:
-    """Once an entity is mapped to an authoritative source, its source facts are read-only in the studio."""
-    if entity_type == "faculty_profile":
-        return set(SOURCE_LOCKED[entity_type]) if payload.get("subjectRef") else set()
-    if entity_type == "product":
-        return set(SOURCE_LOCKED[entity_type])
-    source_key = {"course": "sourceCourseId", "program": "sourceProgramId"}.get(entity_type)
-    if source_key and payload.get(source_key):
-        return set(SOURCE_LOCKED[entity_type])
-    return set()
-
-
-def _verified_claims_unchanged(entity_type: str, typed: dict[str, Any], current: dict[str, Any]) -> bool:
-    """Studio edits may carry verified product claims forward unchanged; they can never mint or alter one."""
-    if entity_type != "product":
-        return False
-
-    def verified(payload: dict[str, Any]) -> list[tuple[str, Any]]:
-        return [
-            (str(item.get("text") or ""), item.get("proofRef"))
-            for item in payload.get("features") or []
-            if isinstance(item, dict) and item.get("claimState") == "verified"
-        ]
-
-    claimed = verified(typed)
-    if not claimed:
-        return False
-    existing = verified(current)
-    return all(claimed.count(item) <= existing.count(item) for item in claimed)
 
 
 def _sort_key(row) -> tuple[str, str, str]:
     return (row["entity_type"], row["stable_slug"], row["entity_id"])
 
 
-def _encode_cursor(key: tuple[str, str, str]) -> str:
-    return base64.urlsafe_b64encode(json.dumps(list(key)).encode("utf-8")).decode("ascii").rstrip("=")
+def _cursor_fingerprint(*filters: str | None) -> str:
+    return hashlib.sha256(json.dumps(list(filters), ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
 
-def _decode_cursor(cursor: str | None) -> tuple[str, str, str] | None:
+def _encode_cursor(key: tuple[str, str, str], fingerprint: str) -> str:
+    return base64.urlsafe_b64encode(json.dumps([*key, fingerprint]).encode("utf-8")).decode("ascii").rstrip("=")
+
+
+def _decode_cursor(cursor: str | None, fingerprint: str) -> tuple[str, str, str] | None:
     if not cursor:
         return None
     try:
@@ -861,8 +826,10 @@ def _decode_cursor(cursor: str | None) -> tuple[str, str, str] | None:
         value = json.loads(raw)
     except (ValueError, json.JSONDecodeError) as exc:
         raise HTTPException(status_code=400, detail="invalid cursor") from exc
-    if not isinstance(value, list) or len(value) != 3 or not all(isinstance(item, str) for item in value):
+    if not isinstance(value, list) or len(value) != 4 or not all(isinstance(item, str) for item in value):
         raise HTTPException(status_code=400, detail="invalid cursor")
+    if value[3] != fingerprint:
+        raise HTTPException(status_code=400, detail="cursor does not match the current filters")
     return (value[0], value[1], value[2])
 
 
