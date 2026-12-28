@@ -61,6 +61,27 @@ def test_r4_report_records_r5_closure_evidence_and_limits():
         assert needle in text, needle
 
 
+def test_r5_content_mapping_dry_run_validates_eight_sites_without_writes():
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    from r5_content_mapping import build_report
+
+    report = build_report()
+    assert report["summary"]["ok"] is True, report["summary"]["errors"]
+    assert report["summary"]["sites"] == 8
+    assert report["summary"]["plannedCourses"] == 57
+    assert report["summary"]["dbWrites"] == 0 and report["summary"]["published"] == 0
+    assert report["productionHostsTouched"] == []
+    assert report["sourceManifest"]["allBlockedRealSource"] is True
+    for site in report["sites"]:
+        assert site["isolatedHost"].endswith(".r5.portal.test")
+        assert site["writeMode"] == "DRAFT_ONLY_DRY_RUN"
+        assert site["dbWrites"] == 0 and site["published"] == 0
+        assert site["existingCatalog"]["dryRunOk"] is True
+    assert all(name.endswith(".json") for name in report["configHashes"])
+    assert len(report["configHashes"]) == 4
+
+
 def test_r5_acceptance_matrix_and_report_keep_unverified_items_explicit():
     rows = list(csv.DictReader((ROOT / "tests" / "acceptance-005r5.csv").open(encoding="utf-8-sig")))
     assert len(rows) == 43
@@ -74,6 +95,7 @@ def test_r5_acceptance_matrix_and_report_keep_unverified_items_explicit():
     assert by_id["R5-00-03"]["status"] == "PASS_FIXTURE"
     assert by_id["R5-00-04"]["status"] == "BLOCKED"
     assert by_id["R5-01-01"]["status"] == "NOT_RUN"
+    assert by_id["R5-02-02"]["status"] == "PASS_FIXTURE"
     assert by_id["R5-06-01"]["status"] == "BLOCKED_REAL_SOURCE"
     assert by_id["R5-05-03"]["status"] == "BLOCKED_DEVICE"
     assert by_id["R5-08-02"]["status"] == "NO_GO"

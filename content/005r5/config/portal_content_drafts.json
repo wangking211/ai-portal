@@ -1,0 +1,361 @@
+{
+  "status": "proposal_draft_only",
+  "source": "AP-PORTAL-005 prior planning catalog; content owner review required",
+  "sites": [
+    {
+      "siteId": "education",
+      "host": "mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "Mizhike 知习行人才发展",
+      "heroTitle": "让每个人找到适合自己的AI学习与发展路径",
+      "heroDescription": "从通识学习到专业实训、职业发展，按目标探索课程、培养方案与产品服务。",
+      "primaryCta": {
+        "label": "探索培养方向",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#1756B8",
+      "sections": [
+        "人才方向",
+        "推荐培养方案",
+        "课程大纲",
+        "产品生态",
+        "成果与咨询"
+      ],
+      "featuredProgramRefs": [
+        "PR-01",
+        "PR-04",
+        "PR-18"
+      ],
+      "productRefs": [
+        "ai-platform",
+        "mind-os",
+        "reading-intelligence",
+        "ai-course",
+        "deeptutor-platform",
+        "assessment",
+        "career-platform",
+        "ai-talent",
+        "content-intelligence",
+        "skillseekers",
+        "device-control",
+        "robot"
+      ],
+      "facultyRoleRefs": [
+        "engineering-mentor",
+        "industry-mentor",
+        "school-teacher",
+        "career-coach",
+        "academic-mentor",
+        "enterprise-trainer",
+        "faculty-coach",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "让每个人找到适合自己的AI学习与发展路径 | Mizhike 知习行人才发展",
+      "seoDescription": "从通识学习到专业实训、职业发展，按目标探索课程、培养方案与产品服务。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    },
+    {
+      "siteId": "ai-engineer",
+      "host": "engineer.mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "知习行 AI 工程师学院",
+      "heroTitle": "从AI应用开发到工程交付",
+      "heroDescription": "围绕需求、知识工程、Agent、评估与部署，按真实工程流程训练能力，以项目验证学习成果。",
+      "primaryCta": {
+        "label": "了解工程实训",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#163B73",
+      "sections": [
+        "工程能力地图",
+        "分阶段课程",
+        "实训项目",
+        "技术导师角色",
+        "成果与咨询"
+      ],
+      "featuredProgramRefs": [
+        "PR-05",
+        "PR-04",
+        "PR-23"
+      ],
+      "productRefs": [
+        "ai-course",
+        "deeptutor-platform",
+        "assessment",
+        "career-platform",
+        "mind-os",
+        "reading-intelligence"
+      ],
+      "facultyRoleRefs": [
+        "engineering-mentor",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "从AI应用开发到工程交付 | 知习行 AI 工程师学院",
+      "seoDescription": "围绕需求、知识工程、Agent、评估与部署，按真实工程流程训练能力，以项目验证学习成果。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    },
+    {
+      "siteId": "college-talent",
+      "host": "college.mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "知习行高校与职教人才学院",
+      "heroTitle": "让AI走进专业课堂与产业实训",
+      "heroDescription": "结合中职、高职、大专和高校的专业特点，规划AI+专业、科研创新、实践项目与职业发展。",
+      "primaryCta": {
+        "label": "咨询校企合作",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#087F8C",
+      "sections": [
+        "专业方向",
+        "校企实训方案",
+        "课程组合",
+        "导师角色",
+        "项目成果"
+      ],
+      "featuredProgramRefs": [
+        "PR-10",
+        "PR-11",
+        "PR-12"
+      ],
+      "productRefs": [
+        "ai-course",
+        "deeptutor-platform",
+        "reading-intelligence",
+        "assessment",
+        "career-platform",
+        "mind-os"
+      ],
+      "facultyRoleRefs": [
+        "industry-mentor",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "让AI走进专业课堂与产业实训 | 知习行高校与职教人才学院",
+      "seoDescription": "结合中职、高职、大专和高校的专业特点，规划AI+专业、科研创新、实践项目与职业发展。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    },
+    {
+      "siteId": "youth-ai",
+      "host": "youth.mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "知习行青少年 AI 学院",
+      "heroTitle": "在探究和创作中理解AI",
+      "heroDescription": "按适龄能力规划AI启蒙、科学探究与学科辅导，强调思考过程、信息安全和监护人参与。",
+      "primaryCta": {
+        "label": "监护人了解课程",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#E49B47",
+      "sections": [
+        "适龄学段",
+        "创意项目",
+        "课程目标",
+        "安全与监护",
+        "咨询"
+      ],
+      "featuredProgramRefs": [
+        "PR-07",
+        "PR-08",
+        "PR-09"
+      ],
+      "productRefs": [
+        "ai-course",
+        "deeptutor-platform",
+        "assessment",
+        "reading-intelligence"
+      ],
+      "facultyRoleRefs": [
+        "school-teacher",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "在探究和创作中理解AI | 知习行青少年 AI 学院",
+      "seoDescription": "按适龄能力规划AI启蒙、科学探究与学科辅导，强调思考过程、信息安全和监护人参与。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    },
+    {
+      "siteId": "career-skills",
+      "host": "skills.mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "知习行职业技能学院",
+      "heroTitle": "把学习成果转化为职业能力",
+      "heroDescription": "以岗位任务、作品集与持续学习为线索，探索AI业务应用、内容创作和职业发展。",
+      "primaryCta": {
+        "label": "了解职业培养",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#6554B5",
+      "sections": [
+        "职业方向",
+        "技能课程",
+        "作品集",
+        "职业顾问角色",
+        "成长计划"
+      ],
+      "featuredProgramRefs": [
+        "PR-03",
+        "PR-06",
+        "PR-21"
+      ],
+      "productRefs": [
+        "ai-course",
+        "deeptutor-platform",
+        "assessment",
+        "career-platform"
+      ],
+      "facultyRoleRefs": [
+        "career-coach",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "把学习成果转化为职业能力 | 知习行职业技能学院",
+      "seoDescription": "以岗位任务、作品集与持续学习为线索，探索AI业务应用、内容创作和职业发展。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    },
+    {
+      "siteId": "global-education",
+      "host": "global.mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "知习行国际教育学院",
+      "heroTitle": "面向国际学习的语言与学术能力",
+      "heroDescription": "从学术阅读、交流、写作诚信到跨文化项目，逐步准备国际教育与海外学习。无录取保证。",
+      "primaryCta": {
+        "label": "了解国际学习准备",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#404C9B",
+      "sections": [
+        "国际学习目标",
+        "语言和研究",
+        "学术写作",
+        "准备路径",
+        "咨询"
+      ],
+      "featuredProgramRefs": [
+        "PR-14",
+        "PR-15"
+      ],
+      "productRefs": [
+        "ai-course",
+        "deeptutor-platform",
+        "reading-intelligence",
+        "assessment",
+        "career-platform"
+      ],
+      "facultyRoleRefs": [
+        "academic-mentor",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "面向国际学习的语言与学术能力 | 知习行国际教育学院",
+      "seoDescription": "从学术阅读、交流、写作诚信到跨文化项目，逐步准备国际教育与海外学习。无录取保证。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    },
+    {
+      "siteId": "enterprise-ai",
+      "host": "enterprise.mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "知习行企业 AI 人才学院",
+      "heroTitle": "让AI融入岗位与组织业务",
+      "heroDescription": "以岗位能力提升、业务流程改进、企业知识和数字员工为方向，按实际场景设计试点。",
+      "primaryCta": {
+        "label": "咨询企业方案",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#17365D",
+      "sections": [
+        "业务痛点",
+        "岗位培养",
+        "解决方案",
+        "产品协作",
+        "试点成果"
+      ],
+      "featuredProgramRefs": [
+        "PR-18",
+        "PR-19",
+        "PR-20"
+      ],
+      "productRefs": [
+        "ai-talent",
+        "assessment",
+        "ai-course",
+        "mind-os",
+        "career-platform"
+      ],
+      "facultyRoleRefs": [
+        "enterprise-trainer",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "让AI融入岗位与组织业务 | 知习行企业 AI 人才学院",
+      "seoDescription": "以岗位能力提升、业务流程改进、企业知识和数字员工为方向，按实际场景设计试点。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    },
+    {
+      "siteId": "educator-ai",
+      "host": "educator.mizhike.com",
+      "status": "DRAFT_ONLY",
+      "brand": "知习行 AI 教师发展中心",
+      "heroTitle": "让教师掌握AI时代的教研与教学能力",
+      "heroDescription": "聚焦AI素养、备课、课程设计、AI教师及助教督学，以教学实践推动教师发展。",
+      "primaryCta": {
+        "label": "咨询教师研修",
+        "action": "consult_or_explore",
+        "requiresApprovedRoute": true
+      },
+      "themeAccentProposal": "#168570",
+      "sections": [
+        "研修方向",
+        "课程开发",
+        "教学实践",
+        "教研导师角色",
+        "咨询"
+      ],
+      "featuredProgramRefs": [
+        "PR-16",
+        "PR-17"
+      ],
+      "productRefs": [
+        "ai-course",
+        "deeptutor-platform",
+        "reading-intelligence",
+        "mind-os",
+        "assessment"
+      ],
+      "facultyRoleRefs": [
+        "faculty-coach",
+        "ai-course-tutor"
+      ],
+      "mediaRef": null,
+      "seoTitle": "让教师掌握AI时代的教研与教学能力 | 知习行 AI 教师发展中心",
+      "seoDescription": "聚焦AI素养、备课、课程设计、AI教师及助教督学，以教学实践推动教师发展。",
+      "worksPolicy": "authorized_only_no_samples_public",
+      "sourceFacts": "LOCKED",
+      "publication": "REVIEW_REQUIRED"
+    }
+  ]
+}

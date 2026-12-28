@@ -1,0 +1,846 @@
+{
+  "status": "planning_only_not_actual_offer",
+  "catalogCounts": {
+    "courses": 57,
+    "programs": 23
+  },
+  "sites": [
+    {
+      "siteId": "education",
+      "programs": [
+        {
+          "id": "PR-01",
+          "title": "AI 通识体验班",
+          "courseRefs": [
+            "GEN-101"
+          ]
+        },
+        {
+          "id": "PR-04",
+          "title": "FDE 应用工程师主班",
+          "courseRefs": [
+            "FDE-201",
+            "FDE-202",
+            "FDE-203",
+            "FDE-204",
+            "FDE-205",
+            "FDE-206",
+            "FDE-207",
+            "FDE-208"
+          ]
+        },
+        {
+          "id": "PR-18",
+          "title": "企业 AI 岗位赋能班",
+          "courseRefs": [
+            "ENT-101"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "GEN-101",
+          "title": "AI 通识与数字素养",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-201",
+          "title": "需求工程与解决方案设计",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-202",
+          "title": "LLM 应用开发基础",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-203",
+          "title": "知识工程与 RAG 开发",
+          "hours": 12,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-204",
+          "title": "Agent、工具调用与工作流工程",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-205",
+          "title": "AI 应用集成与交互开发",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-206",
+          "title": "AI 系统安全、质量与评估",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-207",
+          "title": "AI 应用部署、运维与交付",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-208",
+          "title": "FDE 综合工程交付项目",
+          "hours": 20,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "ENT-101",
+          "title": "企业 AI 岗位赋能与流程改造",
+          "hours": 24,
+          "moduleCount": 6,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    },
+    {
+      "siteId": "ai-engineer",
+      "programs": [
+        {
+          "id": "PR-05",
+          "title": "FDE 零基础衔接班",
+          "courseRefs": [
+            "GEN-101",
+            "GEN-104",
+            "FDE-201",
+            "FDE-202",
+            "FDE-203",
+            "FDE-204",
+            "FDE-205",
+            "FDE-206",
+            "FDE-207",
+            "FDE-208"
+          ]
+        },
+        {
+          "id": "PR-04",
+          "title": "FDE 应用工程师主班",
+          "courseRefs": [
+            "FDE-201",
+            "FDE-202",
+            "FDE-203",
+            "FDE-204",
+            "FDE-205",
+            "FDE-206",
+            "FDE-207",
+            "FDE-208"
+          ]
+        },
+        {
+          "id": "PR-23",
+          "title": "FDE 高级工程与项目协作",
+          "courseRefs": [
+            "FDE-209"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "GEN-101",
+          "title": "AI 通识与数字素养",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "GEN-104",
+          "title": "Python 与 API 应用预备课",
+          "hours": 16,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-201",
+          "title": "需求工程与解决方案设计",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-202",
+          "title": "LLM 应用开发基础",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-203",
+          "title": "知识工程与 RAG 开发",
+          "hours": 12,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-204",
+          "title": "Agent、工具调用与工作流工程",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-205",
+          "title": "AI 应用集成与交互开发",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-206",
+          "title": "AI 系统安全、质量与评估",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-207",
+          "title": "AI 应用部署、运维与交付",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-208",
+          "title": "FDE 综合工程交付项目",
+          "hours": 20,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "FDE-209",
+          "title": "多 Agent 协作与数字员工高级实训",
+          "hours": 16,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    },
+    {
+      "siteId": "college-talent",
+      "programs": [
+        {
+          "id": "PR-10",
+          "title": "中职 AI+电商专业班",
+          "courseRefs": [
+            "GEN-101",
+            "AIG-101",
+            "AIG-104",
+            "APP-101",
+            "VOC-101"
+          ]
+        },
+        {
+          "id": "PR-11",
+          "title": "高职/大专 AI+制造应用班",
+          "courseRefs": [
+            "GEN-101",
+            "APP-101",
+            "APP-102",
+            "APP-103",
+            "APP-104",
+            "VOC-102",
+            "APP-105"
+          ]
+        },
+        {
+          "id": "PR-12",
+          "title": "高校 AI 科研创新班",
+          "courseRefs": [
+            "GEN-101",
+            "VOC-106"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "GEN-101",
+          "title": "AI 通识与数字素养",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "AIG-101",
+          "title": "AI 文本创作与研究助手",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "AIG-104",
+          "title": "AI 办公与商务表达",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-101",
+          "title": "业务需求分析与 AI 流程设计",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "VOC-101",
+          "title": "AI+电商与新媒体专业实训",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-102",
+          "title": "无代码知识库与知识助手",
+          "hours": 6,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-103",
+          "title": "无代码智能体与自动化工作流",
+          "hours": 6,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-104",
+          "title": "AI 应用评估与风险控制",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "VOC-102",
+          "title": "AI+制造与设备知识助手",
+          "hours": 16,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-105",
+          "title": "AI 业务助手综合实训",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "VOC-106",
+          "title": "大学生 AI 科研方法与学术创新",
+          "hours": 20,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    },
+    {
+      "siteId": "youth-ai",
+      "programs": [
+        {
+          "id": "PR-07",
+          "title": "小学 AI 启蒙",
+          "courseRefs": [
+            "SCH-101"
+          ]
+        },
+        {
+          "id": "PR-08",
+          "title": "初中 AI 科创",
+          "courseRefs": [
+            "SCH-102"
+          ]
+        },
+        {
+          "id": "PR-09",
+          "title": "高中 AI 研究性学习",
+          "courseRefs": [
+            "SCH-103"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "SCH-101",
+          "title": "小学 AI 启蒙与创意实践",
+          "hours": 12,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "SCH-102",
+          "title": "初中 AI 科学探究与智能体启蒙",
+          "hours": 16,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "SCH-103",
+          "title": "高中 AI 原理与研究性学习",
+          "hours": 24,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    },
+    {
+      "siteId": "career-skills",
+      "programs": [
+        {
+          "id": "PR-03",
+          "title": "AI 业务应用班",
+          "courseRefs": [
+            "GEN-101",
+            "APP-101",
+            "APP-102",
+            "APP-103",
+            "APP-104",
+            "APP-105"
+          ]
+        },
+        {
+          "id": "PR-06",
+          "title": "AI 产品与运营班",
+          "courseRefs": [
+            "APP-106"
+          ]
+        },
+        {
+          "id": "PR-21",
+          "title": "大学生职业发展与作品集",
+          "courseRefs": [
+            "GEN-101",
+            "CAR-101"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "GEN-101",
+          "title": "AI 通识与数字素养",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-101",
+          "title": "业务需求分析与 AI 流程设计",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-102",
+          "title": "无代码知识库与知识助手",
+          "hours": 6,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-103",
+          "title": "无代码智能体与自动化工作流",
+          "hours": 6,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-104",
+          "title": "AI 应用评估与风险控制",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-105",
+          "title": "AI 业务助手综合实训",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "APP-106",
+          "title": "AI 产品设计与运营",
+          "hours": 32,
+          "moduleCount": 6,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "CAR-101",
+          "title": "AI 职业发展、项目作品集与面试",
+          "hours": 10,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    },
+    {
+      "siteId": "global-education",
+      "programs": [
+        {
+          "id": "PR-14",
+          "title": "国际学术衔接班",
+          "courseRefs": [
+            "INT-101",
+            "INT-102",
+            "INT-103",
+            "INT-104",
+            "INT-105"
+          ]
+        },
+        {
+          "id": "PR-15",
+          "title": "国际教育及留学准备综合班",
+          "courseRefs": [
+            "INT-101",
+            "INT-102",
+            "INT-103",
+            "INT-104",
+            "INT-105",
+            "INT-106"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "INT-101",
+          "title": "国际教育语言与学术交流",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "INT-102",
+          "title": "国际学术阅读与文献检索",
+          "hours": 6,
+          "moduleCount": 3,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "INT-103",
+          "title": "国际学术写作与引用诚信",
+          "hours": 6,
+          "moduleCount": 3,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "INT-104",
+          "title": "跨文化沟通与海外学习适应",
+          "hours": 4,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "INT-105",
+          "title": "国际跨学科项目与英文展示",
+          "hours": 8,
+          "moduleCount": 3,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "INT-106",
+          "title": "留学规划、申请准备与成长档案",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    },
+    {
+      "siteId": "enterprise-ai",
+      "programs": [
+        {
+          "id": "PR-18",
+          "title": "企业 AI 岗位赋能班",
+          "courseRefs": [
+            "ENT-101"
+          ]
+        },
+        {
+          "id": "PR-19",
+          "title": "企业 AI 战略与数字化业务转型",
+          "courseRefs": [
+            "ENT-101",
+            "ENT-102"
+          ]
+        },
+        {
+          "id": "PR-20",
+          "title": "企业数字员工与人才运营进阶",
+          "courseRefs": [
+            "ENT-101",
+            "ENT-102",
+            "ENT-103",
+            "ENT-104"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "ENT-101",
+          "title": "企业 AI 岗位赋能与流程改造",
+          "hours": 24,
+          "moduleCount": 6,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "ENT-102",
+          "title": "企业 AI 战略、场景与治理",
+          "hours": 16,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "ENT-103",
+          "title": "企业数字员工与自动化运营实训",
+          "hours": 16,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "ENT-104",
+          "title": "企业人才发展与 AI 培养运营",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    },
+    {
+      "siteId": "educator-ai",
+      "programs": [
+        {
+          "id": "PR-16",
+          "title": "教师 AI 研修班",
+          "courseRefs": [
+            "TCH-101"
+          ]
+        },
+        {
+          "id": "PR-17",
+          "title": "课程开发与 AI 督学师资班",
+          "courseRefs": [
+            "TCH-101",
+            "TCH-102",
+            "TCH-103",
+            "TCH-104"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "id": "TCH-101",
+          "title": "教师 AI 素养、备课与安全研修",
+          "hours": 16,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "TCH-102",
+          "title": "课程设计、内容生产与 AI 教师工作室",
+          "hours": 16,
+          "moduleCount": 5,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "TCH-103",
+          "title": "AI 助教、督学与教学运营实训",
+          "hours": 12,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        },
+        {
+          "id": "TCH-104",
+          "title": "合作讲师认证与内容共创运营",
+          "hours": 8,
+          "moduleCount": 4,
+          "sourceCourseId": null,
+          "sourceRevision": null,
+          "availability": "planned",
+          "status": "DRAFT_ONLY"
+        }
+      ]
+    }
+  ],
+  "E01Mapping": "UNCONFIRMED: review textbook source version and curriculum code before linking"
+}

@@ -1,0 +1,169 @@
+{
+  "state": "draft_only_no_production_import",
+  "pilotOrder": [
+    "education",
+    "ai-engineer",
+    "college-talent",
+    "enterprise-ai",
+    "career-skills",
+    "educator-ai",
+    "global-education",
+    "youth-ai"
+  ],
+  "pilotGate": "four isolated sites first; all eight desktop and mobile QA; no DNS or production flag changes",
+  "views": [
+    {
+      "site": "education",
+      "style": "明亮科技蓝，总入口",
+      "sections": [
+        "人才路径选择",
+        "课程推荐",
+        "培养方案",
+        "产品生态",
+        "授权成果"
+      ],
+      "cta": "探索学习方向"
+    },
+    {
+      "site": "ai-engineer",
+      "style": "深蓝技术文档与工程图",
+      "sections": [
+        "能力地图",
+        "项目任务",
+        "课程大纲",
+        "技术导师",
+        "工程成果"
+      ],
+      "cta": "咨询工程实训"
+    },
+    {
+      "site": "college-talent",
+      "style": "青蓝学术学院",
+      "sections": [
+        "专业方向",
+        "校企实训",
+        "课程组合",
+        "导师",
+        "项目成果"
+      ],
+      "cta": "咨询校企合作"
+    },
+    {
+      "site": "enterprise-ai",
+      "style": "深蓝商务应用案例",
+      "sections": [
+        "组织痛点",
+        "岗位能力",
+        "方案流程",
+        "产品协同",
+        "试点交付"
+      ],
+      "cta": "咨询企业方案"
+    },
+    {
+      "site": "career-skills",
+      "style": "蓝紫成长与作品集",
+      "sections": [
+        "职业方向",
+        "任务型课程",
+        "能力提升",
+        "授权作品",
+        "职业顾问"
+      ],
+      "cta": "了解职业培养"
+    },
+    {
+      "site": "educator-ai",
+      "style": "青绿教研专题",
+      "sections": [
+        "教学场景",
+        "研修课程",
+        "教学实践",
+        "教研导师",
+        "项目样例"
+      ],
+      "cta": "咨询教师研修"
+    },
+    {
+      "site": "global-education",
+      "style": "靛蓝学术编辑",
+      "sections": [
+        "学术目标",
+        "学习路径",
+        "语言与研究",
+        "导师",
+        "咨询"
+      ],
+      "cta": "了解留学准备"
+    },
+    {
+      "site": "youth-ai",
+      "style": "暖色适龄创意",
+      "sections": [
+        "适龄分层",
+        "家长关注",
+        "创意课程",
+        "老师角色",
+        "安全说明"
+      ],
+      "cta": "监护人咨询"
+    }
+  ],
+  "fixtureCourses": [
+    "GEN-101",
+    "FDE-203",
+    "SCH-101",
+    "ENT-101",
+    "TCH-102"
+  ],
+  "fixturesNeverPublish": true,
+  "realPilotRequires": "source course offer, verified teacher consent, adult source work grant separately; no auto publish.",
+  "baseline": "7e72149ebb30f840f61bb8166cd9924e15af5905",
+  "firstIsolatedPilot": [
+    "education",
+    "ai-engineer",
+    "college-talent",
+    "enterprise-ai"
+  ],
+  "viewportWidths": [
+    320,
+    390,
+    768,
+    1440
+  ],
+  "releaseGate": "CI same SHA plus R5 UI and source gates; distinct owner approvals",
+  "hosts": {
+    "education": "mizhike.com",
+    "ai-engineer": "engineer.mizhike.com",
+    "college-talent": "college.mizhike.com",
+    "enterprise-ai": "enterprise.mizhike.com",
+    "career-skills": "skills.mizhike.com",
+    "educator-ai": "educator.mizhike.com",
+    "global-education": "global.mizhike.com",
+    "youth-ai": "youth.mizhike.com"
+  },
+  "reservedProductHosts": [
+    "career.mizhike.com",
+    "teacher.mizhike.com",
+    "mtutor.mizhike.com",
+    "read.mizhike.com",
+    "mindos.mizhike.com"
+  ],
+  "mobileQA": [
+    "iOS Safari",
+    "Android Chrome",
+    "WeChat webview actual device where available; mark blocked if unavailable"
+  ],
+  "pageMatrix": [
+    "home",
+    "course-list",
+    "course-detail",
+    "program-detail",
+    "product-detail",
+    "faculty",
+    "project",
+    "works",
+    "consult"
+  ],
+  "dataMode": "isolated_fixture_first; approved_source_only_for_real"
+}

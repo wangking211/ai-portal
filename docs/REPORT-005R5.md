@@ -13,8 +13,8 @@
 
 | 状态 | 数量 |
 | --- | ---: |
-| `PASS_FIXTURE` | 5 |
-| `NOT_RUN` | 27 |
+| `PASS_FIXTURE` | 6 |
+| `NOT_RUN` | 26 |
 | `BLOCKED_REAL_SOURCE` | 8 |
 | `BLOCKED` | 1 |
 | `BLOCKED_DEVICE` | 1 |
@@ -82,15 +82,20 @@ R5-00 已完成并给出实际证据；R5-01～R5-07 仍为未执行/受阻项�
 - 未在浏览器实际执行：课程模块增删排序/学时/考核、培养方案 refs/选修、产品 verified claim、角色/人/AI 师资授权、项目任务、typed zh-CN/en-US 两 release 与历史手选回滚、冲突四动作、跨 scope 慢响应、媒体授权/preview 过期等新 R5 流程。
 - 现有可引用但不等价于 R5 验收的证据：`e2e_005r3.mjs` 11 项 R3 流程（PASS_FIXTURE，CI run 52215178910）；`tests/test_005r3.py`、`tests/test_005r4_atomic.py` 后端测试。R5-01-08 仅按旧预览/409/异步站点证据记 PASS_FIXTURE，并注明媒体/实体 locale 未覆盖；R5-01-09 为 NOT_RUN。
 
-## R5-02 — 八站内容配置与运营包（NOT_RUN）
+## R5-02 — 八站内容配置与运营包（mapping/dry-run PASS_FIXTURE；其余 NOT_RUN）
 
-- R5 包的 4 份规划配置已只读核对并计算 SHA-256，未直接作为生产 seed 导入：
+- 规划配置已复制到 `content/005r5/config/`（仅规划输入，非生产 seed；`content/005r5/README.md` 明确禁止发布/改生产 DNS、认证、flags、内容），SHA-256：
   - `portal_content_drafts.json`：`a4992293c8db7d43e615eff11a802b68d72db2af8ea97d6f9e5b91f35b3538f0`
   - `course_launch_matrix.json`：`53f27594367acbe4684c1979ed81d404d9f9ea75b1a3b4e77c60cd5b2baa1aad`
   - `site_launch.json`：`d4d522bb17ac1db4e14bd0faaa185e9937595f7ccf1a87d4def8cdb844f00af7`
   - `source_manifest.json`：`119a9521c0d858012081055184d967384e8fc937b532d33364c9d249d8db60e7`
 - 规划状态：8 个站点均为 `DRAFT_ONLY`，`mediaRef=null`；57 条 site-course 引用全部 `availability=planned`、`sourceCourseId/sourceRevision=null`；未编造课价/开班/导师姓名/客户案例；`career.mizhike.com` 保留，规划使用 `skills.mizhike.com`。
-- 尚未执行：R5 8 站隔离 `.test` 主机 seed、mapping/dry-run 与版本 hash 记录、CMS 站点主题/导航运营修改、8 站 host/canonical/SEO 与草稿隔离验证。现有 004b `from-template` 与 005 typed import 仅作后续复用基础（fixture 测试通过），不视为 R5-02 完成。
+- **R5-02-02 mapping/dry-run（PASS_FIXTURE）**：`scripts/r5_content_mapping.py --out evidence/005r5-content-mapping.json` → exit 0：
+  - 8 个站点的 `featuredProgramRefs` 与 `course_launch_matrix` programs 一致；57 条课程引用全部存在于 `content/005/config/courses.json`；productRefs（12 个产品）/facultyRoleRefs（8 个角色）与 provider 目录一致；规划 host 与 `content/005/config/site_relations.json` 域名一致，且未占用保留产品 host。
+  - 对每个站点调用既有只读 `dry_run_catalog`：`ok=true`；记录 `catalogHash`、每站 draft 内容 hash、配置 hash；`dbWrites=0`、`published=0`、`productionHostsTouched=[]`；隔离主机映射为 `<siteId>.r5.portal.test`（仅规划，未改 DNS）。
+  - `source_manifest.json` 5 源保持 `BLOCKED_REAL_SOURCE`；未自动发布、未创建/变更真实 CMS release（非完整 CMS import diff/seed）。
+  - `tests/test_005r5.py::test_r5_content_mapping_dry_run_validates_eight_sites_without_writes` 固化。
+- 尚未执行：R5 8 站在独立数据库/隔离环境中的 `.test` seed 与 CMS 草稿创建（R5-02-01）、CMS 站点主题/导航运营修改（R5-02-03）、8 站 host/canonical/SEO 与草稿隔离验证（R5-02-04/05）。现有 004b `from-template` 与 005 typed import 仅作后续复用基础（fixture 测试通过），不视为 R5-02 完成。
 
 ## R5-03 — 课程产品详情与资料生产流程（NOT_RUN）
 
