@@ -82,6 +82,29 @@ def test_r5_content_mapping_dry_run_validates_eight_sites_without_writes():
     assert len(report["configHashes"]) == 4
 
 
+def test_r5_isolated_seed_creates_eight_draft_sites_on_test_hosts(tmp_path: Path):
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    from r5_isolated_seed import seed_isolated
+
+    report = seed_isolated(tmp_path / "r5-seed")
+    assert report["summary"]["sites"] == 8
+    assert report["summary"]["draftPages"] == 16
+    assert report["summary"]["publishedPointers"] == 0
+    assert report["summary"]["verifiedDomains"] == 0
+    assert report["summary"]["productionHostsTouched"] == []
+    for site in report["sites"]:
+        assert site["isolatedHost"].endswith(".r5.portal.test")
+        assert site["published"] is False
+        assert site["draftPages"] == ["/", "/contact"]
+    try:
+        seed_isolated(tmp_path / "r5-seed")
+    except RuntimeError as exc:
+        assert "empty workdir" in str(exc)
+    else:
+        raise AssertionError("existing isolated database must be refused")
+
+
 def test_r5_acceptance_matrix_and_report_keep_unverified_items_explicit():
     rows = list(csv.DictReader((ROOT / "tests" / "acceptance-005r5.csv").open(encoding="utf-8-sig")))
     assert len(rows) == 43
@@ -95,6 +118,7 @@ def test_r5_acceptance_matrix_and_report_keep_unverified_items_explicit():
     assert by_id["R5-00-03"]["status"] == "PASS_FIXTURE"
     assert by_id["R5-00-04"]["status"] == "BLOCKED"
     assert by_id["R5-01-01"]["status"] == "NOT_RUN"
+    assert by_id["R5-02-01"]["status"] == "PASS_FIXTURE"
     assert by_id["R5-02-02"]["status"] == "PASS_FIXTURE"
     assert by_id["R5-06-01"]["status"] == "BLOCKED_REAL_SOURCE"
     assert by_id["R5-05-03"]["status"] == "BLOCKED_DEVICE"

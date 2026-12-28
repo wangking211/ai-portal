@@ -13,8 +13,8 @@
 
 | 状态 | 数量 |
 | --- | ---: |
-| `PASS_FIXTURE` | 6 |
-| `NOT_RUN` | 26 |
+| `PASS_FIXTURE` | 7 |
+| `NOT_RUN` | 25 |
 | `BLOCKED_REAL_SOURCE` | 8 |
 | `BLOCKED` | 1 |
 | `BLOCKED_DEVICE` | 1 |
@@ -82,7 +82,7 @@ R5-00 已完成并给出实际证据；R5-01～R5-07 仍为未执行/受阻项�
 - 未在浏览器实际执行：课程模块增删排序/学时/考核、培养方案 refs/选修、产品 verified claim、角色/人/AI 师资授权、项目任务、typed zh-CN/en-US 两 release 与历史手选回滚、冲突四动作、跨 scope 慢响应、媒体授权/preview 过期等新 R5 流程。
 - 现有可引用但不等价于 R5 验收的证据：`e2e_005r3.mjs` 11 项 R3 流程（PASS_FIXTURE，CI run 52215178910）；`tests/test_005r3.py`、`tests/test_005r4_atomic.py` 后端测试。R5-01-08 仅按旧预览/409/异步站点证据记 PASS_FIXTURE，并注明媒体/实体 locale 未覆盖；R5-01-09 为 NOT_RUN。
 
-## R5-02 — 八站内容配置与运营包（mapping/dry-run PASS_FIXTURE；其余 NOT_RUN）
+## R5-02 — 八站内容配置与运营包（隔离 draft seed 与 mapping/dry-run PASS_FIXTURE；其余 NOT_RUN）
 
 - 规划配置已复制到 `content/005r5/config/`（仅规划输入，非生产 seed；`content/005r5/README.md` 明确禁止发布/改生产 DNS、认证、flags、内容），SHA-256：
   - `portal_content_drafts.json`：`a4992293c8db7d43e615eff11a802b68d72db2af8ea97d6f9e5b91f35b3538f0`
@@ -95,7 +95,8 @@ R5-00 已完成并给出实际证据；R5-01～R5-07 仍为未执行/受阻项�
   - 对每个站点调用既有只读 `dry_run_catalog`：`ok=true`；记录 `catalogHash`、每站 draft 内容 hash、配置 hash；`dbWrites=0`、`published=0`、`productionHostsTouched=[]`；隔离主机映射为 `<siteId>.r5.portal.test`（仅规划，未改 DNS）。
   - `source_manifest.json` 5 源保持 `BLOCKED_REAL_SOURCE`；未自动发布、未创建/变更真实 CMS release（非完整 CMS import diff/seed）。
   - `tests/test_005r5.py::test_r5_content_mapping_dry_run_validates_eight_sites_without_writes` 固化。
-- 尚未执行：R5 8 站在独立数据库/隔离环境中的 `.test` seed 与 CMS 草稿创建（R5-02-01）、CMS 站点主题/导航运营修改（R5-02-03）、8 站 host/canonical/SEO 与草稿隔离验证（R5-02-04/05）。现有 004b `from-template` 与 005 typed import 仅作后续复用基础（fixture 测试通过），不视为 R5-02 完成。
+- **R5-02-01 八站隔离 seed（PASS_FIXTURE，最低限度 draft seed）**：`scripts/r5_isolated_seed.py --workdir <empty temp> --out evidence/005r5-isolated-seed.json` → exit 0：新 SQLite DB 中注册 8 个站点（全部 `<siteId>.r5.portal.test`），每站写入最小规划草稿 `/` 与 `/contact`（共 16 个 draft 页），`publishedPointers=0`、`verifiedDomains=0`、`productionHostsTouched=[]`；拒绝复用已有 DB。该 seed 仅用于隔离环境验证，不含完整 004b 主题/内容与真实媒体，不视为 8 站体验完成。
+- 尚未执行：CMS 站点主题/导航运营修改（R5-02-03）、8 站 host/canonical/SEO 与草稿隔离验证（R5-02-04/05）、完整 8 站 CMS 草稿与 004b 视觉内容。现有 004b `from-template` 与 005 typed import 仅作后续复用基础（fixture 测试通过），不视为 R5-02 完成。
 
 ## R5-03 — 课程产品详情与资料生产流程（NOT_RUN）
 
