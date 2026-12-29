@@ -1,0 +1,72 @@
+{
+  "status": "FIXTURE_ONLY",
+  "sourceSnapshot": "fixture-digest",
+  "targetBaseline": "fixture-empty",
+  "siteId": "fixture-campus",
+  "locale": "zh-CN",
+  "bundle": {
+    "legacySiteVersion": 7,
+    "configDigest": "fixture-config",
+    "activeRoutes": [
+      "/",
+      "/training/ai"
+    ],
+    "removedRoutes": [
+      "/old"
+    ]
+  },
+  "entries": [
+    {
+      "legacyKey": [
+        "fixture-campus",
+        "zh-CN",
+        "/",
+        7
+      ],
+      "target": {
+        "kind": "page",
+        "stableKey": "fixture-campus-home",
+        "route": "/",
+        "schemaVersion": "page/v1",
+        "visibility": "shadow",
+        "sourceSchema": "portal.cms/v2"
+      }
+    },
+    {
+      "legacyKey": [
+        "fixture-campus",
+        "zh-CN",
+        "/training/ai",
+        7
+      ],
+      "target": {
+        "kind": "page",
+        "stableKey": "fixture-campus-training",
+        "route": "/training/ai",
+        "schemaVersion": "page/v1",
+        "visibility": "shadow",
+        "sourceSchema": "portal.cms/v2"
+      }
+    },
+    {
+      "legacyKey": [
+        "fixture-campus",
+        "fixture-listing",
+        "fixture-rev",
+        3
+      ],
+      "target": {
+        "kind": "showcase",
+        "stableKey": "fixture-campus-listing",
+        "route": "/works/fixture-work",
+        "schemaVersion": "showcase/v1",
+        "visibility": "hidden",
+        "reason": "grant_unverified",
+        "publicPayload": {
+          "title": "测试作品",
+          "commercial_availability": "not_for_sale"
+        }
+      }
+    }
+  ]
+}

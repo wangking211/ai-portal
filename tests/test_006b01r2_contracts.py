@@ -45,15 +45,19 @@ def test_006b01r2_acceptance_matrix_report_and_history_preserved():
         assert row["status"] in ALLOWED
         assert row["status"] not in {"PASS_REAL", "PASS_INTEGRATED_SANDBOX"}
         if row["status"] == "PASS_FIXTURE":
-            assert row["testedSha"] == "b86698162c022653250c42ed3c04a2f98028b09c"
+            assert row["testedSha"] in {
+                "b86698162c022653250c42ed3c04a2f98028b09c",
+                "9164e4554a00b94c8640a0510fe1da22f314fde1",
+                "aab4bca6dbb32e8bcab67b1f2b34da319465de5a",
+            }
             assert row["evidence"]
         if row["status"] != "NOT_RUN":
             assert row["evidence"], row["id"]
     by_id = {row["id"]: row for row in rows}
-    assert by_id["M-C07"]["status"] == "BLOCKED"
-    assert by_id["M-C11"]["status"] == "NOT_RUN"
-    assert by_id["M-C13"]["status"] == "NOT_RUN"
-    assert by_id["M-C15"]["status"] == "NOT_RUN"
+    # R2A carry-forward updated these rows with fixture evidence while keeping historical notes.
+    assert by_id["M-C07"]["status"] == "PASS_FIXTURE" and by_id["M-C07"]["testedSha"] == "9164e4554a00b94c8640a0510fe1da22f314fde1"
+    for row_id in ("M-C11", "M-C13", "M-C15"):
+        assert by_id[row_id]["status"] == "PASS_FIXTURE" and "R2A note" in by_id[row_id]["evidence"]
     # Historical R1 39-row and original 36-row matrices preserved with R2 notes.
     with (ROOT / "tests/acceptance-006b01-r1.csv").open(encoding="utf-8", newline="") as handle:
         r1 = list(csv.DictReader(handle))
