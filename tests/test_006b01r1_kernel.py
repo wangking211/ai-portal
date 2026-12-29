@@ -252,7 +252,9 @@ def test_006b01r1_article_generic_lifecycle_refs_rollback_and_disabled_default(s
     detail = client.get(f"/api/admin/content/{article_id}", cookies={SESSION_COOKIE: sid}).json()
     assert detail["schemaVersion"] == "article/v1"
     candidate = client.get(f"/api/admin/sites/education/content/{article_id}/candidate", cookies={SESSION_COOKIE: sid}).json()
-    assert candidate["dependencyManifest"]["references"][0]["entityId"] == ref_course1
+    pinned = candidate["dependencyManifest"]["pinned"][0]
+    assert pinned["entityId"] == ref_course1 and pinned["resolved"] is True
+    assert pinned["releaseId"] and pinned["revision"] == 1 and pinned["revisionDigest"].startswith("sha256:")
     assert candidate["dependencyManifest"]["digest"].startswith("sha256:")
 
     # Publish revision 2 referencing course2, then rollback to revision 1 requires course1 still published.

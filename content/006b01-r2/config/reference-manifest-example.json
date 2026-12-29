@@ -1,0 +1,28 @@
+{
+  "status": "FIXTURE_ONLY",
+  "siteId": "fixture-campus",
+  "locale": "zh-CN",
+  "pinned": [
+    {
+      "blockId": "course-ref",
+      "entityId": "fixture-course",
+      "kind": "course",
+      "releaseId": "fixture-release-1",
+      "revision": 1,
+      "schemaVersion": "portal.content/v1",
+      "pointerGeneration": 1,
+      "revisionDigest": "fixture-digest",
+      "onUnavailable": "omit"
+    }
+  ],
+  "liveQueries": [
+    {
+      "blockId": "latest-course-list",
+      "allowedKind": "course",
+      "limit": 6,
+      "scope": "current-site-locale",
+      "onlyAuthorizedPublished": true
+    }
+  ],
+  "note": "Illustrative shape, not approved production contract"
+}

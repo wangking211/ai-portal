@@ -34,7 +34,6 @@ from .content_relations import (
 )
 from .content_registry import (
     article_references,
-    dependency_manifest,
     effective_schema_version,
     is_supported_schema_version,
     schema_version_for,
@@ -813,6 +812,87 @@ class ContentStore:
                 )
         return self.binding_dict(site_id, entity["entity_id"], locale)
 
+    def _resolved_dependency_manifest(self, site_id: str, locale: str, payload: dict[str, Any]) -> dict[str, Any]:
+        pinned: list[dict[str, Any]] = []
+        for ref in sorted(article_references(payload), key=lambda item: (item["blockId"], item["entityId"])):
+            entry: dict[str, Any] = {
+                "blockId": ref["blockId"],
+                "entityId": ref["entityId"],
+                "kind": ref["expectedKind"],
+                "locale": ref["locale"],
+                "onUnavailable": "omit",
+                "resolved": False,
+            }
+            target = self.resolve_for_site(site_id, ref["entityId"])
+            if target and target["entity_type"] == ref["expectedKind"] and ref["locale"] == locale and not int(target["archived"]) and target["state"] not in {"withdrawn", "archived"}:
+                pointer = self.get_pointer(site_id, target["entity_id"], ref["locale"])
+                release = self.get_release(pointer["current_release_id"]) if pointer and pointer["current_release_id"] else None
+                if release and not int(release["revoked"]) and int(release["visible"]):
+                    revision = self.get_revision(target["entity_id"], int(release["entity_revision"]))
+                    if revision:
+                        entry.update(
+                            {
+                                "resolved": True,
+                                "targetEntityId": target["entity_id"],
+                                "releaseId": release["release_id"],
+                                "revision": int(release["entity_revision"]),
+                                "schemaVersion": effective_schema_version(
+                                    target["entity_type"], revision["schema_version"] if "schema_version" in revision.keys() else None
+                                ),
+                                "pointerGeneration": int(pointer["generation"]),
+                                "revisionDigest": revision["source_digest"],
+                            }
+                        )
+            pinned.append(entry)
+        canonical = json.dumps(pinned, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        manifest = {
+            "schemaVersion": 1,
+            "siteId": site_id,
+            "locale": locale,
+            "pinned": pinned,
+            "liveQueries": [],
+            "digest": "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        }
+        return manifest
+
+    def release_dependency_manifest(self, release_id: str) -> dict[str, Any] | None:
+        row = self.get_release(release_id)
+        if not row or "dependency_manifest" not in row.keys() or not row["dependency_manifest"]:
+            return None
+        try:
+            value = json.loads(row["dependency_manifest"])
+        except (TypeError, ValueError):
+            return None
+        return value if isinstance(value, dict) else None
+
+    def _assert_article_manifest_current(self, site_id: str, entity: sqlite3.Row, release_row: sqlite3.Row, locale: str) -> None:
+        if entity["entity_type"] != "article":
+            return
+        stored = release_row["dependency_manifest"] if "dependency_manifest" in release_row.keys() else None
+        if not stored:
+            revision = self.get_revision(entity["entity_id"], int(release_row["entity_revision"]))
+            if revision:
+                self._assert_article_refs_publishable(site_id, entity, revision, locale)
+            return
+        try:
+            manifest = json.loads(stored)
+        except (TypeError, ValueError):
+            raise ContentConflict("dependency manifest invalid")
+        for entry in manifest.get("pinned") or []:
+            if not entry.get("resolved"):
+                raise ContentConflict("article reference unavailable")
+            target = self.resolve_for_site(site_id, str(entry.get("targetEntityId") or entry.get("entityId") or ""))
+            if not target or target["entity_type"] != entry.get("kind"):
+                raise ContentConflict("article reference unavailable")
+            if int(target["archived"]) or target["state"] in {"withdrawn", "archived"}:
+                raise ContentConflict("article reference revoked")
+            pointer = self.get_pointer(site_id, target["entity_id"], str(entry.get("locale") or locale))
+            if not pointer or pointer["current_release_id"] != entry.get("releaseId"):
+                raise ContentConflict("article reference release changed; review again")
+            release = self.get_release(pointer["current_release_id"])
+            if not release or int(release["revoked"]) or not int(release["visible"]):
+                raise ContentConflict("article reference revoked")
+
     def publish_binding(
         self,
         site_id: str,
@@ -838,8 +918,15 @@ class ContentStore:
             self._assert_publishable(site_id, entity, candidate)
             snapshot = candidate["snapshot"]
             pinned_revision = self.get_revision(entity["entity_id"], int(snapshot["revision"]))
-            if pinned_revision:
-                self._assert_article_refs_publishable(site_id, entity, pinned_revision, locale)
+            manifest = candidate.get("dependencyManifest") if entity["entity_type"] == "article" else None
+            if entity["entity_type"] == "article":
+                if not manifest or any(not entry.get("resolved") for entry in manifest.get("pinned") or []):
+                    raise ContentConflict("article reference unavailable")
+                # Recompute resolved manifest inside the publish transaction; target change since review is 409.
+                current_manifest = self._resolved_dependency_manifest(site_id, locale, json.loads(pinned_revision["typed_payload"] if pinned_revision else "{}"))
+                if current_manifest.get("digest") != manifest.get("digest"):
+                    raise ContentConflict("release candidate changed; review again")
+                manifest = current_manifest
             override = snapshot["override"]
             digest = candidate["candidateDigest"]
             previous = candidate["currentReleaseId"]
@@ -848,8 +935,9 @@ class ContentStore:
                 """
                 INSERT INTO content_site_releases (
                   release_id, site_id, entity_id, locale, entity_revision, published_override, slug, visible, ordering,
-                  media_refs, reviewed_by, reviewed_at, approved_digest, previous_release_id, publish_event, revoked, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                  media_refs, reviewed_by, reviewed_at, approved_digest, previous_release_id, publish_event, revoked, created_at,
+                  dependency_manifest
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
                 """,
                 (
                     release_id,
@@ -868,6 +956,7 @@ class ContentStore:
                     previous,
                     event,
                     now,
+                    json.dumps(manifest, ensure_ascii=False) if manifest else None,
                 ),
             )
             self.conn.execute(
@@ -938,7 +1027,7 @@ class ContentStore:
             revision_row = self.get_revision(entity["entity_id"], int(target["entity_revision"]))
             if not revision_row or revision_row["state"] not in {"approved", "published"}:
                 raise ContentConflict("rollback revision is not approved")
-            self._assert_article_refs_publishable(site_id, entity, revision_row, locale)
+            self._assert_article_manifest_current(site_id, entity, target, locale)
             self._assert_scope_and_media(site_id, entity, json.loads(target["media_refs"] or "[]"))
             self._assert_slug_free(site_id, entity["entity_id"], locale, target["slug"])
             if entity["entity_type"] == "faculty_profile":
@@ -1023,9 +1112,9 @@ class ContentStore:
         }
         if entity["entity_type"] == "article":
             try:
-                bound["dependencyManifest"] = dependency_manifest(json.loads(revision["typed_payload"] or "{}"))
+                bound["dependencyManifest"] = self._resolved_dependency_manifest(site_id, locale, json.loads(revision["typed_payload"] or "{}"))
             except (TypeError, ValueError):
-                bound["dependencyManifest"] = {"references": [], "digest": "sha256:invalid"}
+                bound["dependencyManifest"] = {"schemaVersion": 1, "siteId": site_id, "locale": locale, "pinned": [], "liveQueries": [], "digest": "sha256:invalid"}
         current = self.get_release(current_id) if current_id else None
         return {
             **bound,

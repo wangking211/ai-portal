@@ -95,6 +95,8 @@ def resolve_article_item(store: ContentStore, site_id: str, locale: str, item: d
         return item
     payload = dict(item.get("payload") or {})
     blocks = payload.get("blocks") if isinstance(payload.get("blocks"), list) else []
+    manifest = store.release_dependency_manifest(str(item.get("releaseId") or "")) if item.get("releaseId") else None
+    pinned_by_block = {str(entry.get("blockId")): entry for entry in (manifest or {}).get("pinned") or [] if isinstance(entry, dict)}
     resolved_blocks: list[dict[str, Any]] = []
     for block in blocks:
         if not isinstance(block, dict):
@@ -109,7 +111,19 @@ def resolve_article_item(store: ContentStore, site_id: str, locale: str, item: d
         if not target or target["entity_type"] != expected_kind or ref_locale != locale:
             continue
         published = store.published_bindings(site_id, locale, entity_type=expected_kind)
-        found = next((entry for entry in published if entry["entityId"] == target["entity_id"]), None)
+        if manifest is not None:
+            pinned = pinned_by_block.get(str(block.get("id")))
+            if not pinned or not pinned.get("resolved"):
+                continue
+            if pinned.get("kind") != expected_kind or pinned.get("locale") != locale or pinned.get("targetEntityId") != target["entity_id"]:
+                continue
+            # Pinned exact release only: never silently substitute a replacement revision.
+            found = next(
+                (entry for entry in published if entry["entityId"] == target["entity_id"] and entry.get("releaseId") == pinned.get("releaseId")),
+                None,
+            )
+        else:
+            found = next((entry for entry in published if entry["entityId"] == target["entity_id"]), None)
         if not found:
             continue
         card = _public_card(found)

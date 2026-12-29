@@ -1,0 +1,59 @@
+{
+  "status": "FIXTURE_ONLY",
+  "siteId": "fixture-campus",
+  "locale": "zh-CN",
+  "legacyBundle": {
+    "siteRevision": 7,
+    "routes": [
+      "/",
+      "/training/ai"
+    ]
+  },
+  "entries": [
+    {
+      "legacy": {
+        "route": "/",
+        "version": 7,
+        "state": "published"
+      },
+      "target": {
+        "kind": "page",
+        "stableKey": "fixture-campus-home",
+        "schemaVersion": "page/v1",
+        "route": "/",
+        "shadow": true
+      }
+    },
+    {
+      "legacy": {
+        "route": "/training/ai",
+        "version": 7,
+        "state": "published"
+      },
+      "target": {
+        "kind": "page",
+        "stableKey": "fixture-campus-training-ai",
+        "schemaVersion": "page/v1",
+        "route": "/training/ai",
+        "shadow": true
+      }
+    },
+    {
+      "legacy": {
+        "listingId": "fixture-work-1",
+        "state": "withdrawn",
+        "route": "/works/fixture-work-1"
+      },
+      "target": {
+        "kind": "showcase",
+        "stableKey": "fixture-work-1",
+        "schemaVersion": "showcase/v1",
+        "route": "/works/fixture-work-1",
+        "shadow": true,
+        "visibility": "hidden",
+        "sourceSystem": "career-platform",
+        "sourceAuthority": "fixture-only"
+      }
+    }
+  ]
+}
