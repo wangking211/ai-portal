@@ -3,8 +3,8 @@
 - 日期：2026-12-29
 - 任务包：`AP-PORTAL-006A-R1_Cross_Product_Reuse_and_Integration_TaskPack_V1.0.zip`
 - 基线：Portal `90120b31d291187a4c39ac8955e4b03ecf844ec0`（`origin/main`）；AICourse `eba5c3c7df3e75f824d58bfe304ff180c168518d`（`origin/main`）；ai-platform 工作区观察 HEAD `a873d5f2`（未改动）。
-- 本轮 Portal 代码提交：`f85189f3ff28f08d4afa37fd90e010a16fd8982e`（`006A-R1-01`，已包含后端/前端/迁移/测试/配置；本报告与验收矩阵为后续文档提交）。
-- 本轮 AICourse 提交：`eac8af2b94113710380d2fb8feeacefbb9e4c1b7`（仅 3 个文件：`apps/pc/src/services/portal-intake.contract.ts`、`__tests__/services/portal-intake.contract.test.ts`、`docs/REPORT-006A-R1-AC.md`；其父提交 `441e9d4` 为工作区并行进行的 KOC 工作，与本任务无关，未改动）。
+- 本轮 Portal 代码提交：`f85189f3ff28f08d4afa37fd90e010a16fd8982e`（`006A-R1-01`，后端/前端/迁移/测试/配置），文档提交 `2c54b2a`（报告/验收矩阵/合同测试）；均已推送 `origin/main`。
+- 本轮 AICourse 提交：`eac8af2b94113710380d2fb8feeacefbb9e4c1b7`（仅 3 个文件：`apps/pc/src/services/portal-intake.contract.ts`、`__tests__/services/portal-intake.contract.test.ts`、`docs/REPORT-006A-R1-AC.md`；其父提交 `441e9d4` 为工作区并行进行的 KOC 工作，与本任务无关，未改动；`eac8af2` 已位于远端 `origin/main` 历史中，远端 HEAD 为并行 KOC 提交 `175ee66`）。
 - 环境：Portal 本地 Windows / Python 3.12 / Node 24 / Chromium（未启动真浏览器）；AICourse 本地 Node 24 / Vitest 4.1.10（jsdom，复用既有依赖）；所有 DB 均为隔离 fresh/合成 SQLite；未连接任何真实源、真实数据库或生产环境。
 - 证据引用：`tests/test_006a_r1_handoff.py`、`tests/test_006a_r1_consult_api.py`、`tests/test_006a_r1_contracts.py`、`tests/test_006a_leads.py`、`scripts/migration_drill_013.py`、`content/006a-r1/config/{ownership.json,lead_events.json}`、AICourse `__tests__/services/portal-intake.contract.test.ts`；不含 PII/secret。
 - 生产状态：**NO_GO**（未授权部署/DNS/认证/feature flags/数据库迁移；真实源、真实设备、真实 TLS/SLA 均未使用；旧 006A/005R5A 证据仅作历史基线引用，不冒充本轮执行）。
