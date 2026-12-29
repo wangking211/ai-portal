@@ -101,7 +101,7 @@
 
 - 本轮 39 项：`tests/acceptance-006b01-r2a.csv`（无 `PASS_REAL`/`PASS_INTEGRATED_SANDBOX`；SH-C01/C02 记录基线 CI 9164e45；SH-C30/C33 NOT_RUN；SH-C37 BLOCKED）。
 - 历史矩阵保留并追加 R2A 证据：`tests/acceptance-006b01-r2.csv`（45 行，含 SH00 更新 M-C07/M-C43 CI 与 M-C11/M-C13/M02–M08 新 fixture 证据）、`tests/acceptance-006b01-r1.csv`（39 行）、`tests/acceptance-006b01.csv`（36 行）；历史 notes 不删除。
-- 新 SHA CI（SH-C37）待提交推送后观察；不把基线 CI 9164e45 当作 R2A 新 SHA CI。
+- R3 A00 回填（保留原记录）：R2A 报告提交后，GitHub Actions run `52554985703`（run #37，head_sha `1ee95810f5460a2a62d73fd66f93f89c4c76b87c`）已 `completed/success`：python（含独立并发 gate、wheel smoke）、frontend、browser（003/005R3/005R5A + evidence scans）、tls、staging 全部成功；矩阵 SH-C37 已由 BLOCKED 回填为 PASS_FIXTURE（testedSha `1ee95810f5460a2a62d73fd66f93f89c4c76b87c`），原 BLOCKED 说明保留；基线 CI 9164e45 仍不与 R2A 新 SHA 混同。
 
 ## 显式 R3 门禁与下一阶段
 

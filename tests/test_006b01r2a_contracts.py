@@ -61,14 +61,17 @@ def test_006b01r2a_acceptance_report_and_history():
         assert row["status"] in ALLOWED, row["id"]
         assert row["status"] not in {"PASS_REAL", "PASS_INTEGRATED_SANDBOX"}
         if row["status"] == "PASS_FIXTURE":
-            assert row["testedSha"] in {BASE_SHA, NEW_SHA}, row["id"]
+            assert row["testedSha"] in {BASE_SHA, NEW_SHA, "1ee95810f5460a2a62d73fd66f93f89c4c76b87c"}, row["id"]
             assert row["evidence"], row["id"]
         if row["status"] != "NOT_RUN":
             assert row["evidence"], row["id"]
     by_id = {row["id"]: row for row in rows}
     assert by_id["SH-C01"]["testedSha"] == BASE_SHA and by_id["SH-C01"]["status"] == "PASS_FIXTURE"
     assert by_id["SH-C30"]["status"] == "NOT_RUN" and by_id["SH-C33"]["status"] == "NOT_RUN"
-    assert by_id["SH-C37"]["status"] == "BLOCKED"
+    # R3 A00 backfilled same-SHA CI run 52554985703 while retaining the earlier BLOCKED note in evidence.
+    assert by_id["SH-C37"]["status"] == "PASS_FIXTURE"
+    assert by_id["SH-C37"]["testedSha"] == "1ee95810f5460a2a62d73fd66f93f89c4c76b87c"
+    assert "BLOCKED" in by_id["SH-C37"]["evidence"] and "52554985703" in by_id["SH-C37"]["evidence"]
     # Historical matrices preserved and updated with R2A notes.
     with (ROOT / "tests/acceptance-006b01-r2.csv").open(encoding="utf-8", newline="") as handle:
         r2 = list(csv.DictReader(handle))

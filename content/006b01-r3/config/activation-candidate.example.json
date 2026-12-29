@@ -1,0 +1,19 @@
+{
+  "exampleOnly": true,
+  "scope": {"siteId": "fixture-site-01", "locale": "zh-CN"},
+  "mode": "ISOLATED_UNIFIED",
+  "expectedGeneration": 7,
+  "shadowRunId": "fixture-run",
+  "sourceSnapshot": "sha256:<compute>",
+  "legacySiteVersion": 6,
+  "configDigest": "sha256:<compute>",
+  "schemaDigest": "sha256:<compute>",
+  "bundleDigest": "sha256:<compute>",
+  "targetBaseline": "sha256:<compute>",
+  "activeRoutes": [{"route": "/", "entityId": "fixture-page", "revision": 2, "releaseId": "fixture-release", "revisionDigest": "sha256:<compute>", "schemaVersion": 1}],
+  "removedRoutes": ["/old"],
+  "candidateDigest": "sha256:<compute>",
+  "approvalRef": null,
+  "idempotencyKey": "fixture-example-not-for-use",
+  "productionAllowed": false
+}
