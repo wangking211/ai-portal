@@ -4,12 +4,13 @@ import json
 
 import pytest
 
+from ai_portal.content_authz import MemoryFacultySource
 from ai_portal.content_registry import register_fixture_article
 from ai_portal.portal_app import SESSION_COOKIE
 from tests.helpers import publish_reviewed
 from tests.test_005 import EDU, _admin
 from tests.test_005r1 import COURSE
-from tests.test_005r2 import _binding, _create_approved, _post
+from tests.test_005r2 import FACULTY, _binding, _create_approved, _grant, _post
 
 ARTICLE = {
     "title": "R2 依赖清单测试文章",
@@ -152,3 +153,65 @@ def test_006b01r2_m01_pinned_no_silent_substitution_and_rollback_revalidation(se
     after_withdraw = client.get("/api/public/content/articles/r2-pinned", headers=EDU)
     assert after_withdraw.status_code == 200 and all(block["kind"] != "content_ref" for block in after_withdraw.json()["payload"]["blocks"])
     assert "Pinned 课程" not in after_withdraw.text
+
+def test_006b01r2_m01_revoked_or_expired_faculty_grant_hidden_even_on_rollback(settings):
+    app, sid, client, csrf = _admin(settings, "platformadmin")
+    memory = MemoryFacultySource()
+    app.state.content.faculty_source = memory
+    memory.put("grant-r2", _grant())
+    entity_id = _create_approved(client, sid, csrf, "education", "faculty_profile", FACULTY, "mentor-r2")
+    assert publish_reviewed(client, sid, csrf, "education", entity_id).status_code == 200
+    assert "授权教师" in client.get("/api/public/content/faculty/mentor-r2", headers=EDU).text
+    assert client.get("/api/public/content/faculty/mentor-r2", headers=EDU).status_code == 200
+
+    # Revision 2 approved and published while the grant is still valid.
+    detail = client.get(f"/api/admin/content/{entity_id}", cookies={SESSION_COOKIE: sid}).json()
+    revised = _post(
+        client, sid, csrf, f"/api/admin/content/{entity_id}/revisions",
+        {"expectedEditVersion": detail["editVersion"], "payload": {**detail["payload"], "approvedBio": "第二版源端批准简介"}},
+    )
+    assert revised.status_code == 200, revised.text
+    sub = _post(client, sid, csrf, f"/api/admin/content/{entity_id}/submit", {"expectedEditVersion": revised.json()["editVersion"]})
+    appr = _post(client, sid, csrf, f"/api/admin/content/{entity_id}/approve", {"expectedEditVersion": sub.json()["editVersion"]})
+    assert sub.status_code == appr.status_code == 200
+    binding = _binding(client, sid, entity_id)
+    bound = _post(
+        client, sid, csrf, "/api/admin/sites/education/content/bind",
+        {"entityId": entity_id, "locale": "zh-CN", "pinnedRevision": 2, "slug": "mentor-r2", "expectedVersion": binding["edit_version"]},
+    )
+    assert bound.status_code == 200, bound.text
+    assert publish_reviewed(client, sid, csrf, "education", entity_id).status_code == 200
+    assert "第二版源端批准简介" in client.get("/api/public/content/faculty/mentor-r2", headers=EDU).text
+
+    # Revoked grant: public read hidden immediately and rollback to revision 1 is rejected (no resurrection).
+    memory.put("grant-r2", _grant(version="4"))
+    assert client.get("/api/public/content/faculty/mentor-r2", headers=EDU).status_code == 404
+    assert all(item["entityId"] != entity_id for item in client.get("/api/public/content/faculty", headers=EDU).json()["items"])
+    current = _binding(client, sid, entity_id)
+    blocked = _post(
+        client, sid, csrf, "/api/admin/sites/education/content/rollback",
+        {"entityId": entity_id, "locale": "zh-CN", "revision": 1, "expectedVersion": current["edit_version"]},
+    )
+    assert blocked.status_code == 409, blocked.text
+
+    # Expired grant: still hidden and rollback still rejected.
+    memory.put("grant-r2", _grant(expires_at="2000-01-01T00:00:00Z"))
+    assert client.get("/api/public/content/faculty/mentor-r2", headers=EDU).status_code == 404
+    current = _binding(client, sid, entity_id)
+    blocked = _post(
+        client, sid, csrf, "/api/admin/sites/education/content/rollback",
+        {"entityId": entity_id, "locale": "zh-CN", "revision": 1, "expectedVersion": current["edit_version"]},
+    )
+    assert blocked.status_code == 409, blocked.text
+
+    # Valid grant restored: rollback is allowed again and revision 1 is served.
+    memory.put("grant-r2", _grant())
+    assert client.get("/api/public/content/faculty/mentor-r2", headers=EDU).status_code == 200
+    current = _binding(client, sid, entity_id)
+    rolled = _post(
+        client, sid, csrf, "/api/admin/sites/education/content/rollback",
+        {"entityId": entity_id, "locale": "zh-CN", "revision": 1, "expectedVersion": current["edit_version"]},
+    )
+    assert rolled.status_code == 200, rolled.text
+    public = client.get("/api/public/content/faculty/mentor-r2", headers=EDU)
+    assert public.status_code == 200 and "第二版源端批准简介" not in public.text
