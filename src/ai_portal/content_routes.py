@@ -950,25 +950,11 @@ def _preview_path(entity_type: str, slug: str) -> str:
     return registry_preview_path(entity_type, slug)
 
 
-def _related(content: ContentStore, entity, user, session) -> list[dict[str, str]]:
-    current = content.admin_dict(entity["entity_id"])
-    payload = current.get("payload") or {}
-    related: list[dict[str, str]] = []
-    owner = entity["owner_scope"]
-    if entity["entity_type"] == "course":
-        course_id = str(payload.get("id") or "")
-        for row in content.list_entities(entity_type="program", owner=owner):
-            program = content.admin_dict(row["entity_id"])
-            if course_id and course_id in ((program.get("payload") or {}).get("courseRefs") or []):
-                related.append({"entityId": program["entityId"], "type": "program", "title": (program.get("payload") or {}).get("title") or program["slug"]})
-    elif entity["entity_type"] == "program":
-        wanted = set((payload.get("courseRefs") or []))
-        for row in content.list_entities(entity_type="course", owner=owner):
-            course = content.admin_dict(row["entity_id"])
-            course_id = str((course.get("payload") or {}).get("id") or "")
-            if course_id in wanted:
-                related.append({"entityId": course["entityId"], "type": "course", "title": (course.get("payload") or {}).get("title") or course["slug"]})
-    elif entity["entity_type"] == "product":
+def _related(content: ContentStore, entity, user, session) -> list[dict[str, Any]]:
+    related = content.related_entities(entity["entity_id"])
+    if entity["entity_type"] == "product":
+        current = content.admin_dict(entity["entity_id"])
+        payload = current.get("payload") or {}
         for site_id in payload.get("relatedSiteIds") or []:
-            related.append({"entityId": str(site_id), "type": "site", "title": str(site_id)})
+            related.append({"entityId": str(site_id), "type": "site", "title": str(site_id), "relation": "relatedSite"})
     return related

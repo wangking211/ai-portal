@@ -24,9 +24,16 @@ Portal 当前有三套内容/发布栈：CMS 页面（`site_revisions`/`page_rev
 - `content_types.py` 新增 `faq` / `consult_rule` 类型校验；`content_authz.py` 公开字段白名单；`content_public.py` FAQ 列表/详情/sitemap；`portal_app.py` 咨询 API 读取已发布 `consult_rule`。
 - 测试：`tests/test_006a_r3_content_registry.py`（3 passed：注册表/API、FAQ 信封与过期隐藏、已发布规则驱动咨询）；回归 `tests/test_005.py tests/test_005r1.py tests/test_005r3.py tests/test_006a_cms.py`（31 passed）；`frontend npm run lint`（`next typegen && tsc --noEmit`）通过。
 
+## P0 第二增量：通用内容关系索引（已实施）
+
+- `015_portal.sql` 新增派生表 `content_relations`（仅索引，不复制源数据；可整表重建/回滚 `DROP TABLE`）。
+- `content_relations.py` 从当前 revision 提取 `courseRefs/programRefs/teacherRefs/projectRefs/facultyRoleRefs/roleRefs/publishedEntityRefs` 等引用，维护 `from_entity_id -> target_type/to_ref/to_entity_id`，`ContentStore` 在 upsert 时同步、启动时对旧库自动回填、支持 `rebuild_relations()`。
+- 管理端内容详情 `related` 改为走关系索引，返回 outgoing（含未解析引用 `unresolved` 供编辑修复）与 incoming 反向引用；`relation_impact()` 汇总 `unresolvedOutgoing/incoming/outgoing`。
+- 测试：`tests/test_006a_r3_relations.py`（2 passed：双向关系/修订更新/未解析引用影响/重建、consult_rule 引用与迁移表）；合同/回归组合 19 passed。
+
 ## 后续阶段（尚未实施）
 
-- P0 余项：`content_relations` 通用关系与反向引用/下架影响分析；公开读取按 release generation 的 ETag/读模型缓存；内容表 `schema_version` 列与 DB 约束；历史 `*_bak_009`/重复回执归档。
+- P0 余项：公开读取按 release generation 的 ETag/读模型缓存；内容表 `schema_version` 列与 DB 约束；历史 `*_bak_009`/重复回执归档；关系索引的发布前硬门禁/影响提示 UI。
 - P1：CMS `page` 迁为统一注册类型、页面/typed/作品共用候选/审批/发布/回滚/计划发布服务；翻译组 + fallback；Studio 全量 schema 驱动表单。
 - P2：PostgreSQL 多实例路径、物化公开读模型/搜索索引、Webhook/内容运营指标、审计链与队列告警。
 - 回滚：本增量可单独 revert；FAQ/consult_rule 数据仍存于既有内容表，无新增表/迁移；如需隐藏新类型，从注册表/`ENTITY_TYPES` 移除并停止发布即可，历史已发布内容按统一撤权/回滚处理。

@@ -25,6 +25,12 @@ from .content_authz import (
     utc_now,
 )
 from .content_ids import internal_entity_id, owner_scope, public_alias
+from .content_relations import (
+    rebuild_relations as rebuild_relation_index,
+    related_entities as query_related_entities,
+    relation_impact as query_relation_impact,
+    sync_relations,
+)
 from .content_types import ENTITY_STATES, payload_digest, validate_override, validate_typed_payload
 from .portal_store import utcnow
 
@@ -124,6 +130,48 @@ class ContentStore:
         self.faculty_source = faculty_source or UnavailableFacultySource()
         self.offer_source = offer_source or UnavailableOfferSource()
         self.migration_report = migrate_content_scope(conn)
+        self.ensure_relations()
+
+    def ensure_relations(self) -> None:
+        """Backfill the derived relation index once for upgraded databases."""
+        try:
+            total = self.conn.execute("SELECT COUNT(*) AS n FROM content_relations").fetchone()["n"]
+            entities = self.conn.execute("SELECT COUNT(*) AS n FROM content_entities").fetchone()["n"]
+        except sqlite3.OperationalError:
+            return
+        if total == 0 and entities > 0:
+            with self._locked():
+                rebuild_relation_index(self.conn)
+
+    def rebuild_relations(self) -> int:
+        with self._locked():
+            return rebuild_relation_index(self.conn)
+
+    def related_entities(self, entity_id: str) -> list[dict[str, Any]]:
+        resolved = self.get_entity(entity_id)
+        target = resolved["entity_id"] if resolved else entity_id
+        entity = self.get_entity(target)
+        if not entity:
+            return []
+        revision = self.get_revision(entity["entity_id"], int(entity["current_revision"]))
+        try:
+            payload = json.loads(revision["typed_payload"]) if revision else {}
+        except (TypeError, ValueError):
+            payload = {}
+        return query_related_entities(self.conn, entity["entity_id"], entity["entity_type"], payload)
+
+    def relation_impact(self, entity_id: str) -> dict[str, Any]:
+        resolved = self.get_entity(entity_id)
+        target = resolved["entity_id"] if resolved else entity_id
+        entity = self.get_entity(target)
+        if not entity:
+            return {"entityId": entity_id, "unresolvedOutgoing": [], "incoming": [], "outgoing": []}
+        revision = self.get_revision(entity["entity_id"], int(entity["current_revision"]))
+        try:
+            payload = json.loads(revision["typed_payload"]) if revision else {}
+        except (TypeError, ValueError):
+            payload = {}
+        return query_relation_impact(self.conn, entity["entity_id"], entity["entity_type"], payload)
 
     @contextmanager
     def _locked(self):
@@ -486,6 +534,15 @@ class ContentStore:
                 )
                 if updated.rowcount != 1:
                     raise ContentConflict("edit generation conflict")
+                sync_relations(
+                    self.conn,
+                    entity_id=existing["entity_id"],
+                    entity_type=entity_type,
+                    payload=cleaned,
+                    owner_scope=scope,
+                    revision=next_revision,
+                    now=now,
+                )
             return {"entityId": existing["entity_id"], "revision": next_revision, "unchanged": False, "alias": alias}
         with self._write():
             self.conn.execute(
@@ -525,6 +582,15 @@ class ContentStore:
             self.conn.execute(
                 "INSERT OR IGNORE INTO content_entity_aliases (alias_id, owner_scope, entity_id, created_at) VALUES (?, ?, ?, ?)",
                 (alias, scope, internal, now),
+            )
+            sync_relations(
+                self.conn,
+                entity_id=internal,
+                entity_type=entity_type,
+                payload=cleaned,
+                owner_scope=scope,
+                revision=1,
+                now=now,
             )
         return {"entityId": internal, "revision": 1, "unchanged": False, "alias": alias}
 
