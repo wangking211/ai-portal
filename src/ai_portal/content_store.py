@@ -26,6 +26,16 @@ from .content_authz import (
     utc_now,
 )
 from .content_ids import internal_entity_id, owner_scope, public_alias
+from .content_manifest import (
+    INVALID,
+    LEGACY_NULL,
+    MISSING,
+    VALID,
+    manifest_digest,
+    validate_manifest_structure,
+    validate_manifest_targets,
+    validate_release_manifest,
+)
 from .content_relations import (
     rebuild_relations as rebuild_relation_index,
     related_entities as query_related_entities,
@@ -33,11 +43,13 @@ from .content_relations import (
     sync_relations,
 )
 from .content_registry import (
+    article_live_queries,
     article_references,
     effective_schema_version,
     is_supported_schema_version,
     schema_version_for,
     validate_payload as registry_validate_payload,
+    walk_reference_graph,
 )
 from .content_types import ENTITY_STATES, payload_digest, validate_override, validate_typed_payload
 from .portal_store import utcnow
@@ -830,68 +842,177 @@ class ContentStore:
                 if release and not int(release["revoked"]) and int(release["visible"]):
                     revision = self.get_revision(target["entity_id"], int(release["entity_revision"]))
                     if revision:
-                        entry.update(
-                            {
-                                "resolved": True,
-                                "targetEntityId": target["entity_id"],
-                                "releaseId": release["release_id"],
-                                "revision": int(release["entity_revision"]),
-                                "schemaVersion": effective_schema_version(
-                                    target["entity_type"], revision["schema_version"] if "schema_version" in revision.keys() else None
-                                ),
-                                "pointerGeneration": int(pointer["generation"]),
-                                "revisionDigest": revision["source_digest"],
-                            }
+                        schema_version = effective_schema_version(
+                            target["entity_type"], revision["schema_version"] if "schema_version" in revision.keys() else None
                         )
+                        if schema_version:
+                            entry.update(
+                                {
+                                    "resolved": True,
+                                    "targetEntityId": target["entity_id"],
+                                    "releaseId": release["release_id"],
+                                    "revision": int(release["entity_revision"]),
+                                    "schemaVersion": schema_version,
+                                    "pointerGeneration": int(pointer["generation"]),
+                                    "revisionDigest": revision["source_digest"],
+                                }
+                            )
             pinned.append(entry)
-        canonical = json.dumps(pinned, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        manifest = {
-            "schemaVersion": 1,
+        live_queries = [
+            {
+                "blockId": spec["blockId"],
+                "allowedKind": spec["allowedKind"],
+                "limit": spec["limit"],
+                "scope": "current-site-locale",
+                "onlyAuthorizedPublished": True,
+            }
+            for spec in article_live_queries(payload)
+        ]
+        manifest: dict[str, Any] = {
+            "schemaVersion": 2,
             "siteId": site_id,
             "locale": locale,
             "pinned": pinned,
-            "liveQueries": [],
-            "digest": "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+            "liveQueries": live_queries,
         }
+        manifest["digest"] = manifest_digest(manifest)
         return manifest
 
-    def release_dependency_manifest(self, release_id: str) -> dict[str, Any] | None:
+    def release_dependency_manifest(self, release_id: str) -> dict[str, Any]:
+        """Typed manifest state: LEGACY_NULL / VALID / INVALID / MISSING.
+
+        Never returns None and never treats malformed/corrupted values as legacy fallback.
+        """
         row = self.get_release(release_id)
-        if not row or "dependency_manifest" not in row.keys() or not row["dependency_manifest"]:
-            return None
+        if not row:
+            return validate_release_manifest(self, None, entity_type="article", payload=None)
+        entity = self.get_entity(row["entity_id"])
+        if not entity:
+            return {"state": MISSING, "manifest": None, "reason": "release entity missing"}
+        revision = self.get_revision(entity["entity_id"], int(row["entity_revision"]))
+        payload: Any = None
+        if revision:
+            try:
+                payload = json.loads(revision["typed_payload"] or "{}")
+            except (TypeError, ValueError):
+                payload = None
+        return validate_release_manifest(self, row, entity_type=entity["entity_type"], payload=payload)
+
+    def _payload_reference_targets(self, site_id: str, entity_row: sqlite3.Row | None, payload: dict[str, Any]) -> list[str]:
+        targets: list[str] = []
+        for ref in article_references(payload):
+            target = self.resolve_for_site(site_id, ref["entityId"])
+            if target:
+                targets.append(target["entity_id"])
+        for block in payload.get("blocks") or []:
+            if isinstance(block, dict) and block.get("type") == "content_ref":
+                ref_id = str(block.get("entityId") or "")
+                target = self.resolve_for_site(site_id, ref_id) if ref_id else None
+                if target:
+                    targets.append(target["entity_id"])
+        if entity_row is not None and entity_row["entity_type"] == "program":
+            for ref in payload.get("courseRefs") or []:
+                if isinstance(ref, str) and ref:
+                    target = self.resolve_for_site(site_id, ref)
+                    if target:
+                        targets.append(target["entity_id"])
+        return sorted(set(targets))
+
+    def dependency_graph(self, site_id: str, locale: str, entity_id: str, payload: dict[str, Any]) -> tuple[str, dict[str, list[str]]]:
+        root_entity = self.get_entity(entity_id)
+        root_key = root_entity["entity_id"] if root_entity else entity_id
+        graph: dict[str, list[str]] = {root_key: self._payload_reference_targets(site_id, root_entity, payload)}
+        queue = list(graph[root_key])
+        seen: set[str] = {root_key}
+        while queue:
+            node = queue.pop(0)
+            if node in seen:
+                continue
+            seen.add(node)
+            graph[node] = []
+            entity = self.get_entity(node)
+            if not entity:
+                continue
+            pointer = self.get_pointer(site_id, node, locale)
+            if not pointer or not pointer["current_release_id"]:
+                continue
+            release = self.get_release(pointer["current_release_id"])
+            if not release or int(release["revoked"]) or not int(release["visible"]):
+                continue
+            if int(entity["archived"]) or entity["state"] in {"withdrawn", "archived"}:
+                continue
+            revision = self.get_revision(node, int(release["entity_revision"]))
+            if not revision:
+                continue
+            try:
+                child_payload = json.loads(revision["typed_payload"] or "{}")
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(child_payload, dict):
+                continue
+            edges = self._payload_reference_targets(site_id, entity, child_payload)
+            graph[node] = edges
+            for edge in edges:
+                if edge not in seen:
+                    queue.append(edge)
+        return root_key, graph
+
+    def article_graph_valid(self, site_id: str, locale: str, entity_id: str, payload: dict[str, Any]) -> bool:
         try:
-            value = json.loads(row["dependency_manifest"])
-        except (TypeError, ValueError):
-            return None
-        return value if isinstance(value, dict) else None
+            root_key, graph = self.dependency_graph(site_id, locale, entity_id, payload)
+            walk_reference_graph(graph, root_key, max_depth=4, max_expansion=51)
+            return True
+        except (ValueError, RecursionError):
+            return False
+
+    def _assert_article_graph(self, site_id: str, locale: str, entity_id: str, payload: dict[str, Any]) -> None:
+        if not self.article_graph_valid(site_id, locale, entity_id, payload):
+            raise ContentConflict("article reference graph limit exceeded")
 
     def _assert_article_manifest_current(self, site_id: str, entity: sqlite3.Row, release_row: sqlite3.Row, locale: str) -> None:
         if entity["entity_type"] != "article":
             return
-        stored = release_row["dependency_manifest"] if "dependency_manifest" in release_row.keys() else None
-        if not stored:
-            revision = self.get_revision(entity["entity_id"], int(release_row["entity_revision"]))
+        revision = self.get_revision(entity["entity_id"], int(release_row["entity_revision"]))
+        payload: Any = None
+        if revision:
+            try:
+                payload = json.loads(revision["typed_payload"] or "{}")
+            except (TypeError, ValueError):
+                payload = None
+        status = validate_release_manifest(self, release_row, entity_type="article", payload=payload)
+        state = status["state"]
+        if state in {INVALID, MISSING}:
+            raise ContentConflict("dependency manifest invalid")
+        if state == LEGACY_NULL:
+            # Explicit compatibility mode for genuine historical NULL only.
             if revision:
                 self._assert_article_refs_publishable(site_id, entity, revision, locale)
             return
-        try:
-            manifest = json.loads(stored)
-        except (TypeError, ValueError):
-            raise ContentConflict("dependency manifest invalid")
-        for entry in manifest.get("pinned") or []:
-            if not entry.get("resolved"):
-                raise ContentConflict("article reference unavailable")
-            target = self.resolve_for_site(site_id, str(entry.get("targetEntityId") or entry.get("entityId") or ""))
-            if not target or target["entity_type"] != entry.get("kind"):
+        manifest = status["manifest"]
+        assert manifest is not None
+        assert isinstance(payload, dict)
+        self._assert_article_graph(site_id, locale, entity["entity_id"], payload)
+        for entry in manifest["pinned"]:
+            target = self.resolve_for_site(site_id, entry["entityId"])
+            if not target or target["entity_type"] != entry["kind"]:
                 raise ContentConflict("article reference unavailable")
             if int(target["archived"]) or target["state"] in {"withdrawn", "archived"}:
                 raise ContentConflict("article reference revoked")
-            pointer = self.get_pointer(site_id, target["entity_id"], str(entry.get("locale") or locale))
-            if not pointer or pointer["current_release_id"] != entry.get("releaseId"):
+            pointer = self.get_pointer(site_id, target["entity_id"], entry["locale"])
+            if not pointer or pointer["current_release_id"] != entry["releaseId"]:
                 raise ContentConflict("article reference release changed; review again")
             release = self.get_release(pointer["current_release_id"])
             if not release or int(release["revoked"]) or not int(release["visible"]):
                 raise ContentConflict("article reference revoked")
+            # Current rights/authorization on the exact pinned release (grant/offer/media/role/conflict).
+            published = self.published_bindings(site_id, entry["locale"], entity_type=entry["kind"])
+            if not any(
+                item["entityId"] == target["entity_id"]
+                and item.get("releaseId") == entry["releaseId"]
+                and int(item.get("revision") or 0) == entry["revision"]
+                for item in published
+            ):
+                raise ContentConflict("article reference unavailable")
 
     def publish_binding(
         self,
@@ -922,10 +1043,19 @@ class ContentStore:
             if entity["entity_type"] == "article":
                 if not manifest or any(not entry.get("resolved") for entry in manifest.get("pinned") or []):
                     raise ContentConflict("article reference unavailable")
+                payload = json.loads(pinned_revision["typed_payload"] if pinned_revision else "{}")
+                if not isinstance(payload, dict):
+                    raise ContentConflict("article payload invalid")
                 # Recompute resolved manifest inside the publish transaction; target change since review is 409.
-                current_manifest = self._resolved_dependency_manifest(site_id, locale, json.loads(pinned_revision["typed_payload"] if pinned_revision else "{}"))
+                current_manifest = self._resolved_dependency_manifest(site_id, locale, payload)
                 if current_manifest.get("digest") != manifest.get("digest"):
                     raise ContentConflict("release candidate changed; review again")
+                try:
+                    validate_manifest_structure(current_manifest, site_id=site_id, locale=locale, payload=payload)
+                    validate_manifest_targets(self, current_manifest, site_id=site_id)
+                except ValueError as exc:
+                    raise ContentConflict("dependency manifest invalid") from exc
+                self._assert_article_graph(site_id, locale, entity["entity_id"], payload)
                 manifest = current_manifest
             override = snapshot["override"]
             digest = candidate["candidateDigest"]
@@ -1112,9 +1242,19 @@ class ContentStore:
         }
         if entity["entity_type"] == "article":
             try:
-                bound["dependencyManifest"] = self._resolved_dependency_manifest(site_id, locale, json.loads(revision["typed_payload"] or "{}"))
+                parsed_payload = json.loads(revision["typed_payload"] or "{}")
+                if not isinstance(parsed_payload, dict):
+                    raise ValueError("payload must be object")
+                bound["dependencyManifest"] = self._resolved_dependency_manifest(site_id, locale, parsed_payload)
             except (TypeError, ValueError):
-                bound["dependencyManifest"] = {"schemaVersion": 1, "siteId": site_id, "locale": locale, "pinned": [], "liveQueries": [], "digest": "sha256:invalid"}
+                bound["dependencyManifest"] = {
+                    "schemaVersion": 2,
+                    "siteId": site_id,
+                    "locale": locale,
+                    "pinned": [],
+                    "liveQueries": [],
+                    "digest": "sha256:" + "0" * 64,
+                }
         current = self.get_release(current_id) if current_id else None
         return {
             **bound,
@@ -1173,6 +1313,7 @@ class ContentStore:
             release = self.get_release(pointer["current_release_id"])
             if not release or int(release["revoked"]) or not int(release["visible"]):
                 raise ContentConflict("article reference revoked")
+        self._assert_article_graph(site_id, locale, entity["entity_id"], payload)
 
     def _assert_publishable(self, site_id: str, entity: sqlite3.Row, candidate: dict[str, Any]) -> None:
         if entity["state"] in {"withdrawn", "archived"} or int(entity["archived"]):

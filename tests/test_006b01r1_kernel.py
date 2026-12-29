@@ -69,7 +69,8 @@ def test_006b01r1_registry_versions_article_strict_schema_and_blocks(settings, a
     assert article["status"] == "fixture_only" and article["renderKey"] == "generic-blocks"
     assert article["routePolicy"] == {"prefix": "/articles", "collision": "reject"}
     assert article["references"]["allowedKinds"] == ["course", "product", "program"]
-    assert article["blockPolicy"]["allowed"] == ["hero", "rich_text", "content_ref", "cta"]
+    assert article["blockPolicy"]["allowed"] == ["hero", "rich_text", "content_ref", "cta", "live_query"]
+    assert article["liveQueryPolicy"]["allowedKinds"] == ["course", "product", "program"] and article["liveQueryPolicy"]["maxLimit"] == 12
     assert article["lockedSourceFields"] == [] and "blocks" not in article["siteOverrideFields"]
     assert snapshot["course"]["schemaVersion"] == "portal.content/v1" and snapshot["course"]["versions"] == ["portal.content/v1"]
     assert set(snapshot["course"]["lockedSourceFields"]) == set(SOURCE_LOCKED["course"])

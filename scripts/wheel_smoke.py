@@ -47,6 +47,12 @@ def main() -> int:
     if not jsonschema.Draft202012Validator.check_schema(article_schema()) is None:
         print("article schema check failed")
         return 1
+    for name in ("article-v1.schema.json", "page-v1.schema.json", "showcase-v1.schema.json"):
+        schema_file = resource_dir("schemas") / name
+        if not schema_file.exists():
+            print("wheel missing schema:", name)
+            return 1
+        jsonschema.Draft202012Validator.check_schema(__import__("json").loads(schema_file.read_text(encoding="utf-8")))
     print("registry schema resources:", schema_path)
     with tempfile.TemporaryDirectory(prefix="portal-wheel-", ignore_cleanup_errors=True) as tmp:
         path = Path(tmp) / "portal.sqlite"

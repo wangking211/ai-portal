@@ -4,6 +4,10 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
     "title": {
       "type": "string",
       "minLength": 1,
@@ -191,6 +195,46 @@
                 "required": [
                   "label",
                   "href"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "kind": {
+                "const": "live_query"
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "allowedKind": {
+                    "enum": [
+                      "course",
+                      "product",
+                      "program"
+                    ]
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  }
+                },
+                "required": [
+                  "allowedKind",
+                  "limit"
                 ]
               }
             },

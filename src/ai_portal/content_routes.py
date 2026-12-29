@@ -862,7 +862,11 @@ def register_content_routes(
         if mapped == "faq":
             items = [item for item in items if faq_visible(item)]
         if mapped == "article":
-            items = [resolve_article_item(content, binding.site_id, chosen, item) for item in items]
+            items = [
+                resolved
+                for resolved in (resolve_article_item(content, binding.site_id, chosen, item) for item in items)
+                if resolved is not None
+            ]
         if mapped == "faculty_role":
             items += content.published_bindings(binding.site_id, chosen, entity_type="faculty_profile")
         public_items = [_public_api_item(item) for item in items]
@@ -895,6 +899,8 @@ def register_content_routes(
             raise HTTPException(status_code=404, detail="not found")
         if mapped == "article":
             item = resolve_article_item(content, binding.site_id, locale or binding.locale, item)
+            if item is None:
+                raise HTTPException(status_code=404, detail="not found")
         if request.method == "HEAD":
             return JSONResponse({}, headers={"Cache-Control": "no-store"})
         return no_store(_public_api_item(item))

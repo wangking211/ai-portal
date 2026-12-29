@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portal page fixture v1 (006B-01-R2A shadow; semantic hooks run validate_blocks)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "title",
+        "description"
+      ]
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "type": {
+            "enum": [
+              "hero",
+              "cards",
+              "product_matrix",
+              "solutions",
+              "course_catalog",
+              "feature_split",
+              "feature_list",
+              "timeline",
+              "cta",
+              "lead_form",
+              "content_ref",
+              "faq",
+              "program_path"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "kicker": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "releaseId": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array"
+          },
+          "items": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      }
+    },
+    "sourceSchema": {
+      "enum": [
+        "portal.cms/v1",
+        "portal.cms/v2"
+      ]
+    }
+  },
+  "required": [
+    "seo",
+    "blocks",
+    "sourceSchema"
+  ]
+}

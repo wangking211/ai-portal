@@ -16,12 +16,17 @@ from typing import Any
 
 from . import content_types
 from .content_types import validate_typed_payload
-from .content_schema import CONTROL_RE, HTML_TAG_RE, normalize_route
+from .content_schema import CONTROL_RE, HTML_TAG_RE, SCHEMA_V1, SCHEMA_V2, normalize_legacy_blocks, normalize_route, validate_blocks, validate_seo
 from .paths import resource_dir
 
 SCHEMA_VERSION = "portal.content/v1"
 ARTICLE_SCHEMA_VERSION = "article/v1"
 ARTICLE_KIND = "article"
+PAGE_SCHEMA_VERSION = "page/v1"
+PAGE_KIND = "page"
+SHOWCASE_SCHEMA_VERSION = "showcase/v1"
+SHOWCASE_KIND = "showcase"
+SHADOW_KINDS = (PAGE_KIND, SHOWCASE_KIND)
 
 SOURCE_LOCKED = {
     "course": ("sourceCourseId", "sourceRevision", "modules", "hours"),
@@ -107,18 +112,16 @@ ARTICLE_METADATA: dict[str, Any] = {
     "siteOverrideFields": ["title", "summary", "seo"],
     "routePolicy": {"prefix": "/articles", "collision": "reject"},
     "references": {"allowedKinds": ["course", "product", "program"], "maxDepth": 4, "maxExpansion": 50},
-    "blockPolicy": {"allowed": ["hero", "rich_text", "content_ref", "cta"], "maxBlocks": 40, "maxDepth": 4, "maxExpansion": 50},
+    "blockPolicy": {"allowed": ["hero", "rich_text", "content_ref", "cta", "live_query"], "maxBlocks": 40, "maxDepth": 4, "maxExpansion": 50},
+    "liveQueryPolicy": {"allowedKinds": ["course", "product", "program"], "maxLimit": 12, "scope": "current-site-locale", "onlyAuthorizedPublished": True},
     "form": {
         "title": {"widget": "text"},
         "summary": {"widget": "textarea"},
         "seo": {"widget": "object", "fields": {"title": {"widget": "text"}, "description": {"widget": "textarea"}}},
-        "blocks": {"widget": "block-list", "allowed": ["hero", "rich_text", "content_ref", "cta"]},
+        "blocks": {"widget": "block-list", "allowed": ["hero", "rich_text", "content_ref", "cta", "live_query"]},
     },
     "internalOnly": False,
 }
-
-_ARTICLE_ENABLED = False
-
 
 def _builtin_definition(entity_type: str) -> dict[str, Any]:
     meta = CONTENT_TYPES[entity_type]
@@ -159,6 +162,60 @@ def article_schema() -> dict[str, Any]:
     return copy.deepcopy(_article_validator()[1])
 
 
+@lru_cache(maxsize=4)
+def _schema_validator(filename: str):
+    from jsonschema import Draft202012Validator
+
+    schema = json.loads((resource_dir("schemas") / filename).read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema), schema
+
+
+def schema_for(entity_type: str) -> dict[str, Any] | None:
+    if entity_type == ARTICLE_KIND:
+        return copy.deepcopy(_article_validator()[1])
+    if entity_type == PAGE_KIND and _SHADOW_ENABLED:
+        return copy.deepcopy(_schema_validator("page-v1.schema.json")[1])
+    if entity_type == SHOWCASE_KIND and _SHADOW_ENABLED:
+        return copy.deepcopy(_schema_validator("showcase-v1.schema.json")[1])
+    return None
+
+
+def shadow_enabled() -> bool:
+    return _SHADOW_ENABLED
+
+
+def register_fixture_shadow_content(enabled: bool = True) -> None:
+    """Opt-in registration of shadow-only page/showcase kinds (never public production).
+
+    Shadow kinds are used only by the isolated importer/reconciler; they are hidden from public
+    projections because the importer never creates bindings/releases/pointers. Routes/renderers
+    for shadow reads use a separate test-only adapter, not public endpoints.
+    """
+    global _SHADOW_ENABLED
+    from .content_authz import PUBLIC_FIELDS, _page_blocks, _seo_object, _showcase_public
+
+    if enabled:
+        _SHADOW_ENABLED = True
+        for kind, meta in ((PAGE_KIND, PAGE_METADATA), (SHOWCASE_KIND, SHOWCASE_METADATA)):
+            content_types.ENTITY_TYPES.add(kind)
+            content_types.OVERRIDE_FIELDS[kind] = set()
+            CONTENT_TYPES[kind] = meta
+        PUBLIC_FIELDS[PAGE_KIND] = {"title": str, "seo": _seo_object, "blocks": _page_blocks, "sourceSchema": str}
+        PUBLIC_FIELDS[SHOWCASE_KIND] = {
+            "slug": str, "title": str, "summary": str, "category": str, "creators": list, "preview": lambda value: value if isinstance(value, dict) else None,
+            "review_kind": str, "institution_display_name": str, "published_at": str, "commercial_availability": lambda value: "not_for_sale",
+            "profile_slug": str,
+        }
+    else:
+        _SHADOW_ENABLED = False
+        for kind in SHADOW_KINDS:
+            content_types.ENTITY_TYPES.discard(kind)
+            content_types.OVERRIDE_FIELDS.pop(kind, None)
+            CONTENT_TYPES.pop(kind, None)
+            PUBLIC_FIELDS.pop(kind, None)
+
+
 def article_enabled() -> bool:
     return _ARTICLE_ENABLED
 
@@ -190,6 +247,50 @@ def register_fixture_article(enabled: bool = True) -> None:
         PUBLIC_FIELDS.pop(ARTICLE_KIND, None)
 
 
+_ARTICLE_ENABLED = False
+_SHADOW_ENABLED = False
+
+PAGE_METADATA: dict[str, Any] = {
+    "label": "页面（shadow）",
+    "description": "006B-01-R2A shadow page: 复用既有 CMS block 语义与 site-bound route 元数据，不新增页面表/公开路由。",
+    "publicPath": None,
+    "overrides": [],
+    "renderKey": "cms-page",
+    "status": "shadow_fixture_only",
+    "schemaVersion": PAGE_SCHEMA_VERSION,
+    "schemaPath": "schemas/page-v1.schema.json",
+    "publicFields": ["title", "seo", "blocks", "sourceSchema"],
+    "lockedSourceFields": ["seo", "blocks", "sourceSchema"],
+    "siteOverrideFields": [],
+    "routePolicy": {"prefix": None, "collision": "reject", "siteBound": True, "rootAllowed": True},
+    "references": {"allowedKinds": ["course", "product", "program"], "maxDepth": 4, "maxExpansion": 50},
+    "blockPolicy": {"allowed": ["hero", "cards", "product_matrix", "solutions", "course_catalog", "feature_split", "feature_list", "timeline", "cta", "lead_form", "content_ref"], "maxBlocks": 80, "maxDepth": 4, "maxExpansion": 50},
+    "form": {"seo": {"widget": "object"}, "blocks": {"widget": "block-list"}},
+    "internalOnly": True,
+    "shadowOnly": True,
+}
+
+SHOWCASE_METADATA: dict[str, Any] = {
+    "label": "作品展示（shadow）",
+    "description": "006B-01-R2A shadow showcase public projection；源 listing 仍是权威，私密字段不入 payload。",
+    "publicPath": None,
+    "overrides": [],
+    "renderKey": "showcase-projection",
+    "status": "shadow_fixture_only",
+    "schemaVersion": SHOWCASE_SCHEMA_VERSION,
+    "schemaPath": "schemas/showcase-v1.schema.json",
+    "publicFields": ["slug", "title", "summary", "category", "creators", "preview", "review_kind", "institution_display_name", "published_at", "commercial_availability", "profile_slug"],
+    "lockedSourceFields": ["owner_product", "work_id", "revision_id", "digest", "grant_ref", "grant_version", "author_subject_id", "review_note", "evidence", "transaction"],
+    "siteOverrideFields": [],
+    "routePolicy": {"prefix": "/works", "collision": "reject", "siteBound": True},
+    "references": {"allowedKinds": [], "maxDepth": 0, "maxExpansion": 0},
+    "blockPolicy": None,
+    "form": {"slug": {"widget": "text"}, "title": {"widget": "text"}, "summary": {"widget": "textarea"}, "category": {"widget": "select"}},
+    "internalOnly": True,
+    "shadowOnly": True,
+}
+
+
 def registry_types() -> tuple[str, ...]:
     return tuple(CONTENT_TYPES)
 
@@ -199,6 +300,10 @@ def supported_versions(entity_type: str) -> set[str]:
         return set()
     if entity_type == ARTICLE_KIND:
         return {ARTICLE_SCHEMA_VERSION}
+    if entity_type == PAGE_KIND:
+        return {PAGE_SCHEMA_VERSION} if _SHADOW_ENABLED else set()
+    if entity_type == SHOWCASE_KIND:
+        return {SHOWCASE_SCHEMA_VERSION} if _SHADOW_ENABLED else set()
     return {SCHEMA_VERSION}
 
 
@@ -207,6 +312,10 @@ def schema_version_for(entity_type: str) -> str:
         raise ValueError("unsupported content type")
     if entity_type == ARTICLE_KIND:
         return ARTICLE_SCHEMA_VERSION
+    if entity_type == PAGE_KIND:
+        return PAGE_SCHEMA_VERSION
+    if entity_type == SHOWCASE_KIND:
+        return SHOWCASE_SCHEMA_VERSION
     return SCHEMA_VERSION
 
 
@@ -218,7 +327,7 @@ def is_supported_schema_version(entity_type: str, schema_version: str | None) ->
 
 def effective_schema_version(entity_type: str, stored: str | None) -> str | None:
     if stored in {None, ""}:
-        if entity_type == ARTICLE_KIND:
+        if entity_type in {ARTICLE_KIND, PAGE_KIND, SHOWCASE_KIND}:
             return None
         return SCHEMA_VERSION if entity_type in CONTENT_TYPES else None
     return stored if stored in supported_versions(entity_type) else None
@@ -229,6 +338,10 @@ def type_definition(entity_type: str) -> dict[str, Any]:
         raise ValueError("unsupported content type")
     if entity_type == ARTICLE_KIND:
         return {"type": ARTICLE_KIND, **copy.deepcopy(ARTICLE_METADATA)}
+    if entity_type == PAGE_KIND:
+        return {"type": PAGE_KIND, **copy.deepcopy(PAGE_METADATA)}
+    if entity_type == SHOWCASE_KIND:
+        return {"type": SHOWCASE_KIND, **copy.deepcopy(SHOWCASE_METADATA)}
     return _builtin_definition(entity_type)
 
 
@@ -303,24 +416,150 @@ def _validate_semantics(entity_type: str, payload: dict[str, Any]) -> None:
                     raise ValueError("not normalized")
             except ValueError as exc:
                 raise ValueError(f"blocks[{index}]: unsafe href") from exc
+        elif kind == "live_query":
+            if data.get("allowedKind") not in {"course", "product", "program"}:
+                raise ValueError(f"blocks[{index}]: live_query kind not allowed")
+            limit = data.get("limit")
+            if type(limit) is not int or not (1 <= limit <= 12):
+                raise ValueError(f"blocks[{index}]: live_query limit invalid")
+    if payload.get("slug") is not None:
+        _safe_text(payload.get("slug"), "slug", max_length=64)
     seo = payload.get("seo") or {}
     _safe_text(seo.get("title"), "seo.title", max_length=160)
     _safe_text(seo.get("description"), "seo.description", max_length=320)
 
 
+def _scan_unsafe_strings(value: Any, context: str = "payload") -> None:
+    if isinstance(value, str):
+        if CONTROL_RE.search(value) or HTML_TAG_RE.search(value) or "javascript:" in value.lower():
+            raise ValueError(f"{context}: unsafe text or markup")
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            _scan_unsafe_strings(child, f"{context}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            _scan_unsafe_strings(child, f"{context}[{index}]")
+
+
+FORBIDDEN_SHOWCASE_KEYS = {
+    "owner_product", "work_id", "revision_id", "digest", "grant_ref", "grant_version",
+    "author_subject_id", "review_note", "evidence", "transaction", "contributor_subject_ids",
+    "tenant_ref", "minor", "adult", "age_verified", "team_consents_complete",
+}
+
+
+def _scan_forbidden_keys(value: Any, context: str = "payload") -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if key in FORBIDDEN_SHOWCASE_KEYS:
+                raise ValueError(f"{context}: private field not allowed: {key}")
+            _scan_forbidden_keys(child, f"{context}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            _scan_forbidden_keys(child, f"{context}[{index}]")
+
+
+def _validate_page_semantics(payload: dict[str, Any]) -> dict[str, Any]:
+    seo = validate_seo(payload.get("seo"))
+    blocks = payload.get("blocks")
+    if not isinstance(blocks, list) or not blocks:
+        raise ValueError("page blocks required")
+    _scan_unsafe_strings(blocks, "page.blocks")
+    cleaned = validate_blocks(blocks, schema_version=SCHEMA_V2, allowed_external_hosts=set())
+    out: dict[str, Any] = {"seo": seo, "blocks": cleaned, "sourceSchema": payload["sourceSchema"]}
+    if payload.get("title") is not None:
+        _safe_text(payload.get("title"), "page.title", max_length=160)
+        out["title"] = str(payload.get("title")).strip()
+    return out
+
+
+def _validate_showcase_semantics(payload: dict[str, Any]) -> dict[str, Any]:
+    _scan_forbidden_keys(payload, "showcase")
+    _scan_unsafe_strings(payload, "showcase")
+    from .showcase_store import CATEGORIES
+
+    if payload.get("commercial_availability") != "not_for_sale":
+        raise ValueError("showcase commercial_availability must be not_for_sale")
+    if payload.get("category") not in CATEGORIES:
+        raise ValueError("showcase category invalid")
+    slug = payload.get("slug")
+    if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", slug):
+        raise ValueError("showcase slug invalid")
+    preview = payload.get("preview")
+    if preview is not None:
+        media_id = preview.get("media_id") if isinstance(preview, dict) else None
+        if not isinstance(media_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", media_id):
+            raise ValueError("showcase preview invalid")
+    return {
+        "slug": slug,
+        "title": payload["title"],
+        "summary": payload["summary"],
+        "category": payload["category"],
+        "creators": copy.deepcopy(payload["creators"]),
+        "preview": copy.deepcopy(preview),
+        "review_kind": payload["review_kind"],
+        "institution_display_name": payload["institution_display_name"],
+        "published_at": payload["published_at"],
+        "commercial_availability": "not_for_sale",
+        "profile_slug": payload["profile_slug"],
+    }
+
+
 def validate_custom_payload(entity_type: str, payload: dict[str, Any]) -> dict[str, Any]:
-    if entity_type != ARTICLE_KIND or not _ARTICLE_ENABLED:
-        raise ValueError("unsupported content type")
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object")
-    validator, _schema = _article_validator()
-    errors = sorted(validator.iter_errors(payload), key=lambda err: list(err.absolute_path))
-    if errors:
-        first = errors[0]
-        location = ".".join(str(item) for item in first.absolute_path) or "payload"
-        raise ValueError(f"article schema {location}: {first.message[:200]}")
-    _validate_semantics(entity_type, payload)
-    return copy.deepcopy(payload)
+    if entity_type == ARTICLE_KIND and _ARTICLE_ENABLED:
+        validator, _schema = _article_validator()
+        errors = sorted(validator.iter_errors(payload), key=lambda err: list(err.absolute_path))
+        if errors:
+            first = errors[0]
+            location = ".".join(str(item) for item in first.absolute_path) or "payload"
+            raise ValueError(f"article schema {location}: {first.message[:200]}")
+        _validate_semantics(entity_type, payload)
+        return copy.deepcopy(payload)
+    if entity_type == PAGE_KIND and _SHADOW_ENABLED:
+        validator, _schema = _schema_validator("page-v1.schema.json")
+        errors = sorted(validator.iter_errors(payload), key=lambda err: list(err.absolute_path))
+        if errors:
+            first = errors[0]
+            location = ".".join(str(item) for item in first.absolute_path) or "payload"
+            raise ValueError(f"page schema {location}: {first.message[:200]}")
+        return _validate_page_semantics(payload)
+    if entity_type == SHOWCASE_KIND and _SHADOW_ENABLED:
+        validator, _schema = _schema_validator("showcase-v1.schema.json")
+        errors = sorted(validator.iter_errors(payload), key=lambda err: list(err.absolute_path))
+        if errors:
+            first = errors[0]
+            location = ".".join(str(item) for item in first.absolute_path) or "payload"
+            raise ValueError(f"showcase schema {location}: {first.message[:200]}")
+        return _validate_showcase_semantics(payload)
+    raise ValueError("unsupported content type")
+
+
+def adapter_page_payload(*, seo: Any, blocks: Any, schema_version: str, title: Any = None) -> dict[str, Any]:
+    """Explicit legacy CMS v1/v2 adapter: normalize legacy blocks then apply strict page/v1."""
+    if schema_version not in {SCHEMA_V1, SCHEMA_V2}:
+        raise ValueError("unsupported legacy page schema version")
+    if not _SHADOW_ENABLED:
+        raise ValueError("shadow content kind not enabled")
+    payload: dict[str, Any] = {
+        "seo": seo,
+        "blocks": normalize_legacy_blocks(blocks),
+        "sourceSchema": schema_version,
+    }
+    if isinstance(title, str) and title.strip():
+        payload["title"] = title.strip()
+    return validate_custom_payload(PAGE_KIND, payload)
+
+
+def adapter_showcase_payload(public: dict[str, Any]) -> dict[str, Any]:
+    """Strict public whitelist adapter from ShowcaseStore.public_dict; private/source fields are never copied."""
+    if not _SHADOW_ENABLED:
+        raise ValueError("shadow content kind not enabled")
+    if not isinstance(public, dict):
+        raise ValueError("showcase projection must be object")
+    payload = {key: copy.deepcopy(public[key]) for key in SHOWCASE_METADATA["publicFields"] if key in public}
+    return validate_custom_payload(SHOWCASE_KIND, payload)
 
 
 def validate_payload(
@@ -334,7 +573,7 @@ def validate_payload(
         raise ValueError("unsupported content type")
     if schema_version is not None and schema_version not in supported_versions(entity_type):
         raise ValueError("unsupported schema version")
-    if entity_type == ARTICLE_KIND:
+    if entity_type in {ARTICLE_KIND, PAGE_KIND, SHOWCASE_KIND}:
         return validate_custom_payload(entity_type, payload)
     return validate_typed_payload(entity_type, payload, allow_verified=allow_verified)
 
@@ -367,6 +606,27 @@ def article_references(payload: dict[str, Any]) -> list[dict[str, str]]:
                 }
             )
     return refs
+
+
+def article_live_queries(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Strict live-query blocks: explicit allowlisted kind + bounded limit, no raw query/filter."""
+    specs: list[dict[str, Any]] = []
+    for block in payload.get("blocks") or []:
+        if not isinstance(block, dict) or block.get("kind") != "live_query" or not isinstance(block.get("data"), dict):
+            continue
+        data = block["data"]
+        allowed_kind = data.get("allowedKind")
+        limit = data.get("limit")
+        if allowed_kind not in {"course", "product", "program"} or type(limit) is not int:
+            continue
+        specs.append(
+            {
+                "blockId": str(block.get("id") or ""),
+                "allowedKind": str(allowed_kind),
+                "limit": max(1, min(int(limit), 12)),
+            }
+        )
+    return sorted(specs, key=lambda item: item["blockId"])
 
 
 def dependency_manifest(payload: dict[str, Any]) -> dict[str, Any]:

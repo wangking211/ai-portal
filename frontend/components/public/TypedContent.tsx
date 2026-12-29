@@ -555,6 +555,29 @@ function ArticleDetail({ typed, locale }: { typed: TypedPayload; locale: string 
             </section>
           );
         }
+        if (block.kind === "live_query") {
+          const items = Array.isArray(data.items)
+            ? (data.items as { entityId?: string; title?: string; summary?: string; href?: string }[])
+            : [];
+          if (!items.length) return null;
+          return (
+            <section key={block.id} className="site-section">
+              <div className="site-wrap">
+                <p className="typed-kicker">最新内容</p>
+                <ul>
+                  {items.map((entry, index) => (
+                    <li key={`${entry.entityId || index}`}>
+                      <OutLink className="site-btn" href={String(entry.href || "/contact")} locale={locale}>
+                        {String(entry.title || entry.entityId || "查看内容")}
+                      </OutLink>
+                      {entry.summary ? <p>{String(entry.summary)}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          );
+        }
         if (block.kind === "cta") {
           return (
             <section key={block.id} className="site-section">

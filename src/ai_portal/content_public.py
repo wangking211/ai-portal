@@ -57,6 +57,8 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
         items = store.published_bindings(site_id, locale, entity_type=entity_type)
         if entity_type == "faq":
             items = [item for item in items if faq_visible(item)]
+        if entity_type == "article":
+            items = [resolved for resolved in (resolve_article_item(store, site_id, locale, item) for item in items) if resolved is not None]
         if entity_type == "faculty_role":
             items = items + store.published_bindings(site_id, locale, entity_type="faculty_profile")
         if not items:
@@ -85,18 +87,14 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
             item = _with_program_courses(store, site_id, locale, item)
         if kind == "article":
             item = resolve_article_item(store, site_id, locale, item)
+            if item is None:
+                return None
         return _detail_payload(route, item)
     return None
 
 
-def resolve_article_item(store: ContentStore, site_id: str, locale: str, item: dict[str, Any]) -> dict[str, Any]:
-    """Resolve article content_ref blocks against currently published site releases; unresolved blocks are omitted."""
-    if item.get("type") != "article":
-        return item
-    payload = dict(item.get("payload") or {})
-    blocks = payload.get("blocks") if isinstance(payload.get("blocks"), list) else []
-    manifest = store.release_dependency_manifest(str(item.get("releaseId") or "")) if item.get("releaseId") else None
-    pinned_by_block = {str(entry.get("blockId")): entry for entry in (manifest or {}).get("pinned") or [] if isinstance(entry, dict)}
+def _resolve_legacy_article_blocks(store: ContentStore, site_id: str, locale: str, blocks: list[Any]) -> list[dict[str, Any]]:
+    """Historical NULL-manifest compatibility only: live published resolution of refs."""
     resolved_blocks: list[dict[str, Any]] = []
     for block in blocks:
         if not isinstance(block, dict):
@@ -111,19 +109,7 @@ def resolve_article_item(store: ContentStore, site_id: str, locale: str, item: d
         if not target or target["entity_type"] != expected_kind or ref_locale != locale:
             continue
         published = store.published_bindings(site_id, locale, entity_type=expected_kind)
-        if manifest is not None:
-            pinned = pinned_by_block.get(str(block.get("id")))
-            if not pinned or not pinned.get("resolved"):
-                continue
-            if pinned.get("kind") != expected_kind or pinned.get("locale") != locale or pinned.get("targetEntityId") != target["entity_id"]:
-                continue
-            # Pinned exact release only: never silently substitute a replacement revision.
-            found = next(
-                (entry for entry in published if entry["entityId"] == target["entity_id"] and entry.get("releaseId") == pinned.get("releaseId")),
-                None,
-            )
-        else:
-            found = next((entry for entry in published if entry["entityId"] == target["entity_id"]), None)
+        found = next((entry for entry in published if entry["entityId"] == target["entity_id"]), None)
         if not found:
             continue
         card = _public_card(found)
@@ -143,6 +129,120 @@ def resolve_article_item(store: ContentStore, site_id: str, locale: str, item: d
                 },
             }
         )
+    return resolved_blocks
+
+
+def resolve_article_item(store: ContentStore, site_id: str, locale: str, item: dict[str, Any]) -> dict[str, Any] | None:
+    """Resolve article blocks using the typed release manifest.
+
+    INVALID/MISSING manifests fail closed (hide article); LEGACY_NULL uses explicit historical
+    live resolution; VALID uses pinned exact releases plus current authorization checks and
+    explicit allowlisted live_query blocks (current site/locale, published only, bounded limit).
+    Graph depth/cycle/expansion limits are enforced on read as well as publish.
+    """
+    if item.get("type") != "article":
+        return item
+    payload = dict(item.get("payload") or {})
+    blocks = payload.get("blocks") if isinstance(payload.get("blocks"), list) else []
+    release_id = str(item.get("releaseId") or "")
+    status = store.release_dependency_manifest(release_id) if release_id else {"state": "MISSING", "manifest": None, "reason": "release missing"}
+    state = status["state"]
+    if state in {"INVALID", "MISSING"}:
+        return None
+    if not store.article_graph_valid(site_id, locale, str(item.get("entityId") or ""), payload):
+        return None
+    if state == "LEGACY_NULL":
+        payload["blocks"] = _resolve_legacy_article_blocks(store, site_id, locale, blocks)
+        return {**item, "payload": payload}
+    manifest = status["manifest"]
+    if not isinstance(manifest, dict):
+        return None
+    pinned_by_block = {
+        str(entry.get("blockId")): entry
+        for entry in manifest.get("pinned") or []
+        if isinstance(entry, dict)
+    }
+    live_by_block = {
+        str(entry.get("blockId")): entry
+        for entry in manifest.get("liveQueries") or []
+        if isinstance(entry, dict)
+    }
+    resolved_blocks: list[dict[str, Any]] = []
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        block_id = str(block.get("id") or "")
+        if block.get("kind") == "content_ref":
+            data = block.get("data") if isinstance(block.get("data"), dict) else {}
+            expected_kind = str(data.get("expectedKind") or "")
+            ref_locale = str(data.get("locale") or "")
+            pinned = pinned_by_block.get(block_id)
+            if not pinned or not pinned.get("resolved"):
+                continue
+            if (
+                pinned.get("entityId") != str(data.get("entityId") or "")
+                or pinned.get("kind") != expected_kind
+                or pinned.get("locale") != locale
+                or ref_locale != locale
+            ):
+                continue
+            target = store.resolve_for_site(site_id, str(pinned.get("targetEntityId") or ""))
+            if not target or target["entity_type"] != expected_kind or target["entity_id"] != pinned.get("targetEntityId"):
+                continue
+            published = store.published_bindings(site_id, locale, entity_type=expected_kind)
+            found = next(
+                (
+                    entry
+                    for entry in published
+                    if entry["entityId"] == target["entity_id"]
+                    and entry.get("releaseId") == pinned.get("releaseId")
+                    and int(entry.get("revision") or 0) == int(pinned.get("revision") or 0)
+                ),
+                None,
+            )
+            if not found:
+                continue
+            card = _public_card(found)
+            resolved_blocks.append(
+                {
+                    "id": block.get("id"),
+                    "kind": "content_ref",
+                    "data": {
+                        **data,
+                        "resolved": {
+                            "entityId": found["entityId"],
+                            "type": found["type"],
+                            "slug": found["slug"],
+                            "title": card["title"],
+                            "href": card["href"],
+                        },
+                    },
+                }
+            )
+            continue
+        if block.get("kind") == "live_query":
+            live = live_by_block.get(block_id)
+            if not live:
+                continue
+            allowed_kind = str(live.get("allowedKind") or "")
+            limit = live.get("limit")
+            if allowed_kind not in {"course", "product", "program"} or type(limit) is not int or not (1 <= limit <= 12):
+                continue
+            # Explicit live list policy: current site/locale only, authorized published releases only, bounded limit.
+            live_items = store.published_bindings(site_id, locale, entity_type=allowed_kind)[:limit]
+            resolved_blocks.append(
+                {
+                    "id": block.get("id"),
+                    "kind": "live_query",
+                    "data": {
+                        "allowedKind": allowed_kind,
+                        "limit": limit,
+                        "items": [_public_card(entry) for entry in live_items],
+                    },
+                }
+            )
+            continue
+        resolved_blocks.append(block)
     payload["blocks"] = resolved_blocks
     return {**item, "payload": payload}
 

@@ -383,6 +383,31 @@ def _seo_object(value: Any) -> dict[str, str]:
     return result
 
 
+def _page_blocks(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    from .content_schema import validate_blocks
+
+    try:
+        return validate_blocks(value, schema_version="portal.cms/v2", allowed_external_hosts=set())
+    except ValueError:
+        return []
+
+
+def _showcase_public(value: Any) -> dict[str, Any] | None:
+    if not isinstance(value, dict):
+        return None
+    out: dict[str, Any] = {}
+    for key in (
+        "slug", "title", "summary", "category", "creators", "preview", "review_kind",
+        "institution_display_name", "published_at", "commercial_availability", "profile_slug",
+    ):
+        if key in value:
+            out[key] = value[key]
+    out["commercial_availability"] = "not_for_sale"
+    return out
+
+
 def _article_blocks(value: Any) -> list[dict[str, Any]]:
     blocks: list[dict[str, Any]] = []
     for block in value if isinstance(value, list) else []:
@@ -398,6 +423,11 @@ def _article_blocks(value: Any) -> list[dict[str, Any]]:
             blocks.append({"id": block["id"], "kind": kind, "data": {"entityId": str(data.get("entityId") or ""), "expectedKind": str(data.get("expectedKind") or ""), "locale": str(data.get("locale") or "")}})
         elif kind == "cta":
             blocks.append({"id": block["id"], "kind": kind, "data": {"label": str(data.get("label") or ""), "href": str(data.get("href") or "")}})
+        elif kind == "live_query":
+            allowed_kind = data.get("allowedKind")
+            limit = data.get("limit")
+            if allowed_kind in {"course", "product", "program"} and type(limit) is int and 1 <= limit <= 12:
+                blocks.append({"id": block["id"], "kind": kind, "data": {"allowedKind": allowed_kind, "limit": limit}})
     return blocks
 
 

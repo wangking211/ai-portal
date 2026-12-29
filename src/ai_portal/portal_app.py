@@ -88,6 +88,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         from .content_registry import register_fixture_article
 
         register_fixture_article(True)
+    from .content_registry import register_fixture_shadow_content
+
+    if settings.app_env in {"test", "development"} and os.environ.get("AI_PORTAL_ENABLE_SHADOW_CONTENT") == "1":
+        register_fixture_shadow_content(True)
+    else:
+        register_fixture_shadow_content(False)
     seed_portal(conn, settings)
     store = PortalStore(conn)
     content_store = ContentStore(conn, **build_content_sources(settings))

@@ -70,7 +70,7 @@ def test_006b01r2_m01_resolved_manifest_candidate_stale_and_release_store(settin
     candidate = client.get(f"/api/admin/sites/education/content/{article_id}/candidate", params={"locale": "zh-CN"}, cookies={SESSION_COOKIE: sid}).json()
     manifest = candidate["dependencyManifest"]
     pinned = manifest["pinned"][0]
-    assert manifest["schemaVersion"] == 1 and manifest["siteId"] == "education" and manifest["locale"] == "zh-CN"
+    assert manifest["schemaVersion"] == 2 and manifest["siteId"] == "education" and manifest["locale"] == "zh-CN"
     assert pinned["resolved"] is True and pinned["entityId"] == course_id and pinned["kind"] == "course"
     assert pinned["releaseId"] and pinned["revision"] == 1 and pinned["schemaVersion"] == "portal.content/v1"
     assert pinned["pointerGeneration"] == 1 and pinned["revisionDigest"].startswith("sha256:") and pinned["onUnavailable"] == "omit"
@@ -101,7 +101,7 @@ def test_006b01r2_m01_resolved_manifest_candidate_stale_and_release_store(settin
     assert published.status_code == 200, published.text
     release_id = published.json()["currentReleaseId"]
     stored = app.state.content.release_dependency_manifest(release_id)
-    assert stored == fresh["dependencyManifest"]
+    assert stored["state"] == "VALID" and stored["manifest"] == fresh["dependencyManifest"]
     public = client.get("/api/public/content/articles/r2-manifest-article", headers=EDU)
     assert public.status_code == 200
     ref_block = next(block for block in public.json()["payload"]["blocks"] if block["kind"] == "content_ref")
@@ -118,7 +118,7 @@ def test_006b01r2_m01_pinned_no_silent_substitution_and_rollback_revalidation(se
     assert pub1.status_code == 200
     assert "Pinned 课程 v1" in pub1.text
     release1 = pub1.json()["releaseId"]
-    assert app.state.content.release_dependency_manifest(release1)["pinned"][0]["revision"] == 1
+    assert app.state.content.release_dependency_manifest(release1)["manifest"]["pinned"][0]["revision"] == 1
 
     # Replace target course with revision 2: pinned public article must NOT silently show latest course v2.
     detail = client.get(f"/api/admin/content/{course_id}", cookies={SESSION_COOKIE: sid}).json()
