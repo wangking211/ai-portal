@@ -431,10 +431,10 @@ try {
           typedCardHrefs: Array.from(document.querySelectorAll(".typed-directory .typed-card")).map((card) => card.getAttribute("href") || ""),
           detailsCount: document.querySelectorAll(".typed-detail details").length,
           typedCta: document.querySelector(".typed-cta")?.getAttribute("href") || "",
-          contactForm: Boolean(document.querySelector("form.lead")),
-          contactRequired: Boolean(document.querySelector('form.lead input[name="contact"][required], form.lead textarea[name="purpose"][required]')),
-          consentRequired: Boolean(document.querySelector('form.lead input[name="consent"][required]')),
-          guardianConsent: Boolean(document.querySelector('form.lead input[name="guardianConsent"]')),
+          contactForm: Boolean(document.querySelector('form[aria-label="咨询留资表单"]')),
+          contactRequired: Boolean(document.querySelector('form[aria-label="咨询留资表单"] input[name="contact"][required], form[aria-label="咨询留资表单"] textarea[name="purpose"][required]')),
+          consentRequired: Boolean(document.querySelector('form[aria-label="咨询留资表单"] input[name="consent"][required]')),
+          guardianConsent: Boolean(document.querySelector('form[aria-label="咨询留资表单"] input[name="guardianConsent"]')),
           enrollLinks: Array.from(document.querySelectorAll("a, button")).filter((node) => /立即报名|立即招生|马上报名|enroll now/i.test(node.textContent || "")).length,
           images: Array.from(document.querySelectorAll("img")).filter((img) => img.complete && img.naturalWidth > 0).length,
           brokenImages: Array.from(document.querySelectorAll("img")).filter((img) => img.complete && img.naturalWidth === 0).length,
@@ -616,28 +616,28 @@ try {
     const moduleExpanded = await firstModule.evaluate((element) => element.hasAttribute("open"));
 
     await page.goto("http://education.r5.portal.test:3010/contact", { waitUntil: "domcontentloaded" });
-    await page.locator("form.lead").waitFor({ timeout: 15000 });
+    await page.locator('form[aria-label="咨询留资表单"]').waitFor({ timeout: 15000 });
     await waitImages(page);
-    const contact = page.locator('form.lead input[name="contact"]');
+    const contact = page.locator('form[aria-label="咨询留资表单"] input[name="contact"]');
     await contact.focus();
     const focused = await page.evaluate(() => document.activeElement?.getAttribute("name") || "");
     const postRequests = [];
     page.on("request", (request) => {
       if (request.method() === "POST" && new URL(request.url()).pathname === "/api/public/leads") postRequests.push(request.url());
     });
-    await page.locator('form.lead button[type="submit"]').click();
+    await page.locator('form[aria-label="咨询留资表单"] button[type="submit"]').click();
     await page.waitForTimeout(300);
     const blockedByValidation = postRequests.length === 0;
     await contact.fill("r5a-learner@example.test");
-    await page.locator('form.lead textarea[name="purpose"]').fill("R5A fixture 咨询演练（合成内容，不含真实个人信息）");
-    await page.locator('form.lead input[name="consent"]').check();
-    await page.locator('form.lead button[type="submit"]').click();
-    await page.locator('form.lead p[role="status"]').filter({ hasText: "已受理" }).waitFor({ timeout: 15000 });
-    const receiptButton = page.locator('form.lead button', { hasText: "撤回本次同意" });
+    await page.locator('form[aria-label="咨询留资表单"] textarea[name="purpose"]').fill("R5A fixture 咨询演练（合成内容，不含真实个人信息）");
+    await page.locator('form[aria-label="咨询留资表单"] input[name="consent"]').check();
+    await page.locator('form[aria-label="咨询留资表单"] button[type="submit"]').click();
+    await page.locator('form[aria-label="咨询留资表单"] p[role="status"]').filter({ hasText: "已受理" }).waitFor({ timeout: 15000 });
+    const receiptButton = page.locator('form[aria-label="咨询留资表单"] button', { hasText: "撤回本次同意" });
     await receiptButton.waitFor({ timeout: 10000 });
     const accepted = postRequests.length === 1;
     await receiptButton.click();
-    await page.locator('form.lead p[role="status"]').filter({ hasText: "已撤回，编号" }).waitFor({ timeout: 15000 });
+    await page.locator('form[aria-label="咨询留资表单"] p[role="status"]').filter({ hasText: "已撤回，编号" }).waitFor({ timeout: 15000 });
     const withdrawn = true;
     const contactOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     await context.close();

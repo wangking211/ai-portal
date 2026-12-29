@@ -67,7 +67,7 @@ export function PublicConsult() {
         <p className="muted">
           无需留下联系方式。仅根据目标、基础和可投入时间，从本站已发布内容中做确定性匹配；不承诺费用、班期、录取、签证或就业。
         </p>
-        <form className="lead" onSubmit={onSubmit}>
+        <form className="consult-form" aria-label="公开咨询匹配表单" onSubmit={onSubmit}>
           <label>
             学习或咨询目标
             <input name="goal" required maxLength={120} placeholder="例如：AI 数据分析" />
@@ -87,7 +87,7 @@ export function PublicConsult() {
           <button className="btn" type="submit" disabled={pending}>
             {pending ? "匹配中…" : "查看已发布候选"}
           </button>
-          <p className="muted" role="status">{error}</p>
+          <p className="muted" role="status" aria-label="推荐匹配状态">{error}</p>
         </form>
         {result ? (
           <div aria-live="polite">

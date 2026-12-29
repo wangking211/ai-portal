@@ -165,7 +165,7 @@ class ContentStore:
         with self._locked():
             return rebuild_relation_index(self.conn)
 
-    def related_entities(self, entity_id: str) -> list[dict[str, Any]]:
+    def related_entities(self, entity_id: str, *, allowed_owner_scopes: set[str] | None = None) -> list[dict[str, Any]]:
         resolved = self.get_entity(entity_id)
         target = resolved["entity_id"] if resolved else entity_id
         entity = self.get_entity(target)
@@ -176,9 +176,11 @@ class ContentStore:
             payload = json.loads(revision["typed_payload"]) if revision else {}
         except (TypeError, ValueError):
             payload = {}
-        return query_related_entities(self.conn, entity["entity_id"], entity["entity_type"], payload)
+        return query_related_entities(
+            self.conn, entity["entity_id"], entity["entity_type"], payload, allowed_owner_scopes=allowed_owner_scopes
+        )
 
-    def relation_impact(self, entity_id: str) -> dict[str, Any]:
+    def relation_impact(self, entity_id: str, *, allowed_owner_scopes: set[str] | None = None) -> dict[str, Any]:
         resolved = self.get_entity(entity_id)
         target = resolved["entity_id"] if resolved else entity_id
         entity = self.get_entity(target)
@@ -189,7 +191,9 @@ class ContentStore:
             payload = json.loads(revision["typed_payload"]) if revision else {}
         except (TypeError, ValueError):
             payload = {}
-        return query_relation_impact(self.conn, entity["entity_id"], entity["entity_type"], payload)
+        return query_relation_impact(
+            self.conn, entity["entity_id"], entity["entity_type"], payload, allowed_owner_scopes=allowed_owner_scopes
+        )
 
     @contextmanager
     def _locked(self):

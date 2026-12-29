@@ -332,20 +332,21 @@ try {
   const leadPage = await leadContext.newPage();
   await leadPage.goto("http://www.portal.test:3010/contact", { waitUntil: "networkidle" });
   const contactBody = await leadPage.locator("body").innerText();
-  await leadPage.locator("input[name=contact]").fill("13700137000");
-  await leadPage.locator("textarea[name=purpose]").fill("R2 留资撤回");
-  await leadPage.locator("input[name=consent]").check();
-  await leadPage.getByRole("button", { name: "提交" }).click();
+  const leadForm = leadPage.locator('form[aria-label="咨询留资表单"]');
+  await leadForm.locator('input[name="contact"]').fill("13700137000");
+  await leadForm.locator('textarea[name="purpose"]').fill("R2 留资撤回");
+  await leadForm.locator('input[name="consent"]').check();
+  await leadForm.getByRole("button", { name: "提交" }).click();
   try {
-    await leadPage.getByText("已受理").waitFor({ timeout: 15000 });
+    await leadForm.getByText("已受理").waitFor({ timeout: 15000 });
   } catch (error) {
-    record("lead-withdraw", "FAIL", `contact=${contactBody.slice(0, 200)}; status=${await leadPage.locator("[role=status]").innerText().catch(() => "")}; ${error}`);
+    record("lead-withdraw", "FAIL", `contact=${contactBody.slice(0, 200)}; status=${await leadForm.locator('[role="status"]').innerText().catch(() => "")}; ${error}`);
     throw error;
   }
-  const leadStatus = await leadPage.locator("[role=status]").innerText();
-  await leadPage.getByRole("button", { name: "撤回本次同意" }).click();
-  await leadPage.getByText("已撤回").waitFor({ timeout: 15000 });
-  const withdrawStatus = await leadPage.locator("[role=status]").innerText();
+  const leadStatus = await leadForm.locator('[role="status"]').innerText();
+  await leadForm.getByRole("button", { name: "撤回本次同意" }).click();
+  await leadForm.getByText("已撤回").waitFor({ timeout: 15000 });
+  const withdrawStatus = await leadForm.locator('[role="status"]').innerText();
   await leadContext.close();
   record(
     "lead-withdraw",

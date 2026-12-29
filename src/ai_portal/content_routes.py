@@ -951,7 +951,17 @@ def _preview_path(entity_type: str, slug: str) -> str:
 
 
 def _related(content: ContentStore, entity, user, session) -> list[dict[str, Any]]:
-    related = content.related_entities(entity["entity_id"])
+    if "platform_admin" in (user.get("roles") or []):
+        allowed_scopes: set[str] | None = None
+    else:
+        allowed_scopes = {
+            owner_scope(user["tenantId"], str(org.get("organization_id") or ""))
+            for org in (user.get("organizations") or [])
+            if org.get("organization_id")
+        }
+        if session and session["organization_id"]:
+            allowed_scopes.add(owner_scope(user["tenantId"], str(session["organization_id"])))
+    related = content.related_entities(entity["entity_id"], allowed_owner_scopes=allowed_scopes)
     if entity["entity_type"] == "product":
         current = content.admin_dict(entity["entity_id"])
         payload = current.get("payload") or {}

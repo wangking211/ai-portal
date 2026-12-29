@@ -64,23 +64,42 @@ def extract_relations(entity_type: str, payload: dict[str, Any]) -> list[tuple[s
 
 
 def resolve_target(conn: sqlite3.Connection, owner_scope: str, target_type: str, to_ref: str) -> str | None:
+    """Resolve a reference deterministically within the source owner scope (+ shared platform template).
+
+    Never matches another tenant/org and never uses LIMIT 1 to pick randomly among ambiguous matches.
+    """
     if target_type == "entity":
-        row = conn.execute("SELECT entity_id FROM content_entities WHERE entity_id = ?", (to_ref,)).fetchone()
-        return row["entity_id"] if row else None
-    row = conn.execute(
+        row = conn.execute(
+            "SELECT entity_id, owner_scope FROM content_entities WHERE entity_id = ?",
+            (to_ref,),
+        ).fetchone()
+        if not row:
+            return None
+        if row["owner_scope"] not in {owner_scope, "platform:template"}:
+            return None
+        return row["entity_id"]
+    rows = conn.execute(
         """
-        SELECT e.entity_id FROM content_entities e
+        SELECT e.entity_id, e.owner_scope FROM content_entities e
         JOIN content_revisions r ON r.entity_id = e.entity_id AND r.revision = e.current_revision
         WHERE e.entity_type = ? AND e.owner_scope IN (?, 'platform:template')
           AND (
             lower(e.stable_slug) = lower(?)
             OR json_extract(r.typed_payload, '$.id') = ?
           )
-        LIMIT 1
+        ORDER BY e.entity_id
         """,
         (target_type, owner_scope, to_ref, to_ref),
-    ).fetchone()
-    return row["entity_id"] if row else None
+    ).fetchall()
+    same_scope = [row["entity_id"] for row in rows if row["owner_scope"] == owner_scope]
+    if len(same_scope) == 1:
+        return same_scope[0]
+    if len(same_scope) > 1:
+        return None
+    templates = [row["entity_id"] for row in rows if row["owner_scope"] == "platform:template"]
+    if len(templates) == 1:
+        return templates[0]
+    return None
 
 
 def sync_relations(
@@ -147,27 +166,50 @@ def _entity_title(payload: dict[str, Any], slug: str) -> str:
     return str(payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or payload.get("question") or slug)
 
 
-def related_entities(conn: sqlite3.Connection, entity_id: str, entity_type: str, payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return outgoing (resolved/unresolved) and incoming relation items for admin detail."""
+def _scope_allowed(owner_scope: str, allowed: set[str] | None) -> bool:
+    if allowed is None:
+        return True
+    return owner_scope in allowed or owner_scope == "platform:template"
+
+
+def related_entities(
+    conn: sqlite3.Connection,
+    entity_id: str,
+    entity_type: str,
+    payload: dict[str, Any],
+    *,
+    allowed_owner_scopes: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Return outgoing/incoming relation items filtered by the viewer's owner scopes.
+
+    ``None`` means unrestricted (platform admin); otherwise only entities in allowed
+    tenant/org scopes (and shared platform templates) are resolved or shown. Incoming
+    links rely on the revision-bound ``to_entity_id`` and never match another scope's
+    same slug/business id.
+    """
     related: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
-    entity = conn.execute("SELECT entity_id, stable_slug FROM content_entities WHERE entity_id = ?", (entity_id,)).fetchone()
-    slug = entity["stable_slug"] if entity else ""
     outgoing = conn.execute(
         "SELECT relation_type, target_type, to_ref, to_entity_id FROM content_relations WHERE from_entity_id = ? ORDER BY relation_type, to_ref",
         (entity_id,),
     ).fetchall()
     for row in outgoing:
         target = None
+        hidden_target = False
         if row["to_entity_id"]:
             target = conn.execute(
                 """
-                SELECT e.entity_id, e.entity_type, e.stable_slug, r.typed_payload
+                SELECT e.entity_id, e.entity_type, e.stable_slug, e.owner_scope, r.typed_payload
                 FROM content_entities e JOIN content_revisions r ON r.entity_id = e.entity_id AND r.revision = e.current_revision
                 WHERE e.entity_id = ?
                 """,
                 (row["to_entity_id"],),
             ).fetchone()
+            if target and not _scope_allowed(target["owner_scope"], allowed_owner_scopes):
+                hidden_target = True
+                target = None
+        if hidden_target:
+            continue
         if target:
             try:
                 target_payload = json.loads(target["typed_payload"] or "{}")
@@ -198,32 +240,27 @@ def related_entities(conn: sqlite3.Connection, entity_id: str, entity_type: str,
                         "unresolved": True,
                     }
                 )
-    refs = {entity_id, slug}
-    payload_id = payload.get("id") if isinstance(payload, dict) else None
-    if isinstance(payload_id, str) and payload_id:
-        refs.add(payload_id)
-    placeholders = ",".join("?" for _ in refs)
     incoming = conn.execute(
-        f"""
+        """
         SELECT DISTINCT r.from_entity_id, r.relation_type
         FROM content_relations r
         WHERE r.from_entity_id != ?
           AND r.target_type IN (?, 'entity')
-          AND (r.to_entity_id = ? OR r.to_ref IN ({placeholders}))
+          AND r.to_entity_id = ?
         ORDER BY r.from_entity_id
         """,
-        (entity_id, entity_type, entity_id, *sorted(refs)),
+        (entity_id, entity_type, entity_id),
     ).fetchall()
     for row in incoming:
         source = conn.execute(
             """
-            SELECT e.entity_id, e.entity_type, e.stable_slug, r.typed_payload
+            SELECT e.entity_id, e.entity_type, e.stable_slug, e.owner_scope, r.typed_payload
             FROM content_entities e JOIN content_revisions r ON r.entity_id = e.entity_id AND r.revision = e.current_revision
             WHERE e.entity_id = ?
             """,
             (row["from_entity_id"],),
         ).fetchone()
-        if not source:
+        if not source or not _scope_allowed(source["owner_scope"], allowed_owner_scopes):
             continue
         try:
             source_payload = json.loads(source["typed_payload"] or "{}")
@@ -244,9 +281,16 @@ def related_entities(conn: sqlite3.Connection, entity_id: str, entity_type: str,
     return related
 
 
-def relation_impact(conn: sqlite3.Connection, entity_id: str, entity_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+def relation_impact(
+    conn: sqlite3.Connection,
+    entity_id: str,
+    entity_type: str,
+    payload: dict[str, Any],
+    *,
+    allowed_owner_scopes: set[str] | None = None,
+) -> dict[str, Any]:
     """Summarize unresolved outgoing refs and incoming dependents for editorial review."""
-    items = related_entities(conn, entity_id, entity_type, payload)
+    items = related_entities(conn, entity_id, entity_type, payload, allowed_owner_scopes=allowed_owner_scopes)
     return {
         "entityId": entity_id,
         "unresolvedOutgoing": [item for item in items if item.get("unresolved")],

@@ -71,7 +71,7 @@ export function LeadForm({ youthGate = false }: { youthGate?: boolean }) {
   }
 
   return (
-    <form className="lead" method="post" action="/contact" onSubmit={onSubmit}>
+    <form className="lead" aria-label="咨询留资表单" method="post" action="/contact" onSubmit={onSubmit}>
       <label>
         联系方式（手机或邮箱）
         <input
