@@ -31,9 +31,15 @@ Portal 当前有三套内容/发布栈：CMS 页面（`site_revisions`/`page_rev
 - 管理端内容详情 `related` 改为走关系索引，返回 outgoing（含未解析引用 `unresolved` 供编辑修复）与 incoming 反向引用；`relation_impact()` 汇总 `unresolvedOutgoing/incoming/outgoing`。
 - 测试：`tests/test_006a_r3_relations.py`（2 passed：双向关系/修订更新/未解析引用影响/重建、consult_rule 引用与迁移表）；合同/回归组合 19 passed。
 
+## P0 第三增量：公开投影版本与缓存（已实施）
+
+- `ContentStore.projection_version(site_id, locale)` 基于 `content_release_pointers` 的 generation/current_release_id/updated_at 计算稳定版本；发布/回滚/下架/撤权/归档等写事务清理缓存并改变版本。
+- `published_bindings` 增加按 `(site_id, locale, entity_type)` + 投影版本键控的进程内缓存（返回浅拷贝列表，payload dict 视为只读）；公开页 ETag 纳入 content version；不改变既有 `no-store`/生产缓存头语义与媒体撤权即时性。
+- 测试：`tests/test_006a_r3_projection_cache.py`（publish→ETag/版本变化、rollback、archive 失效、缓存命中与无效化）；内容回归 26 passed。
+
 ## 后续阶段（尚未实施）
 
-- P0 余项：公开读取按 release generation 的 ETag/读模型缓存；内容表 `schema_version` 列与 DB 约束；历史 `*_bak_009`/重复回执归档；关系索引的发布前硬门禁/影响提示 UI。
+- P0 余项：内容表 `schema_version` 列与 DB 约束；历史 `*_bak_009`/重复回执归档；关系索引的发布前硬门禁/影响提示 UI；跨实例共享缓存/失效（如引入 Redis/PostgreSQL 读模型）。
 - P1：CMS `page` 迁为统一注册类型、页面/typed/作品共用候选/审批/发布/回滚/计划发布服务；翻译组 + fallback；Studio 全量 schema 驱动表单。
 - P2：PostgreSQL 多实例路径、物化公开读模型/搜索索引、Webhook/内容运营指标、审计链与队列告警。
 - 回滚：本增量可单独 revert；FAQ/consult_rule 数据仍存于既有内容表，无新增表/迁移；如需隐藏新类型，从注册表/`ENTITY_TYPES` 移除并停止发布即可，历史已发布内容按统一撤权/回滚处理。

@@ -692,8 +692,16 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if typed:
             payload["typed"] = typed["typed"]
             payload["page"]["typed"] = typed["typed"]
-        representation = hashlib.sha256(json.dumps({"revision": site["revision"], "route": normalized, "page": page, "typed": typed}, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
-        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-{normalized.strip("/") or "home"}-{representation}"'
+        content_version = content_store.projection_version(binding.site_id, chosen)
+        representation = hashlib.sha256(
+            json.dumps(
+                {"revision": site["revision"], "contentVersion": content_version, "route": normalized, "page": page, "typed": typed},
+                ensure_ascii=False,
+                sort_keys=True,
+                default=str,
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-c{content_version[:8]}-{normalized.strip("/") or "home"}-{representation}"'
         headers = {"Cache-Control": cache, "ETag": etag}
         if not dynamic and request.headers.get("if-none-match") == etag:
             return Response(status_code=304, headers=headers)

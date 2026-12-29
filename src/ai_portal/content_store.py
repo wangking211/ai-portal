@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import secrets
@@ -129,8 +130,25 @@ class ContentStore:
         self._local = threading.local()
         self.faculty_source = faculty_source or UnavailableFacultySource()
         self.offer_source = offer_source or UnavailableOfferSource()
+        self._public_cache: dict[tuple[str, str, str | None], tuple[str, list[dict[str, Any]]]] = {}
+        self._public_cache_lock = threading.Lock()
         self.migration_report = migrate_content_scope(conn)
         self.ensure_relations()
+
+    def projection_version(self, site_id: str, locale: str) -> str:
+        """Stable version for published projections: changes on publish/rollback/unpublish/withdraw."""
+        try:
+            rows = self.conn.execute(
+                "SELECT entity_id, generation, current_release_id, updated_at FROM content_release_pointers "
+                "WHERE site_id = ? AND locale = ? ORDER BY entity_id",
+                (site_id, locale),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return "legacy"
+        encoded = "|".join(
+            f"{row['entity_id']}:{row['generation']}:{row['current_release_id'] or ''}:{row['updated_at']}" for row in rows
+        )
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:20]
 
     def ensure_relations(self) -> None:
         """Backfill the derived relation index once for upgraded databases."""
@@ -205,6 +223,10 @@ class ContentStore:
             raise
         else:
             self.conn.commit()
+            cache = getattr(self, "_public_cache", None)
+            if cache is not None:
+                with self._public_cache_lock:
+                    cache.clear()
         finally:
             self._local.depth = 0
 
@@ -1196,6 +1218,13 @@ class ContentStore:
     """
 
     def published_bindings(self, site_id: str, locale: str, *, entity_type: str | None = None) -> list[dict[str, Any]]:
+        version = self.projection_version(site_id, locale)
+        cache_key = (site_id, locale, entity_type)
+        with self._public_cache_lock:
+            cached = self._public_cache.get(cache_key)
+            if cached is not None and cached[0] == version:
+                # Shallow list copy protects the cache entry from caller list mutations; payload dicts stay read-only.
+                return list(cached[1])
         rows = self.conn.execute(
             self._PUBLIC_RELEASE_SQL + " ORDER BY r.ordering, r.slug",
             (site_id, locale),
@@ -1207,7 +1236,11 @@ class ContentStore:
             item = self.public_from_release(row, site_id=site_id)
             if item:
                 items.append(item)
-        return items
+        with self._public_cache_lock:
+            if len(self._public_cache) >= 128:
+                self._public_cache.pop(next(iter(self._public_cache)))
+            self._public_cache[cache_key] = (version, items)
+        return list(items)
 
     def published_by_slug(self, site_id: str, locale: str, slug: str) -> dict[str, Any] | None:
         rows = self.conn.execute(self._PUBLIC_RELEASE_SQL + " AND r.slug = ?", (site_id, locale, slug)).fetchall()
