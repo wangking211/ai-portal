@@ -19,7 +19,7 @@ from .content_import import catalog_hash, dry_run_catalog, import_catalog_draft
 from .content_authz import public_payload
 from .content_public import draft_detail_payload
 from .content_store import TEMPLATE_SCOPE, ContentBusy, ContentConflict, ContentStore, SourceLocked, locked_source_fields
-from .content_types import ENTITY_STATES, ENTITY_TYPES
+from .content_types import ENTITY_STATES, ENTITY_TYPES, validate_typed_payload
 from .sanitize import sanitize_text
 
 
@@ -520,6 +520,57 @@ def register_content_routes(
             return no_store(result, 409 if result.get("conflicts") else 400)
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="content_import_draft")
         return no_store(result)
+
+    @app.post("/api/admin/sites/{site_id}/content/batch-precheck")
+    async def precheck_content_batch(request: Request, site_id: str):
+        """Validate many draft payloads per row without writing or publishing anything."""
+        session, user = require_perm(request, "site.draft")
+        require_csrf(request, session)
+        site = site_scope_or_404(site_id, user, session)
+        payload = await request.json()
+        if payload.get("publish") is True or str(payload.get("mode") or "").lower() == "publish":
+            raise HTTPException(status_code=400, detail="batch publish is not allowed")
+        items = payload.get("items")
+        if not isinstance(items, list) or not items or len(items) > 50:
+            raise HTTPException(status_code=422, detail="items required (1-50)")
+        locale = str(payload.get("locale") or site["locale"] or "zh-CN")
+        scope = owner_scope(site["tenant_id"], site["organization_id"] or session["organization_id"])
+        seen_slugs: set[tuple[str, str]] = set()
+        results = []
+        for index, item in enumerate(items):
+            errors: list[dict[str, str]] = []
+            entity_type = None
+            if not isinstance(item, dict):
+                errors.append({"field": "item", "message": "item must be an object"})
+            else:
+                entity_type = str(item.get("type") or "")
+                typed = item.get("payload")
+                if entity_type not in ENTITY_TYPES:
+                    errors.append({"field": "type", "message": "unsupported entity type"})
+                elif not isinstance(typed, dict):
+                    errors.append({"field": "payload", "message": "payload must be an object"})
+                elif entity_type == "faculty_profile" and not is_platform(user) and "tenant_admin" not in user["roles"]:
+                    errors.append({"field": "type", "message": "faculty profile requires authorized owner"})
+                else:
+                    try:
+                        cleaned = validate_typed_payload(entity_type, typed)
+                    except ValueError as exc:
+                        field = str(exc).split(" ", 1)[0] or "payload"
+                        errors.append({"field": field, "message": str(exc)[:200]})
+                    else:
+                        slug = str(cleaned.get("slug") or "")
+                        key = (entity_type, slug)
+                        if key in seen_slugs:
+                            errors.append({"field": "payload.slug", "message": "duplicate slug in batch"})
+                        seen_slugs.add(key)
+                        exists = conn.execute(
+                            "SELECT 1 FROM content_entities WHERE owner_scope = ? AND entity_type = ? AND locale = ? AND stable_slug = ?",
+                            (scope, entity_type, locale, slug),
+                        ).fetchone()
+                        if exists:
+                            errors.append({"field": "payload.slug", "message": "slug already exists in this scope"})
+            results.append({"index": index, "ok": not errors, "type": entity_type, "errors": errors})
+        return no_store({"siteId": site_id, "ok": all(row["ok"] for row in results), "publishAllowed": False, "items": results})
 
     async def _transition(request: Request, entity_id: str, *, perm: str, from_states: set[str], to_state: str):
         session, user = require_perm(request, perm)
