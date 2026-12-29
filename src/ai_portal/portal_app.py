@@ -38,6 +38,14 @@ from .portal_store import PortalStore, PublishBlocked
 from .sanitize import sanitize_contact, sanitize_text
 from .seed import seed_portal
 from .content_public import apply_content_refs, overlay_public_typed, typed_sitemap_routes
+from .activation_routes import register_activation_routes
+from .unified_activation import (
+    ActivationInvalid,
+    ISOLATED_UNIFIED,
+    read_public_snapshot,
+    resolve_public_page,
+    writer_mode_for_site,
+)
 from .content_routes import register_content_routes
 from .content_store import ContentStore, build_content_sources
 from .consult import recommend as recommend_consultation
@@ -537,6 +545,23 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     if query:
                         location = f"{location}?{query}"
                     return RedirectResponse(location, status_code=308)
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and not path.endswith("/activation/rollback"):
+            parts = path.split("/")
+            legacy_site_write = (
+                len(parts) >= 6
+                and parts[1:4] == ["api", "admin", "sites"]
+                and parts[5] in {"draft", "pages", "config", "imports", "submit", "reject", "publish", "rollback"}
+            )
+            showcase_legacy_write = path.startswith("/api/workspace/works") or path.startswith("/api/admin/works")
+            try:
+                if legacy_site_write and writer_mode_for_site(conn, parts[4]) == ISOLATED_UNIFIED:
+                    return JSONResponse({"detail": "legacy_writer_disabled_in_unified_mode"}, status_code=409)
+                if showcase_legacy_write and conn.execute(
+                    "SELECT 1 FROM site_activation_roots WHERE writer_mode = ? LIMIT 1", (ISOLATED_UNIFIED,)
+                ).fetchone():
+                    return JSONResponse({"detail": "legacy_writer_disabled_in_unified_mode"}, status_code=409)
+            except sqlite3.OperationalError:
+                pass
         response = await call_next(request)
         for key, value in SECURITY_HEADERS.items():
             response.headers.setdefault(key, value)
@@ -620,6 +645,31 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if binding.surface != "public" and not (settings.dev_single_host and binding.host in SINGLE_HOSTS):
             raise HTTPException(status_code=404, detail="unknown host")
         chosen = _public_locale(binding, locale)
+        try:
+            snapshot = read_public_snapshot(conn, binding.site_id, chosen)
+        except ActivationInvalid as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        if snapshot.get("writerMode") == ISOLATED_UNIFIED:
+            cfg = snapshot["manifest"].get("siteConfig") or {}
+            payload = {
+                "siteId": binding.site_id,
+                "locale": chosen,
+                "theme": cfg.get("theme"),
+                "navigation": showcase_nav(cfg.get("navigation") or [], settings.showcase_enabled),
+                "brand": cfg.get("brand"),
+                "icp": cfg.get("icp"),
+                "copyright": cfg.get("copyright"),
+                "defaultSeo": cfg.get("defaultSeo"),
+                "schemaVersion": snapshot["manifest"].get("schemaVersion", 1),
+                "revision": snapshot["generation"],
+                "availableLocales": [chosen],
+                "canonical": canonical_for(binding, "/"),
+                "generation": snapshot["generation"],
+            }
+            headers = {"Cache-Control": "no-store", "ETag": f'"portal-{binding.site_id}-{chosen}-g{snapshot["generation"]}-{snapshot["manifestDigest"][:16]}"'}
+            if request.method == "HEAD":
+                return Response(status_code=200, headers=headers)
+            return JSONResponse(payload, headers=headers)
         site = cached_published_site(binding.site_id, chosen)
         if not site:
             raise HTTPException(status_code=404, detail="unpublished")
@@ -652,6 +702,68 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="invalid route") from exc
         chosen = _public_locale(binding, locale)
+        try:
+            snapshot = read_public_snapshot(conn, binding.site_id, chosen)
+        except ActivationInvalid as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        if snapshot.get("writerMode") == ISOLATED_UNIFIED:
+            try:
+                resolved = resolve_public_page(conn, snapshot, normalized)
+            except ActivationInvalid as exc:
+                raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+            if not resolved:
+                raise HTTPException(status_code=404, detail="page not found")
+            cfg = resolved["siteConfig"]
+            page = resolved["page"]
+            page_media = media_map_for(binding.site_id, {normalized: page}, preview=False)
+            dynamic = any(block.get("type") == "content_ref" for block in page.get("blocks") or [])
+            cache = "no-store" if dynamic else ("public, max-age=60" if settings.app_env == "production" else "no-store")
+            root_canonical = canonical_for(binding, "/")
+            payload = {
+                "siteId": binding.site_id,
+                "locale": chosen,
+                "revision": snapshot["generation"],
+                "route": normalized,
+                "page": page,
+                "site": {
+                    "brand": cfg.get("brand"),
+                    "theme": cfg.get("theme"),
+                    "navigation": showcase_nav(cfg.get("navigation") or [], settings.showcase_enabled),
+                    "icp": cfg.get("icp"),
+                    "copyright": cfg.get("copyright"),
+                    "locale": chosen,
+                    "workspaceUrl": approved_workspace_url(cfg),
+                    "mobileNav": (profile_for_site(binding.site_id) or profile_for_theme(str(cfg.get("theme") or "")) or {}).get("mobileNav")
+                    or [
+                        {"label": "首页", "path": "/"},
+                        {"label": "培养", "path": "/programs"},
+                        {"label": "课程", "path": "/courses"},
+                        {"label": "咨询", "path": "/contact"},
+                    ],
+                    "layout": (profile_for_site(binding.site_id) or profile_for_theme(str(cfg.get("theme") or "")) or {}).get("layout") or "institutional",
+                    "youthGate": binding.site_id == "youth-ai",
+                },
+                "media": page_media,
+                "canonical": canonical_for(binding, normalized),
+                "languages": {chosen: root_canonical},
+                "robots": "index,follow" if settings.app_env == "production" else "noindex,nofollow",
+                "generation": snapshot["generation"],
+            }
+            representation = hashlib.sha256(
+                json.dumps(
+                    {"generation": snapshot["generation"], "manifestDigest": snapshot["manifestDigest"], "route": normalized, "page": page, "media": page_media},
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    default=str,
+                ).encode("utf-8")
+            ).hexdigest()[:16]
+            etag = f'"portal-{binding.site_id}-{chosen}-g{snapshot["generation"]}-{snapshot["manifestDigest"][:12]}-{normalized.strip("/") or "home"}-{representation}"'
+            headers = {"Cache-Control": cache, "ETag": etag}
+            if not dynamic and cache != "no-store" and request.headers.get("if-none-match") == etag:
+                return Response(status_code=304, headers=headers)
+            if request.method == "HEAD":
+                return Response(status_code=200, headers=headers)
+            return JSONResponse(payload, headers=headers)
         site = cached_published_site(binding.site_id, chosen)
         if not site:
             raise HTTPException(status_code=404, detail="unpublished")
@@ -2301,6 +2413,16 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         has_perm=has_perm,
         accessible_sites=accessible_sites,
         preview_secret=hmac_secret,
+    )
+    register_activation_routes(
+        app,
+        settings=settings,
+        conn=conn,
+        require_session=require_session,
+        require_perm=require_perm,
+        require_csrf=require_csrf,
+        require_site_permission=require_site_permission,
+        has_perm=has_perm,
     )
     register_showcase_routes(
         app,
