@@ -1,0 +1,124 @@
+{
+  "sites": [
+    {
+      "siteId": "education",
+      "isolatedHost": "education.r5.portal.test",
+      "plannedProductionHost": "mizhike.com",
+      "wave": 1,
+      "courseRef": "GEN-101",
+      "programRef": "PR-01",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "siteId": "ai-engineer",
+      "isolatedHost": "ai-engineer.r5.portal.test",
+      "plannedProductionHost": "engineer.mizhike.com",
+      "wave": 1,
+      "courseRef": "GEN-104",
+      "programRef": "PR-05",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "siteId": "college-talent",
+      "isolatedHost": "college-talent.r5.portal.test",
+      "plannedProductionHost": "college.mizhike.com",
+      "wave": 1,
+      "courseRef": "VOC-101",
+      "programRef": "PR-10",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "siteId": "enterprise-ai",
+      "isolatedHost": "enterprise-ai.r5.portal.test",
+      "plannedProductionHost": "enterprise.mizhike.com",
+      "wave": 1,
+      "courseRef": "ENT-101",
+      "programRef": "PR-18",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "siteId": "career-skills",
+      "isolatedHost": "career-skills.r5.portal.test",
+      "plannedProductionHost": "skills.mizhike.com",
+      "wave": 2,
+      "courseRef": "GEN-101",
+      "programRef": "PR-03",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "siteId": "educator-ai",
+      "isolatedHost": "educator-ai.r5.portal.test",
+      "plannedProductionHost": "educator.mizhike.com",
+      "wave": 2,
+      "courseRef": "TCH-101",
+      "programRef": "PR-16",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "siteId": "global-education",
+      "isolatedHost": "global-education.r5.portal.test",
+      "plannedProductionHost": "global.mizhike.com",
+      "wave": 2,
+      "courseRef": "INT-101",
+      "programRef": "PR-14",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "siteId": "youth-ai",
+      "isolatedHost": "youth-ai.r5.portal.test",
+      "plannedProductionHost": "youth.mizhike.com",
+      "wave": 2,
+      "courseRef": "SCH-101",
+      "programRef": "PR-07",
+      "operations": [
+        "course",
+        "program"
+      ],
+      "mode": "TEST_FIXTURE_ONLY",
+      "productionActivation": false,
+      "status": "NOT_RUN"
+    }
+  ]
+}

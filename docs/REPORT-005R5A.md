@@ -5,6 +5,7 @@
 - 005R5 基线：`fcbd7ab05c1acc6848cf0f0523dfce4986aa37fd`；A0 报告修正/配置导入：`36cf807`；R5A 实施提交：`4f02b47`（`4f02b47e6ed8a211c720057f1122ddeb77e6be00`）；最终 R5A 浏览器/扫描 evidence 的 testedSha：`4f02b47e6ed8a211c720057f1122ddeb77e6be00`（`evidence/005r5a-run-meta.json`；runId `8042a0b4490f3dec`，buildId `xrz2gUq_1r5ZMxPkjVZpf`，功能结果 19/19 `PASS_FIXTURE`，128/128 路由行 `PASS_FIXTURE`，`evidence scan passed`）；性能脚本修复提交 `ed0fd4f`（仅 `r5a_perf_breakdown.py` fixture subject id，性能 evidence testedSha `ed0fd4f1558edb0a046a1b5b38fcf24240e9ce65`）；本报告/验收表紧随其后的文档提交不计入受测代码变更。
 - 部署：**无生产部署**。未修改生产 DNS、认证、feature flags、内容、真实媒体或师生资料；R5A harness 全部为 `TEST_FIXTURE_ONLY`、`APP_ENV=test`、显式 `AI_PORTAL_R5A_FIXTURE=1`、loopback `127.0.0.1`、`<siteId>.r5.portal.test` 严格 allowlist。生产默认 **NO_GO**。
 - 验收矩阵：`tests/acceptance-005r5a.csv`（37 项，逐项回填）。
+- 006A-00 基线 CI 事实回填（仅文档/配置，不改历史 evidence）：GitHub Actions run `52320281814`，head `159fbad902a02d72ea33b05a2c1a5cf15b826fb5`，5/5 jobs success；Python `219 passed / 1 skipped / 892 warnings`（skip 为 `tests/test_005r4_catalog.py` 中仅 `AI_PORTAL_BENCH=1` 才运行的 benchmark 测试，属显式门控非失败；warnings 为依赖弃用/测试环境提示，无失败且不改变门禁）；concurrency 独立 3×14 passed；wheel smoke、frontend lint/typecheck/build、browser 003/005R3/005R5A 与三套 evidence scan、isolated HTTPS/TLS、staging gate 成功；artifact `portal-browser-e2e 18061635998`、`portal-tls-e2e 18061766784`。CI 以 job 状态/日志为准，未下载原始 artifact，不将各本地 SHA 混写为同 SHA 全通过；TLS 三次同 SHA、真实设备与 owner SLA 签核仍为 blocker（见 A8-01）。
 - 机器/环境（本地证据）：Windows 10（10.0.19045）AMD64，Python 3.12.9，SQLite 3.45.3，Node 24.15.0，本地 Chromium（Playwright；另支持 Edge fallback）；CI 环境为 Linux/Python 3.12/Node 22/Chromium（新提交 CI 未观测，见 A8-01）。
 
 ## 状态汇总
@@ -116,7 +117,7 @@
 
 ### 签核与 CI/TLS 状态
 
-- 本提交的本地证据完整（见上）；但 **未观测到最终 tested SHA 的 5-job CI run**，也无三次同 SHA 严格 TLS（真实证书校验/撤权时延）与 ownerSLA 签核；`ownerSlaApproved=false` 延续。对应 A8-01 `BLOCKED`，生产默认 `NO_GO`。
+- 本提交的本地证据完整（见上）；006A-00 审计事实：`main` 最新 CI run `52320281814`（head `159fbad`）5/5 jobs success（Python 219 passed/1 skipped/892 warnings，并发 3×14 passed，wheel smoke、frontend、browser 003/005R3/005R5A+三套扫描、TLS、staging gate 成功；artifact `portal-browser-e2e 18061635998`、`portal-tls-e2e 18061766784` 未过期）。但本地证据 testedSha `4f02b47`（浏览器/扫描）与 `ed0fd4f`（性能）不同，CI 通过的 `159fbad` 为报告/矩阵文档提交；仍无三次同 SHA 严格 TLS（每次完整 reset、真实证书校验/撤权时延）与 ownerSLA 签核；`ownerSlaApproved=false` 延续。对应 A8-01 `BLOCKED`，生产默认 `NO_GO`。
 - 本地全量证据：`runId=8042a0b4490f3dec`、`buildId=xrz2gUq_1r5ZMxPkjVZpf`、`testedSha=4f02b47...`；`005r5a-e2e-results.json` 19/19 `PASS_FIXTURE`（含失败自检单独文件），`005r5a-route-results.json` 128/128 `PASS_FIXTURE`，`scan-summary-005r5a.json` `ok=true`；性能 JSON 的 testedSha 为 `ed0fd4f...`（仅性能脚本修复，前端/浏览器代码未变）。
 - 已知边界：Windows 本地 Chromium 在 128 条路由长跑后出现过程序/浏览器内存累积导致的 context 关闭崩溃，因此 e2e 在路由矩阵与功能流之间重启 Chromium（`4f02b47`）；重启后的最终全量本地运行通过。该重启不跳过任何路由或断言；CI Linux Chromium 仍待同 SHA 运行确认。
 - 既有 CI24 run `52287263778`（`fcbd7ab`）5/5 success 仅属于 005R5 基线，不作为 005R5A 新提交的同 SHA 证明；本地 `scan_evidence.py --profile 005r5a` 通过见 `evidence/scan-summary-005r5a.json`。
