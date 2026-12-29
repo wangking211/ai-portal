@@ -217,7 +217,7 @@ def test_006a_source_manifest_contracts_block_all_real_sources():
 
 
 def test_006a_real_lead_outbox_worker_fails_closed_blocked_real_source():
-    result = subprocess.run(
+    default_env = subprocess.run(
         [sys.executable, str(ROOT / "scripts/lead_outbox_worker.py")],
         cwd=ROOT,
         capture_output=True,
@@ -225,6 +225,24 @@ def test_006a_real_lead_outbox_worker_fails_closed_blocked_real_source():
         timeout=30,
         env={"PYTHONUTF8": "1"},
     )
-    assert result.returncode == 2
-    assert "BLOCKED_REAL_SOURCE" in result.stdout
-    assert "no request sent" in result.stdout
+    assert default_env.returncode == 2
+    assert "NO_GO" in default_env.stdout and "no request sent" in default_env.stdout
+    test_env = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/lead_outbox_worker.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        env={"PYTHONUTF8": "1", "APP_ENV": "test"},
+    )
+    assert test_env.returncode == 2
+    assert "BLOCKED_REAL_SOURCE" in test_env.stdout and "no request sent" in test_env.stdout
+    disabled = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/lead_outbox_worker.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        env={"PYTHONUTF8": "1", "APP_ENV": "test", "AI_PORTAL_LEAD_HANDOFF_ENABLED": "1"},
+    )
+    assert disabled.returncode == 2 and "no request sent" in disabled.stdout

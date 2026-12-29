@@ -1,0 +1,89 @@
+{
+  "mode": "TEST_FIXTURE_ONLY",
+  "contractStatus": "PROPOSED_OWNER_APPROVAL_REQUIRED",
+  "submit": {
+    "schemaVersion": "1",
+    "eventId": "fixture-submit",
+    "operation": "submit",
+    "sourceSystem": "ai-portal",
+    "siteId": "ai-engineer",
+    "consentId": "fixture-consent",
+    "consentVersion": 1,
+    "noticeVersion": "fixture-v1",
+    "occurredAt": "2026-12-29T00:00:00Z",
+    "consent": true,
+    "purposeCode": "education-consultation",
+    "contact": {
+      "email": "learner@example.test"
+    },
+    "intent": {
+      "sourceCourseId": "fixture-course",
+      "sourceRevision": "1"
+    },
+    "attribution": {
+      "landingPath": "/courses/fixture",
+      "utmSource": "fixture"
+    }
+  },
+  "withdraw": {
+    "schemaVersion": "1",
+    "eventId": "fixture-withdraw",
+    "operation": "withdraw",
+    "sourceSystem": "ai-portal",
+    "siteId": "ai-engineer",
+    "consentId": "fixture-consent",
+    "consentVersion": 2,
+    "occurredAt": "2026-12-29T00:05:00Z"
+  },
+  "accepted": {
+    "httpStatus": 201,
+    "body": {
+      "receiptRef": "fixture-receipt",
+      "state": "accepted",
+      "sourceLeadRef": "fixture-lead",
+      "consentVersion": 1,
+      "currentConsentVersion": 1,
+      "currentConsentState": "active"
+    }
+  },
+  "withdrawn": {
+    "httpStatus": 200,
+    "body": {
+      "receiptRef": "fixture-withdraw-receipt",
+      "state": "withdrawn_confirmed",
+      "consentVersion": 2,
+      "currentConsentVersion": 2,
+      "currentConsentState": "withdrawn"
+    }
+  },
+  "pending": {
+    "httpStatus": 202,
+    "body": {
+      "receiptRef": "fixture-pending",
+      "state": "pending",
+      "consentVersion": 1
+    }
+  },
+  "invalidLegacySubmit": {
+    "schemaVersion": "1",
+    "eventId": "fixture-submit",
+    "operation": "submit",
+    "sourceSystem": "ai-portal",
+    "siteId": "ai-engineer",
+    "consentId": "fixture-consent",
+    "consentVersion": 1,
+    "noticeVersion": "fixture-v1",
+    "occurredAt": "2026-12-29T00:00:00Z",
+    "consent": true,
+    "purposeCode": "education-consultation",
+    "intent": {
+      "sourceCourseId": "fixture-course",
+      "sourceRevision": "1"
+    },
+    "attribution": {
+      "landingPath": "/courses/fixture",
+      "utmSource": "fixture"
+    },
+    "contactEncrypted": "fixture-not-real-ciphertext"
+  }
+}

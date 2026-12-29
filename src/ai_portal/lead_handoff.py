@@ -20,6 +20,7 @@ credentials remain BLOCKED_REAL_SOURCE until a signed source contract exists.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 import httpx
+
+from .source_http import request_id, response_within_limit, validate_source_base
 
 HANDOFF_VERSION = "portal.lead.handoff/v1"
 EVENT_SCHEMA_VERSION = "1"
@@ -48,10 +51,106 @@ class LeadHandoffError(ValueError):
 
 @dataclass(frozen=True)
 class DeliveryOutcome:
-    kind: str  # accepted | retryable | needs_review | schema_mismatch
+    kind: str  # accepted | retryable | pending | withdrawn_confirmed | needs_review | schema_mismatch
     source_lead_id: str | None = None
     code: str = ""
     retry_after: float | None = None
+    state: str | None = None
+    receipt_ref: str | None = None
+    current_consent_version: int | None = None
+    current_consent_state: str | None = None
+
+
+def canonical_json(value: Any) -> str:
+    """Wire v1 canonical JSON: UTF-8, stable key order, no NaN/Infinity, compact separators."""
+    if isinstance(value, float) and (value != value or value in {float("inf"), float("-inf")}):
+        raise ValueError("non-finite number")
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def payload_hash(value: Any) -> str:
+    import hashlib
+
+    return "sha256:" + hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
+
+
+WIRE_SUBMIT_FIELDS = {
+    "schemaVersion", "eventId", "operation", "sourceSystem", "siteId", "consentId", "consentVersion",
+    "noticeVersion", "occurredAt", "consent", "purposeCode", "contact", "intent", "attribution",
+}
+WIRE_WITHDRAW_FIELDS = {
+    "schemaVersion", "eventId", "operation", "sourceSystem", "siteId", "consentId", "consentVersion", "occurredAt",
+}
+
+
+def _wire_receipt_fields(body: dict[str, Any]) -> dict[str, Any]:
+    fields: dict[str, Any] = {}
+    receipt = body.get("receiptRef")
+    if isinstance(receipt, str) and receipt and len(receipt) <= 200:
+        fields["receipt_ref"] = receipt
+    current_version = body.get("currentConsentVersion")
+    if isinstance(current_version, int) and not isinstance(current_version, bool):
+        fields["current_consent_version"] = current_version
+    current_state = body.get("currentConsentState")
+    if current_state in {"active", "withdrawn"}:
+        fields["current_consent_state"] = current_state
+    return fields
+
+
+def parse_wire_response(status_code: int, body: Any, *, operation: str = "submit", retry_after: Any = None) -> DeliveryOutcome:
+    """Parse LEAD_WIRE_V1 response by HTTP status + explicit state + operation.
+
+    - 201/200 accepted only for submit with non-empty sourceLeadRef;
+    - 200 withdrawn_confirmed never requires sourceLeadRef (submit or withdraw);
+    - 202 pending is waiting, never accepted;
+    - rejected/409/4xx/5xx/redirect map to human review or bounded retry.
+    """
+    if status_code in {301, 302, 303, 307, 308}:
+        return DeliveryOutcome(kind="needs_review", code="redirect_rejected")
+    if status_code == 429:
+        return DeliveryOutcome(kind="retryable", code="http_429", retry_after=_retry_after_seconds(retry_after))
+    if 500 <= status_code <= 599:
+        return DeliveryOutcome(kind="retryable", code=f"http_{status_code}", retry_after=_retry_after_seconds(retry_after))
+    if status_code in {401, 403}:
+        return DeliveryOutcome(kind="needs_review", code=f"http_{status_code}")
+    if status_code == 408:
+        return DeliveryOutcome(kind="retryable", code="timeout")
+    if status_code not in {200, 201, 202}:
+        return DeliveryOutcome(kind="needs_review", code=f"http_{status_code}")
+    if not isinstance(body, dict):
+        return DeliveryOutcome(kind="schema_mismatch", code="response_schema")
+    allowed = WIRE_SUBMIT_FIELDS if operation == "submit" else WIRE_WITHDRAW_FIELDS
+    if operation == "submit":
+        accepted_body_allowed = ({"receiptRef", "state", "sourceLeadRef", "consentVersion", "currentConsentVersion", "currentConsentState"} | allowed)
+        if set(body) - accepted_body_allowed:
+            return DeliveryOutcome(kind="schema_mismatch", code="response_unknown_field")
+    else:
+        withdraw_body_allowed = ({"receiptRef", "state", "consentVersion", "currentConsentVersion", "currentConsentState"} | allowed)
+        if set(body) - withdraw_body_allowed:
+            return DeliveryOutcome(kind="schema_mismatch", code="response_unknown_field")
+    state = body.get("state")
+    receipt = body.get("receiptRef")
+    if not isinstance(receipt, str) or not receipt.strip() or len(receipt) > 200:
+        return DeliveryOutcome(kind="schema_mismatch", code="response_receipt")
+    extras = _wire_receipt_fields(body)
+    if status_code == 202 or state == "pending":
+        if state != "pending" or status_code != 202:
+            return DeliveryOutcome(kind="schema_mismatch", code="response_pending_status")
+        return DeliveryOutcome(kind="pending", code="pending", state="pending", **extras)
+    if state == "withdrawn_confirmed":
+        if status_code != 200:
+            return DeliveryOutcome(kind="schema_mismatch", code="response_withdraw_status")
+        return DeliveryOutcome(kind="withdrawn_confirmed", code="withdrawn_confirmed", state="withdrawn_confirmed", **extras)
+    if state == "rejected":
+        return DeliveryOutcome(kind="needs_review", code="source_rejected", state="rejected", **extras)
+    if state != "accepted":
+        return DeliveryOutcome(kind="schema_mismatch", code="response_state")
+    if operation != "submit" or status_code not in {200, 201}:
+        return DeliveryOutcome(kind="schema_mismatch", code="response_operation_state")
+    source_lead_ref = body.get("sourceLeadRef")
+    if not isinstance(source_lead_ref, str) or not source_lead_ref.strip() or len(source_lead_ref) > 200:
+        return DeliveryOutcome(kind="schema_mismatch", code="response_source_ref")
+    return DeliveryOutcome(kind="accepted", source_lead_id=source_lead_ref, code="accepted", state="accepted", **extras)
 
 
 def _retry_after_seconds(value: Any) -> float | None:
@@ -81,6 +180,94 @@ def classify_status(status_code: int, *, retry_after: Any = None, source_lead_id
     if status_code in {400, 404, 409, 422}:
         return DeliveryOutcome(kind="schema_mismatch", code=f"http_{status_code}")
     return DeliveryOutcome(kind="needs_review", code=f"http_{status_code}")
+
+
+class HttpLeadTransport:
+    """Gated real HTTP transport for LEAD_WIRE_V1 (default-off; tests use loopback only)."""
+
+    def __init__(
+        self,
+        base: str,
+        service_token: str,
+        *,
+        audience: str = "ai-portal",
+        timeout_seconds: float = 5.0,
+        path: str = "/api/integrations/portal/v1/lead-events",
+        allowed_hosts: tuple[str, ...] = (),
+    ) -> None:
+        if not service_token:
+            raise ValueError("service token required")
+        self.origin = validate_source_base(base, allowed_hosts=allowed_hosts)
+        self.service_token = service_token
+        self.audience = audience
+        self.timeout_seconds = float(timeout_seconds)
+        self.path = path
+
+    def _headers(self, idempotency_key: str) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self.service_token}",
+            "X-Portal-Audience": self.audience,
+            "X-Request-Id": request_id(),
+            "Accept": "application/json",
+            "Idempotency-Key": idempotency_key,
+        }
+
+    def deliver(self, payload: dict[str, Any], *, idempotency_key: str) -> DeliveryOutcome:
+        operation = str(payload.get("operation") or "submit")
+        try:
+            response = httpx.post(
+                self.origin + self.path,
+                json=payload,
+                headers=self._headers(idempotency_key),
+                timeout=self.timeout_seconds,
+                follow_redirects=False,
+            )
+        except httpx.TimeoutException:
+            return DeliveryOutcome(kind="retryable", code="timeout")
+        except httpx.HTTPError:
+            return DeliveryOutcome(kind="retryable", code="network_error")
+        if 300 <= response.status_code < 400:
+            return DeliveryOutcome(kind="needs_review", code="redirect_rejected")
+        if not response_within_limit(response):
+            return DeliveryOutcome(kind="schema_mismatch", code="response_too_large")
+        retry_after = response.headers.get("retry-after") if getattr(response, "headers", None) else None
+        if response.status_code == 429 or response.status_code >= 500:
+            return parse_wire_response(response.status_code, None, operation=operation, retry_after=retry_after)
+        try:
+            body = response.json()
+        except ValueError:
+            return DeliveryOutcome(kind="schema_mismatch", code="response_json")
+        return parse_wire_response(response.status_code, body, operation=operation, retry_after=retry_after)
+
+    def __call__(self, payload: dict[str, Any], *, idempotency_key: str) -> DeliveryOutcome:
+        return self.deliver(payload, idempotency_key=idempotency_key)
+
+    def query(self, event_id: str, *, operation: str = "submit") -> DeliveryOutcome:
+        from urllib.parse import quote
+
+        try:
+            response = httpx.get(
+                f"{self.origin}{self.path}/{quote(event_id, safe='')}",
+                headers=self._headers(f"query:{event_id}"),
+                timeout=self.timeout_seconds,
+                follow_redirects=False,
+            )
+        except httpx.TimeoutException:
+            return DeliveryOutcome(kind="retryable", code="timeout")
+        except httpx.HTTPError:
+            return DeliveryOutcome(kind="retryable", code="network_error")
+        if 300 <= response.status_code < 400:
+            return DeliveryOutcome(kind="needs_review", code="redirect_rejected")
+        if not response_within_limit(response):
+            return DeliveryOutcome(kind="schema_mismatch", code="response_too_large")
+        retry_after = response.headers.get("retry-after") if getattr(response, "headers", None) else None
+        if response.status_code == 429 or response.status_code >= 500:
+            return parse_wire_response(response.status_code, None, operation=operation, retry_after=retry_after)
+        try:
+            body = response.json()
+        except ValueError:
+            return DeliveryOutcome(kind="schema_mismatch", code="response_json")
+        return parse_wire_response(response.status_code, body, operation=operation, retry_after=retry_after)
 
 
 def _utcnow(now: datetime | None = None) -> datetime:
@@ -136,38 +323,37 @@ def retention_deadline(now: datetime | None = None, *, days: int = HANDOFF_RETEN
     return _iso(_utcnow(now) + timedelta(days=int(days)))
 
 
-def build_handoff_payload(outbox: sqlite3.Row, lead: sqlite3.Row) -> dict[str, Any]:
-    """Minimal cross-source proposal payload; contact is the controlled ciphertext only."""
+def build_handoff_payload(outbox: sqlite3.Row, lead: sqlite3.Row, contact: dict[str, str] | None = None) -> dict[str, Any]:
+    """LEAD_WIRE_V1 submit payload. Contact must be resolved from controlled encrypted storage by the BFF."""
+    if not isinstance(contact, dict) or not (contact.get("email") or contact.get("phone")):
+        raise ValueError("contact required")
+    allowed_contact = {key: value for key, value in contact.items() if key in {"email", "phone"} and isinstance(value, str) and value.strip()}
+    if not allowed_contact:
+        raise ValueError("contact required")
     consent_id = _lead_value(lead, "consent_id") or lead["lead_id"]
     consent_version = int(_lead_value(lead, "consent_version", 1) or 1)
     payload: dict[str, Any] = {
         "schemaVersion": EVENT_SCHEMA_VERSION,
         "eventId": outbox["event_id"],
-        "leadId": lead["lead_id"],
         "operation": "submit",
         "sourceSystem": "ai-portal",
         "siteId": lead["site_id"],
-        "tenantRef": lead["tenant_id"],
         "consentId": consent_id,
         "consentVersion": consent_version,
-        "purpose": lead["purpose"],
-        "purposeCode": "education-consultation",
-        "contactEncrypted": lead["contact_encrypted"],
         "noticeVersion": _lead_value(lead, "notice_version"),
-        "consentAt": lead["consent_at"],
         "occurredAt": lead["consent_at"],
         "consent": True,
-        "version": HANDOFF_VERSION,
-        "idempotencyKey": outbox["idempotency_key"],
+        "purposeCode": "education-consultation",
+        "contact": allowed_contact,
     }
     if lead["site_id"] == "youth-ai":
-        # Creation already required guardian consent for youth-ai; never stored as free text.
-        payload["guardianConsent"] = True
+        # Creation already required guardian consent for youth-ai; real minor pilot remains disabled.
+        payload["attribution"] = {"landingPath": "/youth-gate"}
     return payload
 
 
 def build_withdraw_payload(outbox: sqlite3.Row, lead: sqlite3.Row, *, occurred_at: str | None = None) -> dict[str, Any]:
-    """Withdrawal payload contains no contact, purpose or receipt data."""
+    """Withdrawal payload contains no contact, purpose, tenant/lead ids or receipt data."""
     consent_id = _lead_value(lead, "consent_id") or lead["lead_id"]
     consent_version = int(_lead_value(lead, "consent_version", 2) or 2)
     return {
@@ -176,12 +362,9 @@ def build_withdraw_payload(outbox: sqlite3.Row, lead: sqlite3.Row, *, occurred_a
         "operation": "withdraw",
         "sourceSystem": "ai-portal",
         "siteId": lead["site_id"],
-        "tenantRef": lead["tenant_id"],
         "consentId": consent_id,
         "consentVersion": consent_version,
         "occurredAt": occurred_at or _lead_value(lead, "consent_withdrawn_at") or _iso(_utcnow()),
-        "version": HANDOFF_VERSION,
-        "idempotencyKey": outbox["idempotency_key"],
     }
 
 
@@ -272,10 +455,10 @@ def record_withdrawal(conn: sqlite3.Connection, lead_id: str, *, now: datetime |
     max_attempt = conn.execute("SELECT COALESCE(MAX(attempt), 0) AS n FROM handoff_attempts WHERE lead_id = ?", (lead_id,)).fetchone()["n"]
     conn.execute(
         """
-        INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-        VALUES (?, ?, 'queued', NULL, NULL, ?, ?)
+        INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id, event_id, operation)
+        VALUES (?, ?, 'queued', NULL, NULL, ?, ?, ?, 'withdraw')
         """,
-        (lead_id, int(max_attempt) + 1, f"{idem}#withdraw", str(uuid.uuid4())),
+        (lead_id, int(max_attempt) + 1, f"{idem}#withdraw", str(uuid.uuid4()), withdraw_event_id),
     )
     return {"leadId": lead_id, "handoffStatus": "withdrawn", "withdrawOutboxId": withdraw_event_id}
 
@@ -305,10 +488,10 @@ def requeue_for_retry(
         max_attempt = conn.execute("SELECT COALESCE(MAX(attempt), 0) AS n FROM handoff_attempts WHERE lead_id = ?", (lead_id,)).fetchone()["n"]
         conn.execute(
             """
-            INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-            VALUES (?, ?, 'queued', NULL, NULL, ?, ?)
+            INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id, event_id, operation)
+            VALUES (?, ?, 'queued', NULL, NULL, ?, ?, ?, 'handoff')
             """,
-            (lead_id, int(max_attempt) + 1, attempt_idempotency_key, str(uuid.uuid4())),
+            (lead_id, int(max_attempt) + 1, attempt_idempotency_key, str(uuid.uuid4()), outbox["event_id"]),
         )
         conn.execute(
             "UPDATE lead_outbox SET state = 'queued', lease_owner = NULL, lease_expires_at = NULL WHERE event_id = ?",
@@ -353,10 +536,10 @@ def manual_takeover(
             max_attempt = conn.execute("SELECT COALESCE(MAX(attempt), 0) AS n FROM handoff_attempts WHERE lead_id = ?", (lead_id,)).fetchone()["n"]
             conn.execute(
                 """
-                INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-                VALUES (?, ?, 'queued', NULL, NULL, ?, ?)
+                INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id, event_id, operation)
+                VALUES (?, ?, 'queued', NULL, NULL, ?, ?, ?, 'handoff')
                 """,
-                (lead_id, int(max_attempt) + 1, f"{outbox['idempotency_key']}#manual{int(max_attempt) + 1}", str(uuid.uuid4())),
+                (lead_id, int(max_attempt) + 1, f"{outbox['idempotency_key']}#manual{int(max_attempt) + 1}", str(uuid.uuid4()), outbox["event_id"]),
             )
             conn.execute(
                 "UPDATE lead_outbox SET state = 'queued', lease_owner = NULL, lease_expires_at = NULL WHERE event_id = ?",
@@ -385,15 +568,23 @@ def manual_takeover(
     return {"leadId": lead_id, "handoffStatus": new_status, "actor": actor, "at": _iso(stamp)}
 
 
+def _attempt_scope(operation: str) -> str:
+    if operation == "withdraw":
+        return "lead_id = ? AND event_id = ?"
+    return "lead_id = ? AND (event_id = ? OR event_id IS NULL)"
+
+
 def _next_attempt(conn: sqlite3.Connection, outbox: sqlite3.Row, *, operation: str, reclaiming: bool) -> int:
+    scope = _attempt_scope(operation)
+    scope_params = (outbox["lead_id"], outbox["event_id"])
     latest = conn.execute(
-        "SELECT * FROM handoff_attempts WHERE lead_id = ? ORDER BY attempt DESC LIMIT 1",
-        (outbox["lead_id"],),
+        f"SELECT * FROM handoff_attempts WHERE {scope} ORDER BY attempt DESC LIMIT 1",
+        scope_params,
     ).fetchone()
     if latest is not None and latest["state"] == "queued" and not reclaiming:
         conn.execute(
-            "UPDATE handoff_attempts SET state = 'delivering', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
-            (outbox["lead_id"], latest["attempt"]),
+            "UPDATE handoff_attempts SET state = 'delivering', error = NULL, next_retry_at = NULL, event_id = COALESCE(event_id, ?), operation = COALESCE(operation, ?) WHERE lead_id = ? AND attempt = ?",
+            (outbox["event_id"], operation, outbox["lead_id"], latest["attempt"]),
         )
         return int(latest["attempt"])
     if latest is not None and latest["state"] == "delivering":
@@ -406,10 +597,10 @@ def _next_attempt(conn: sqlite3.Connection, outbox: sqlite3.Row, *, operation: s
     key_suffix = "#withdraw" if operation == "withdraw" else ""
     conn.execute(
         """
-        INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-        VALUES (?, ?, 'delivering', NULL, NULL, ?, ?)
+        INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id, event_id, operation)
+        VALUES (?, ?, 'delivering', NULL, NULL, ?, ?, ?, ?)
         """,
-        (outbox["lead_id"], attempt_no, f"{outbox['idempotency_key']}{key_suffix}#a{attempt_no}", str(uuid.uuid4())),
+        (outbox["lead_id"], attempt_no, f"{outbox['idempotency_key']}{key_suffix}#a{attempt_no}", str(uuid.uuid4()), outbox["event_id"], operation),
     )
     return attempt_no
 
@@ -428,6 +619,7 @@ def process_event(
     retry_after_cap_seconds: float = DEFAULT_RETRY_AFTER_CAP_SECONDS,
     jitter: Callable[[float], float] | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
+    contact_resolver: Callable[[sqlite3.Row], dict[str, str] | None] | None = None,
 ) -> dict[str, Any]:
     now_dt = _utcnow(now)
     stamp = _iso(now_dt)
@@ -467,8 +659,8 @@ def process_event(
             conn.commit()
             return {"eventId": outbox_event_id, "leadId": lead["lead_id"], "state": "skipped_not_withdrawn"}
         latest = conn.execute(
-            "SELECT * FROM handoff_attempts WHERE lead_id = ? ORDER BY attempt DESC LIMIT 1",
-            (lead["lead_id"],),
+            f"SELECT * FROM handoff_attempts WHERE {_attempt_scope(operation)} ORDER BY attempt DESC LIMIT 1",
+            (lead["lead_id"], outbox_event_id),
         ).fetchone()
         if not reclaiming and latest is not None and latest["state"] == "retry_wait":
             due = _parse(latest["next_retry_at"])
@@ -484,7 +676,15 @@ def process_event(
         )
         if operation == "handoff":
             conn.execute("UPDATE leads SET status = 'delivering' WHERE lead_id = ?", (lead["lead_id"],))
-        payload = build_withdraw_payload(outbox, lead, occurred_at=stamp) if operation == "withdraw" else build_handoff_payload(outbox, lead)
+        payload: dict[str, Any] | None
+        if operation == "withdraw":
+            payload = build_withdraw_payload(outbox, lead, occurred_at=stamp)
+        else:
+            contact = contact_resolver(lead) if contact_resolver is not None else None
+            try:
+                payload = build_handoff_payload(outbox, lead, contact)
+            except ValueError:
+                payload = None
         lead_id = lead["lead_id"]
         idempotency_key = outbox["idempotency_key"]
         conn.commit()
@@ -494,17 +694,22 @@ def process_event(
     _emit(on_event, action="outbox_deliver", leadId=lead_id, eventId=outbox_event_id, state="delivering", attempt=attempt_no, operation=operation, fencingToken=token)
 
     # Step 2: network call strictly outside any DB lock.
-    try:
-        outcome = transport(payload, idempotency_key=idempotency_key)
-    except (TimeoutError, httpx.TimeoutException):
-        outcome = DeliveryOutcome(kind="retryable", code="timeout")
-    except (OSError, httpx.HTTPError):
-        outcome = DeliveryOutcome(kind="retryable", code="network_error")
-    except Exception:
-        outcome = DeliveryOutcome(kind="schema_mismatch", code="transport_error")
-    if not isinstance(outcome, DeliveryOutcome):
+    if payload is None:
+        outcome = DeliveryOutcome(kind="schema_mismatch", code="contact_unavailable")
+    else:
+        try:
+            outcome = transport(payload, idempotency_key=idempotency_key)
+        except (TimeoutError, httpx.TimeoutException):
+            outcome = DeliveryOutcome(kind="retryable", code="timeout")
+        except (OSError, httpx.HTTPError):
+            outcome = DeliveryOutcome(kind="retryable", code="network_error")
+        except Exception:
+            outcome = DeliveryOutcome(kind="schema_mismatch", code="transport_error")
+    if not isinstance(outcome, DeliveryOutcome) or outcome.kind not in {"accepted", "retryable", "pending", "withdrawn_confirmed", "needs_review", "schema_mismatch"}:
         outcome = DeliveryOutcome(kind="schema_mismatch", code="invalid_outcome")
-    if outcome.kind == "accepted" and (not isinstance(outcome.source_lead_id, str) or not outcome.source_lead_id.strip()):
+    if outcome.kind == "accepted" and operation == "handoff" and (
+        not isinstance(outcome.source_lead_id, str) or not outcome.source_lead_id.strip()
+    ):
         outcome = DeliveryOutcome(kind="schema_mismatch", code="schema_mismatch")
 
     # Step 3: finalize in a short transaction; fencing token protects against stale workers.
@@ -532,8 +737,8 @@ def process_event(
 
         def handle_retryable() -> dict[str, Any] | None:
             used = conn.execute(
-                "SELECT COUNT(*) AS n FROM handoff_attempts WHERE lead_id = ? AND state NOT IN ('queued', 'cancelled')",
-                (lead_id,),
+                f"SELECT COUNT(*) AS n FROM handoff_attempts WHERE {_attempt_scope(operation)} AND state NOT IN ('queued', 'cancelled')",
+                (lead_id, outbox_event_id),
             ).fetchone()["n"]
             if int(used) >= int(max_attempts):
                 conn.execute(
@@ -573,7 +778,7 @@ def process_event(
             return {"eventId": outbox_event_id, "leadId": lead_id, "state": "retry_wait", "attempt": attempt_no, "nextRetryAt": next_at, "code": code or "retryable"}
 
         if operation == "withdraw":
-            if outcome.kind == "accepted":
+            if outcome.kind in {"accepted", "withdrawn_confirmed"}:
                 conn.execute(
                     "UPDATE handoff_attempts SET state = 'accepted', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
                     (lead_id, attempt_no),
@@ -583,7 +788,7 @@ def process_event(
                 clear_lease()
                 final_state = "withdrawn_confirmed"
                 _emit(on_event, action="outbox_withdraw_confirmed", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, operation=operation)
-            elif outcome.kind == "retryable":
+            elif outcome.kind in {"retryable", "pending"}:
                 result = handle_retryable()
                 if result is not None:
                     conn.commit()
@@ -609,6 +814,13 @@ def process_event(
                 )
                 final_state = "late_accepted_withdrawn"
                 _emit(on_event, action="outbox_late_accepted", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, code="late_accepted_ignored")
+            elif outcome.kind == "withdrawn_confirmed":
+                conn.execute(
+                    "UPDATE handoff_attempts SET state = 'withdrawn_confirmed', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
+                    (lead_id, attempt_no),
+                )
+                final_state = "withdrawn_confirmed"
+                _emit(on_event, action="outbox_withdraw_confirmed", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, operation=operation)
             else:
                 conn.execute(
                     "UPDATE handoff_attempts SET state = 'cancelled', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
@@ -617,9 +829,9 @@ def process_event(
                 final_state = "cancelled_withdrawn"
             conn.execute("UPDATE lead_outbox SET state = 'cancelled' WHERE event_id = ? AND state NOT IN ('accepted')", (outbox_event_id,))
             conn.execute(
-                "UPDATE leads SET status = 'withdrawn', consent_state = CASE WHEN consent_state = 'withdrawn_confirmed' THEN 'withdrawn_confirmed' ELSE 'withdrawn' END, "
+                "UPDATE leads SET status = 'withdrawn', consent_state = CASE WHEN consent_state = 'withdrawn_confirmed' OR ? = 'withdrawn_confirmed' THEN 'withdrawn_confirmed' ELSE 'withdrawn' END, "
                 "consent_withdrawn_at = COALESCE(consent_withdrawn_at, ?) WHERE lead_id = ?",
-                (stamp, lead_id),
+                (final_state, stamp, lead_id),
             )
             clear_lease()
         elif outcome.kind == "accepted":
@@ -632,7 +844,17 @@ def process_event(
             clear_lease()
             final_state = "accepted"
             _emit(on_event, action="outbox_accepted", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no)
-        elif outcome.kind == "retryable":
+        elif outcome.kind == "withdrawn_confirmed":
+            conn.execute(
+                "UPDATE handoff_attempts SET state = 'withdrawn_confirmed', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
+                (lead_id, attempt_no),
+            )
+            conn.execute("UPDATE lead_outbox SET state = 'cancelled' WHERE event_id = ?", (outbox_event_id,))
+            conn.execute("UPDATE leads SET status = 'withdrawn', consent_state = 'withdrawn_confirmed', consent_withdrawn_at = COALESCE(consent_withdrawn_at, ?) WHERE lead_id = ?", (stamp, lead_id))
+            clear_lease()
+            final_state = "withdrawn_confirmed"
+            _emit(on_event, action="outbox_withdraw_confirmed", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, code="withdrawn_confirmed")
+        elif outcome.kind in {"retryable", "pending"}:
             result = handle_retryable()
             if result is not None:
                 conn.commit()
@@ -669,6 +891,7 @@ def process_outbox(
     jitter: Callable[[float], float] | None = None,
     limit: int = 20,
     on_event: Callable[[dict[str, Any]], None] | None = None,
+    contact_resolver: Callable[[sqlite3.Row], dict[str, str] | None] | None = None,
 ) -> list[dict[str, Any]]:
     """Select fair due events: queued, due retry_wait, or expired delivering leases."""
     stamp = _iso(_utcnow(now))
@@ -683,7 +906,8 @@ def process_outbox(
               AND NOT EXISTS (
                 SELECT 1 FROM handoff_attempts a
                 WHERE a.lead_id = o.lead_id
-                  AND a.attempt = (SELECT MAX(attempt) FROM handoff_attempts WHERE lead_id = o.lead_id)
+                  AND a.event_id = o.event_id
+                  AND a.operation = o.operation
                   AND a.state = 'retry_wait'
                   AND a.next_retry_at IS NOT NULL
                   AND a.next_retry_at > ?
@@ -711,6 +935,7 @@ def process_outbox(
                 retry_after_cap_seconds=retry_after_cap_seconds,
                 jitter=jitter,
                 on_event=on_event,
+                contact_resolver=contact_resolver,
             )
         )
     return results

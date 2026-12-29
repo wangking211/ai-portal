@@ -9,11 +9,9 @@ from pathlib import Path
 from ai_portal.lead_handoff import (
     build_withdraw_payload,
     classify_status,
-    process_event,
-    process_outbox,
     purge_expired_leads,
 )
-from tests.test_006a_leads import CORP, T0, _attempts, _client, _create, _lead, _outbox
+from tests.test_006a_leads import CORP, T0, _attempts, _client, _create, _lead, _outbox, pe as process_event, po as process_outbox
 
 ROOT = Path(__file__).resolve().parents[1]
 

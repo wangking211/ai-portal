@@ -1,0 +1,11 @@
+{
+  "mode": "TEST_FIXTURE_ONLY",
+  "submit": {
+    "canonical": "{\"attribution\":{\"landingPath\":\"/courses/fixture\",\"utmSource\":\"fixture\"},\"consent\":true,\"consentId\":\"fixture-consent\",\"consentVersion\":1,\"contact\":{\"email\":\"learner@example.test\"},\"eventId\":\"fixture-submit\",\"intent\":{\"sourceCourseId\":\"fixture-course\",\"sourceRevision\":\"1\"},\"noticeVersion\":\"fixture-v1\",\"occurredAt\":\"2026-12-29T00:00:00Z\",\"operation\":\"submit\",\"purposeCode\":\"education-consultation\",\"schemaVersion\":\"1\",\"siteId\":\"ai-engineer\",\"sourceSystem\":\"ai-portal\"}",
+    "sha256": "sha256:ca906a317593a6105dade0fc4fcf2338842f7824a1291d71874cbbd367d678cd"
+  },
+  "withdraw": {
+    "canonical": "{\"consentId\":\"fixture-consent\",\"consentVersion\":2,\"eventId\":\"fixture-withdraw\",\"occurredAt\":\"2026-12-29T00:05:00Z\",\"operation\":\"withdraw\",\"schemaVersion\":\"1\",\"siteId\":\"ai-engineer\",\"sourceSystem\":\"ai-portal\"}",
+    "sha256": "sha256:bcbbf0f2fc0ab03df89fcf762d4423b5c193bf3597789ecb45b6b2693a1c05bc"
+  }
+}

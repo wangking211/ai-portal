@@ -74,15 +74,16 @@ def test_006a_r1_lead_event_fixture_and_portal_payloads_match_contract():
         "consent_version": 2,
         "consent_withdrawn_at": "2026-12-29T00:05:00Z",
     }
-    submit_payload = build_handoff_payload(outbox, lead)
+    submit_payload = build_handoff_payload(outbox, lead, {"email": "fixture@example.test"})
     assert submit_payload["schemaVersion"] == "1" and submit_payload["operation"] == "submit"
     assert submit_payload["sourceSystem"] == "ai-portal" and submit_payload["siteId"] == "ai-engineer"
     assert submit_payload["consentId"] == "consent-1" and submit_payload["consentVersion"] == 2
     assert submit_payload["noticeVersion"] == "portal-privacy-v1" and submit_payload["consent"] is True
     assert submit_payload["occurredAt"] == "2026-12-29T00:00:00Z"
-    assert submit_payload["contactEncrypted"] == "gAAAA-ciphertext"
-    assert "contact" not in submit_payload and "咨询合成课程" not in json.dumps(submit_payload)
-    assert submit_payload["idempotencyKey"] == "idem-1"
+    assert submit_payload["contact"] == {"email": "fixture@example.test"}
+    assert not ({"contactEncrypted", "tenantRef", "leadId", "purpose", "version", "idempotencyKey"} & set(submit_payload))
+    assert "咨询合成课程" not in json.dumps(submit_payload)
+    assert "gAAAA-ciphertext" not in json.dumps(submit_payload)
     assert not ({"chat", "transcript", "grades", "idCard", "receiptToken"} & set(submit_payload))
 
     withdraw_payload = build_withdraw_payload(outbox, lead)
@@ -90,8 +91,8 @@ def test_006a_r1_lead_event_fixture_and_portal_payloads_match_contract():
     assert withdraw_payload["sourceSystem"] == "ai-portal" and withdraw_payload["siteId"] == "ai-engineer"
     assert withdraw_payload["consentId"] == "consent-1" and withdraw_payload["consentVersion"] == 2
     assert withdraw_payload["occurredAt"] == "2026-12-29T00:05:00Z"
-    assert not ({"contact", "contactEncrypted", "purpose", "receiptToken"} & set(withdraw_payload))
-    assert withdraw_payload["idempotencyKey"] == "idem-1"
+    assert set(withdraw_payload) == {"schemaVersion", "eventId", "operation", "sourceSystem", "siteId", "consentId", "consentVersion", "occurredAt"}
+    assert not ({"contact", "contactEncrypted", "purpose", "receiptToken", "idempotencyKey", "tenantRef"} & set(withdraw_payload))
 
 
 def test_006a_r1_frontend_proxy_allows_consult_route_only_as_public_post():

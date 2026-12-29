@@ -10,8 +10,8 @@ from ai_portal.lead_handoff import (
     DeliveryOutcome,
     build_handoff_payload,
     classify_status,
-    process_event,
-    process_outbox,
+    process_event as _process_event,
+    process_outbox as _process_outbox,
 )
 from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
 from tests.helpers import bind_session, csrf_token
@@ -20,6 +20,20 @@ CORP = {"Host": "www.example.test"}
 LAB = {"Host": "lab.example.test"}
 NOTICE = "portal-privacy-v1"
 T0 = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+
+
+def fixture_contact(lead):
+    return {"email": "fixture@example.test"}
+
+
+def pe(conn, event_id, transport, **kwargs):
+    kwargs.setdefault("contact_resolver", fixture_contact)
+    return _process_event(conn, event_id, transport, **kwargs)
+
+
+def po(conn, transport, **kwargs):
+    kwargs.setdefault("contact_resolver", fixture_contact)
+    return _process_outbox(conn, transport, **kwargs)
 
 
 def _client(settings):
@@ -86,12 +100,14 @@ def test_006a_lead_consent_idempotency_scope_and_minimal_payload(settings):
     other_site = _create(client, "lead-idem-1", "13800138000", host=LAB)
     assert other_site.status_code == 202 and other_site.json()["leadId"] != body["leadId"]
 
-    # Cross-source payload is minimal: controlled ciphertext only, no plaintext contact.
-    payload = build_handoff_payload(outbox, lead)
-    assert payload["leadId"] == body["leadId"] and payload["siteId"] == "corporate"
-    assert payload["contactEncrypted"] and "13800138000" not in json.dumps(payload)
-    assert payload["noticeVersion"] == NOTICE and payload["version"] == "portal.lead.handoff/v1"
-    assert payload["idempotencyKey"] == "lead-idem-1"
+    # Wire v1 submit payload: BFF-resolved contact only; no local ciphertext/tenantRef/leadId/free-text purpose.
+    payload = build_handoff_payload(outbox, lead, {"email": "fixture@example.test"})
+    assert payload["siteId"] == "corporate" and payload["consentId"] == body["leadId"]
+    assert payload["contact"] == {"email": "fixture@example.test"}
+    assert payload["noticeVersion"] == NOTICE and payload["schemaVersion"] == "1"
+    assert payload["operation"] == "submit" and payload["sourceSystem"] == "ai-portal"
+    assert not {"contactEncrypted", "tenantRef", "leadId", "purpose", "consentAt", "version", "idempotencyKey"} & set(payload)
+    assert "13800138000" not in json.dumps(payload)
     assert not {"chat", "transcript", "grades", "idCard", "receiptToken"} & set(payload)
 
 
@@ -106,38 +122,42 @@ def test_006a_lead_retry_backoff_dead_letter_and_review_branches(settings):
     calls: list[dict] = []
     outcomes: list = [classify_status(429, retry_after="30"), classify_status(503), TimeoutError("timeout"), classify_status(202, source_lead_id="src-lead-1")]
 
+    seen_keys: list[str] = []
+
     def transport(payload, *, idempotency_key):
         calls.append(payload)
+        seen_keys.append(idempotency_key)
         outcome = outcomes.pop(0)
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
 
-    first = process_event(conn, event_id, transport, now=T0, base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
+    first = pe(conn, event_id, transport, now=T0, base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
     assert first["state"] == "retry_wait" and first["nextRetryAt"] == "2026-12-29T12:00:30Z"
     assert first["code"] == "http_429"
     assert _lead(app, lead_id)["status"] == "retry_wait" and _outbox(app, lead_id)["state"] == "retry_wait"
 
-    not_due = process_event(conn, event_id, transport, now=T0 + timedelta(seconds=10), base_seconds=10, jitter=lambda delay: 0)
+    not_due = pe(conn, event_id, transport, now=T0 + timedelta(seconds=10), base_seconds=10, jitter=lambda delay: 0)
     assert not_due["state"] == "not_due" and len(calls) == 1
 
-    second = process_event(conn, event_id, transport, now=T0 + timedelta(seconds=30), base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
+    second = pe(conn, event_id, transport, now=T0 + timedelta(seconds=30), base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
     assert second["state"] == "retry_wait" and second["attempt"] == 2 and second["code"] == "http_503"
     assert second["nextRetryAt"] == "2026-12-29T12:00:50Z"  # 12:00:30 + 10 * 2^1
 
-    third = process_event(conn, event_id, transport, now=T0 + timedelta(seconds=60), base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
+    third = pe(conn, event_id, transport, now=T0 + timedelta(seconds=60), base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
     assert third["state"] == "retry_wait" and third["attempt"] == 3 and third["code"] == "timeout"
     assert third["nextRetryAt"] == "2026-12-29T12:01:40Z"  # 12:01:00 + 10 * 2^2
 
-    fourth = process_event(conn, event_id, transport, now=T0 + timedelta(seconds=140), base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
+    fourth = pe(conn, event_id, transport, now=T0 + timedelta(seconds=140), base_seconds=10, max_backoff_seconds=120, jitter=lambda delay: 0)
     assert fourth["state"] == "accepted" and fourth["attempt"] == 4
     lead = _lead(app, lead_id)
     assert lead["status"] == "accepted" and lead["external_ref"] == "src-lead-1"
     assert _outbox(app, lead_id)["state"] == "accepted"
     assert [row["state"] for row in _attempts(app, lead_id)] == ["retry_wait", "retry_wait", "retry_wait", "accepted"]
-    assert len(calls) == 4 and calls[0]["idempotencyKey"] == "retry-lead-1"
+    assert len(calls) == 4 and all(key == "retry-lead-1" for key in seen_keys)
+    assert calls[0]["contact"] == {"email": "fixture@example.test"} and calls[0]["operation"] == "submit"
     # Accepted events are not resent.
-    assert process_event(conn, event_id, transport, now=T0 + timedelta(seconds=500))["state"] == "skipped"
+    assert pe(conn, event_id, transport, now=T0 + timedelta(seconds=500))["state"] == "skipped"
 
     # Exhausting retries enters dead-letter with fixed codes and no contact plaintext.
     created2 = _create(client, "dead-lead-1", "13900139002")
@@ -149,7 +169,7 @@ def test_006a_lead_retry_backoff_dead_letter_and_review_branches(settings):
         return classify_status(500)
 
     for index in range(3):
-        result = process_event(
+        result = pe(
             conn, event2, always_500, now=T0 + timedelta(seconds=1000 * index),
             max_attempts=3, base_seconds=1, on_event=events.append,
         )
@@ -171,12 +191,12 @@ def test_006a_lead_retry_backoff_dead_letter_and_review_branches(settings):
         created3 = _create(client, key, contact)
         lead3 = created3.json()["leadId"]
         event3 = _outbox(app, lead3)["event_id"]
-        result3 = process_event(conn, event3, lambda payload, *, idempotency_key, _o=outcome: _o, now=T0)
+        result3 = pe(conn, event3, lambda payload, *, idempotency_key, _o=outcome: _o, now=T0)
         assert result3["state"] == "needs_review"
         assert _lead(app, lead3)["status"] == "needs_review"
         assert _outbox(app, lead3)["state"] == "needs_review"
         assert _attempts(app, lead3)[-1]["error"] == expected_code
-        assert process_event(conn, event3, lambda payload, *, idempotency_key: outcome, now=T0)["state"] == "skipped"
+        assert pe(conn, event3, lambda payload, *, idempotency_key: outcome, now=T0)["state"] == "skipped"
 
 
 def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
@@ -194,7 +214,7 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
         calls.append(payload)
         return classify_status(500)
 
-    assert process_event(conn, event_id, retry_transport, now=T0)["state"] == "retry_wait"
+    assert pe(conn, event_id, retry_transport, now=T0)["state"] == "retry_wait"
     withdrawn = client.post("/api/public/leads/withdraw", headers=CORP, json={"receiptToken": receipt})
     assert withdrawn.status_code == 200 and withdrawn.json()["handoffStatus"] == "withdrawn"
     assert _lead(app, lead_id)["status"] == "withdrawn" and _lead(app, lead_id)["consent_state"] == "withdrawn"
@@ -202,7 +222,7 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
     assert _outbox(app, lead_id, "withdraw")["state"] == "queued"
     handoff_attempts = [row for row in _attempts(app, lead_id) if "#withdraw" not in row["idempotency_key"]]
     assert all(row["state"] == "cancelled" for row in handoff_attempts)
-    assert process_event(conn, event_id, retry_transport, now=T0 + timedelta(seconds=10000))["state"] == "skipped"
+    assert pe(conn, event_id, retry_transport, now=T0 + timedelta(seconds=10000))["state"] == "skipped"
     assert len(calls) == 1
     replay = _create(client, "withdraw-wait-1", "13700137001")
     assert replay.json()["handoffStatus"] == "withdrawn"
@@ -218,7 +238,7 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
         assert response.status_code == 200
         return classify_status(202, source_lead_id="src-late-1")
 
-    late = process_event(conn, event2, withdraw_during_call, now=T0)
+    late = pe(conn, event2, withdraw_during_call, now=T0)
     assert late["state"] == "late_accepted_withdrawn"
     lead2_row = _lead(app, lead2)
     assert lead2_row["status"] == "withdrawn" and lead2_row["consent_state"] == "withdrawn"
@@ -261,7 +281,7 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
     created3 = _create(client, "manual-resolve-1", "13700137003")
     lead3 = created3.json()["leadId"]
     event3 = _outbox(app, lead3)["event_id"]
-    assert process_event(conn, event3, lambda payload, *, idempotency_key: classify_status(403), now=T0)["state"] == "needs_review"
+    assert pe(conn, event3, lambda payload, *, idempotency_key: classify_status(403), now=T0)["state"] == "needs_review"
     invalid = operator_client.post(
         f"/api/admin/leads/{lead3}/takeover",
         cookies={SESSION_COOKIE: operator},
@@ -289,7 +309,7 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
     created4 = _create(client, "manual-retry-1", "13700137004")
     lead4 = created4.json()["leadId"]
     event4 = _outbox(app, lead4)["event_id"]
-    assert process_event(conn, event4, lambda payload, *, idempotency_key: classify_status(401), now=T0)["state"] == "needs_review"
+    assert pe(conn, event4, lambda payload, *, idempotency_key: classify_status(401), now=T0)["state"] == "needs_review"
     retried = operator_client.post(
         f"/api/admin/leads/{lead4}/takeover",
         cookies={SESSION_COOKIE: operator},
@@ -299,7 +319,7 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
     assert retried.status_code == 202 and retried.json()["handoffStatus"] == "queued"
     assert _lead(app, lead4)["status"] == "pending" and _outbox(app, lead4)["state"] == "queued"
     assert _lead(app, lead4)["external_ref"] is None
-    accepted = process_event(conn, event4, lambda payload, *, idempotency_key: classify_status(202, source_lead_id="src-manual-1"), now=T0)
+    accepted = pe(conn, event4, lambda payload, *, idempotency_key: classify_status(202, source_lead_id="src-manual-1"), now=T0)
     assert accepted["state"] == "accepted" and _lead(app, lead4)["external_ref"] == "src-manual-1"
     # Existing admin handoff endpoint also rejects withdrawn leads and accepts valid requeues.
     withdrawn_retry = operator_client.post(
@@ -312,6 +332,6 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
     # process_outbox drives queued rows in one pass (synthetic transport double).
     created5 = _create(client, "batch-outbox-1", "13700137005")
     lead5 = created5.json()["leadId"]
-    results = process_outbox(conn, lambda payload, *, idempotency_key: classify_status(202, source_lead_id="src-batch-1"), now=T0)
+    results = po(conn, lambda payload, *, idempotency_key: classify_status(202, source_lead_id="src-batch-1"), now=T0)
     assert any(item.get("leadId") == lead5 and item.get("state") == "accepted" for item in results)
     assert _lead(app, lead5)["status"] == "accepted"

@@ -115,6 +115,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     app.state.content = content_store
     app.state.db = conn
     app.state.directory = directory
+    app.state.lead_fernet = fernet
 
     def request_host(request: Request) -> str:
         internal_host = request.headers.get("x-portal-site-host")
@@ -1992,6 +1993,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     retention_until,
                 ),
             )
+            handoff_event_id = str(uuid.uuid4())
             conn.execute(
                 """
                 INSERT INTO lead_outbox (
@@ -1999,14 +2001,14 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                   lease_owner, lease_expires_at, fencing_token, updated_at
                 ) VALUES (?, ?, ?, ?, 'handoff', ?, ?, 'queued', ?, NULL, NULL, 0, ?)
                 """,
-                (str(uuid.uuid4()), lead_id, binding.tenant_id, binding.site_id, idem, body_hash, now, now),
+                (handoff_event_id, lead_id, binding.tenant_id, binding.site_id, idem, body_hash, now, now),
             )
             conn.execute(
                 """
-                INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-                VALUES (?, 1, 'queued', NULL, NULL, ?, ?)
+                INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id, event_id, operation)
+                VALUES (?, 1, 'queued', NULL, NULL, ?, ?, ?, 'handoff')
                 """,
-                (lead_id, idem, str(uuid.uuid4())),
+                (lead_id, idem, str(uuid.uuid4()), handoff_event_id),
             )
             conn.commit()
         except Exception:
