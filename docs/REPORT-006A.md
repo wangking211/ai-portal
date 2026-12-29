@@ -3,7 +3,7 @@
 - 日期：2026-12-29
 - 任务包：`AP-PORTAL-006A_Multisite_Operations_Real_Source_AI_Consultation_TaskPack_V1.0.zip`
 - 基线：`159fbad902a02d72ea33b05a2c1a5cf15b826fb5`（已推送 `origin/main`，CI run `52320281814`，5/5 jobs，仅适用于该 SHA）
-- 本阶段提交（`main` 本地，尚未推送/未观察到新 SHA CI）：`e3862f9`（PR-0）、`34034f6`（PR-1）、`d3335dc`（PR-2）、`d56ef1f`（PR-3）、`0cc1a8a`（PR-4），以及本报告/验收矩阵提交（PR-5）。
+- 本阶段提交（已推送 `origin/main`）：`e3862f9`（PR-0）、`34034f6`（PR-1）、`d3335dc`（PR-2）、`d56ef1f`（PR-3）、`0cc1a8a`（PR-4）、`b1dddb9`（PR-5 报告/验收矩阵），以及本次推送状态修订提交。截至本报告未观察到新 SHA 的 5-job CI；`52320281814` 仅适用于 `159fbad`。
 - 环境：隔离 fresh DB、`APP_ENV=test`、显式 `AI_PORTAL_R5A_FIXTURE=1`（浏览器 harness）、loopback `127.0.0.1`、严格 allowlist `<siteId>.r5.portal.test` / `<siteId>.ops.test`（测试内合成 host）、合成数据；本地 Windows 10 / Python 3.12 / Node 24 / Chromium。真实源、真实设备、真实 TLS、生产环境均未使用。
 - 生产状态：**NO_GO**（未授权部署/DNS/认证/feature flag/内容变更；默认关闭全部真实源、showcase 与真实 lead 交接）。
 - 验收矩阵：`tests/acceptance-006a.csv`（40 项，逐项填写 testedSha/evidence/status）。
@@ -91,7 +91,7 @@
 - AICourse / DeepTutor / Career Platform / ai-platform / MindOS 均无 owner/authority/deployedSha/routes/issuer/audience/scope/secretRef/revocation 合同与签核 evidence → `BLOCKED_REAL_SOURCE`（006A-C22/C24/C25/C26/C35 等）；不发送任何真实请求、不伪造许可。
 - iOS Safari / Android Chrome / 微信 WebView 真实设备未提供 → `BLOCKED_DEVICE`（006A-C19）。
 - 三次同 SHA 严格 TLS、owner SLA 签核与生产发布审批缺失 → `BLOCKED` / `NO_GO`（006A-C38/C39/C40）。
-- 新提交尚未推送，未观察到新 SHA 的 5-job CI、三次严格 TLS、真实浏览器/真机 artifact；CI run `52320281814` 仅属于 `159fbad`。
+- 新提交已推送 `origin/main`，但截至本报告未观察到新 SHA 的 5-job CI、三次严格 TLS、真实浏览器/真机 artifact；CI run `52320281814` 仅属于 `159fbad`。
 
 ## 逐 feature 发布/回滚记录（NO_GO）
 
