@@ -1,0 +1,52 @@
+{
+  "identity": {
+    "entryId": "fixture-page-1",
+    "ownerScope": "tenant:fixture/org:fixture",
+    "kind": "page",
+    "locale": "zh-CN",
+    "stableKey": "ai-engineer",
+    "translationGroup": "fixture-ai-engineer"
+  },
+  "revision": {
+    "number": 1,
+    "schemaVersion": "page/v1",
+    "data": {
+      "title": "AI应用开发工程师培养",
+      "seo": {
+        "title": "AI应用开发工程师培养"
+      },
+      "template": "training-landing"
+    },
+    "blocks": [
+      {
+        "id": "hero-1",
+        "kind": "hero",
+        "data": {
+          "headline": "从AI应用基础到工程实践"
+        }
+      },
+      {
+        "id": "outline-1",
+        "kind": "reference_list",
+        "data": {
+          "refs": [
+            {
+              "kind": "course",
+              "entryId": "fixture-e01",
+              "ownerScope": "tenant:fixture/org:fixture",
+              "locale": "zh-CN"
+            }
+          ]
+        }
+      },
+      {
+        "id": "cta-1",
+        "kind": "cta",
+        "data": {
+          "action": "consult",
+          "label": "咨询培养方案"
+        }
+      }
+    ]
+  }
+}

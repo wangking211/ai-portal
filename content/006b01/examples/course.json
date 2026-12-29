@@ -1,0 +1,30 @@
+{
+  "identity": {
+    "entryId": "fixture-e01",
+    "ownerScope": "tenant:fixture/org:fixture",
+    "kind": "course",
+    "locale": "zh-CN",
+    "stableKey": "e01",
+    "translationGroup": "fixture-e01"
+  },
+  "revision": {
+    "number": 1,
+    "schemaVersion": "course/v1",
+    "data": {
+      "title": "AI应用开发工程师基础（待教研核验的测试条目）",
+      "marketingSummary": "课程简介由站点编辑审核",
+      "syllabus": [],
+      "availability": "unverified"
+    },
+    "blocks": [],
+    "source": {
+      "system": "aicourse",
+      "id": "fixture-e01",
+      "revision": "fixture-r1",
+      "authority": "none-fixture",
+      "verifiedAt": "2026-12-29T00:00:00Z",
+      "expiresAt": "2026-12-29T00:00:00Z",
+      "state": "fixture"
+    }
+  }
+}

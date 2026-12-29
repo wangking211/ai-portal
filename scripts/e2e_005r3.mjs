@@ -97,9 +97,13 @@ async function publicCourse(browser) {
   return api;
 }
 
-const browser = await chromium.launch({
-  args: ["--host-resolver-rules=MAP *.portal.test 127.0.0.1", "--proxy-server=direct://", "--proxy-bypass-list=*"],
-});
+const browserArgs = ["--host-resolver-rules=MAP *.portal.test 127.0.0.1", "--proxy-server=direct://", "--proxy-bypass-list=*"];
+let browser;
+try {
+  browser = await chromium.launch({ args: browserArgs });
+} catch {
+  browser = await chromium.launch({ channel: "msedge", args: browserArgs });
+}
 
 try {
   const { context: adminContext, page } = await openStudio(browser, "platformadmin");

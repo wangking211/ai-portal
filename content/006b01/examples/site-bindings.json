@@ -1,0 +1,24 @@
+[
+  {
+    "entryId": "fixture-page-1",
+    "siteId": "fixture-engineering",
+    "locale": "zh-CN",
+    "path": "/training/ai-engineer",
+    "theme": "engineering",
+    "overlay": {
+      "marketingHeadline": "面向工程实战"
+    },
+    "state": "draft"
+  },
+  {
+    "entryId": "fixture-page-1",
+    "siteId": "fixture-campus",
+    "locale": "zh-CN",
+    "path": "/programs/ai-engineer",
+    "theme": "campus",
+    "overlay": {
+      "marketingHeadline": "从课堂走向项目实践"
+    },
+    "state": "draft"
+  }
+]

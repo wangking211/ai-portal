@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portal content envelope proposal (fixture, not wire API)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "identity",
+    "revision"
+  ],
+  "properties": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entryId",
+        "ownerScope",
+        "kind",
+        "locale",
+        "stableKey",
+        "translationGroup"
+      ],
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "ownerScope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "stableKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "translationGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "schemaVersion",
+        "data",
+        "blocks"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "schemaVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "data": {
+          "type": "object"
+        },
+        "blocks": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "system",
+            "id",
+            "revision",
+            "authority",
+            "verifiedAt",
+            "expiresAt",
+            "state"
+          ],
+          "properties": {
+            "system": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "authority": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "verifiedAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "expiresAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "state": {
+              "enum": [
+                "fixture",
+                "verified",
+                "revoked",
+                "expired"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
