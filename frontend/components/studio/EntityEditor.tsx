@@ -40,6 +40,14 @@ const TABS: Record<string, Tab[]> = {
     { id: "rubric", label: "评价" },
     { id: "related", label: "关联课程与方案" },
   ],
+  faq: [
+    { id: "basic", label: "问答" },
+    { id: "source", label: "来源与有效期" },
+  ],
+  consult_rule: [
+    { id: "basic", label: "规则基础" },
+    { id: "refs", label: "候选与排除" },
+  ],
 };
 
 const REQUIRED: Record<string, string[]> = {
@@ -49,6 +57,8 @@ const REQUIRED: Record<string, string[]> = {
   faculty_role: ["title", "expertise", "verificationRequired"],
   faculty_profile: ["approvedBio"],
   project_template: ["title", "brief"],
+  faq: ["question", "approvedAnswer", "approvedAt", "expiry", "reviewStatus"],
+  consult_rule: ["title", "version", "goal"],
 };
 
 type Stage = { id: string; title: string; goal?: string; courseRefs?: string[]; required?: boolean };
@@ -92,7 +102,53 @@ function validate(type: string, draft: Draft): string[] {
     }
   }
   if (type === "product" && !((draft.features as Feature[]) || []).some((item) => item.text.trim())) errors.push("至少一项能力");
+  if (type === "faq" && !Array.isArray(draft.sourceRefs)) errors.push("来源引用必须为 JSON 数组");
+  if (type === "faq" && Array.isArray(draft.sourceRefs) && !draft.sourceRefs.length) errors.push("至少一条来源引用");
+  if (type === "consult_rule") {
+    if (!Array.isArray(draft.audience) || !draft.audience.length) errors.push("受众必须为非空 JSON 数组");
+    if (!Array.isArray(draft.publishedEntityRefs) || !draft.publishedEntityRefs.length) errors.push("至少一个已发布候选引用");
+  }
   return errors;
+}
+
+function JsonField({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  disabled: boolean;
+}) {
+  const [raw, setRaw] = useState(() => JSON.stringify(value ?? [], null, 2));
+  const [invalid, setInvalid] = useState(false);
+  useEffect(() => {
+    setRaw(JSON.stringify(value ?? [], null, 2));
+    setInvalid(false);
+  }, [value]);
+  return (
+    <label className="studio-field">
+      <span>{label}</span>
+      <textarea
+        value={raw}
+        rows={6}
+        disabled={disabled}
+        onChange={(event) => {
+          const next = event.target.value;
+          setRaw(next);
+          try {
+            onChange(JSON.parse(next));
+            setInvalid(false);
+          } catch {
+            setInvalid(true);
+          }
+        }}
+      />
+      {invalid ? <span role="alert">JSON 格式无效，未保存该字段</span> : null}
+    </label>
+  );
 }
 
 export function EntityEditor({
@@ -401,6 +457,40 @@ export function EntityEditor({
         );
       case "project_template:related":
         return [refs("courseRefs", "关联课程", "course"), refs("programRefs", "关联培养方案", "program"), <p key="note" className="muted">项目模板不是学员作品，样例不得作为成果发布。</p>];
+      case "faq:basic":
+        return [
+          text("question", "问题", { maxLength: 160 }),
+          text("approvedAnswer", "已审核回答", { multiline: true, maxLength: 800 }),
+          <p key="note" className="muted">FAQ 复用统一内容信封与发布/回滚流程；公开前仍须审核通过。</p>,
+        ];
+      case "faq:source":
+        return [
+          text("approvedAt", "审核时间（UTC）", { maxLength: 40 }),
+          text("expiry", "有效期至（UTC）", { maxLength: 40 }),
+          <label key="reviewStatus" className="studio-field">
+            <span>审核状态</span>
+            <select value={str(draft.reviewStatus || "draft")} disabled={readOnly} onChange={(event) => set("reviewStatus")(event.target.value)}>
+              <option value="draft">草稿</option>
+              <option value="approved">已审核</option>
+              <option value="retired">已下线</option>
+            </select>
+          </label>,
+          <JsonField key="sourceRefs" label="来源引用 JSON（sourceId / revision / publicUrl）" value={draft.sourceRefs ?? []} onChange={set("sourceRefs")} disabled={readOnly} />,
+        ];
+      case "consult_rule:basic":
+        return [
+          text("title", "规则名称", { maxLength: 120 }),
+          text("version", "规则版本", { maxLength: 64 }),
+          text("goal", "规则目标关键词", { maxLength: 120 }),
+          <JsonField key="audience" label="受众（JSON 字符串数组，例如 转岗学习者）" value={draft.audience ?? []} onChange={set("audience")} disabled={readOnly} />,
+          <JsonField key="prerequisites" label="允许的基础（JSON 数组，可空）" value={draft.prerequisites ?? []} onChange={set("prerequisites")} disabled={readOnly} />,
+        ];
+      case "consult_rule:refs":
+        return [
+          <JsonField key="publishedEntityRefs" label="已发布候选引用（JSON：entityId / revision）" value={draft.publishedEntityRefs ?? []} onChange={set("publishedEntityRefs")} disabled={readOnly} />,
+          <JsonField key="exclusions" label="排除项（JSON 数组，可空）" value={draft.exclusions ?? []} onChange={set("exclusions")} disabled={readOnly} />,
+          <p key="note" className="muted">规则仅从已发布候选选择并返回 consultOnly，不承诺费用/班期/录取；发布后由公开咨询 API 使用。</p>,
+        ];
       default:
         return null;
     }

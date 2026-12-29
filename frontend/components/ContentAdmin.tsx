@@ -29,6 +29,24 @@ export function ContentAdmin({ csrfToken, roles, sites }: { csrfToken: string; r
   const [siteId, setSiteId] = useState(sites[0]?.site_id || "");
   const [locale, setLocale] = useState(sites[0]?.locale || "zh-CN");
   const [type, setType] = useState("");
+  const [typeTabs, setTypeTabs] = useState(TYPE_TABS);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/content/types", { credentials: "include" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { items?: { type: string; label: string }[] } | null) => {
+        if (!active || !body?.items?.length) return;
+        setTypeTabs([
+          { id: "", label: "全部" },
+          ...body.items.map((item) => ({ id: item.type, label: item.label })),
+          { id: "review", label: "审核队列" },
+        ]);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<ContentItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -264,7 +282,7 @@ export function ContentAdmin({ csrfToken, roles, sites }: { csrfToken: string; r
       <h1 className="page-title admin-page-title">内容库</h1>
       <p className="muted">站点从授权列表选择。导入只写草稿；站点覆盖与源修订分开，发布前必须审核候选与私有预览，发布生成不可变快照。</p>
       <nav className="admin-content-tabs" aria-label="内容库分区">
-        {TYPE_TABS.map((tab) => (
+        {typeTabs.map((tab) => (
           <button key={tab.id || "all"} type="button" className={type === tab.id ? "active" : undefined} disabled={busy} onClick={() => changeType(tab.id)}>
             {tab.label}
           </button>

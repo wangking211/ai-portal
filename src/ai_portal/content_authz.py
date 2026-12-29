@@ -370,6 +370,21 @@ _MODULE = {"id": str, "title": str, "hours": str, "summary": str, "objectives": 
 _STAGE = {"id": str, "title": str, "goal": str, "courseRefs": list, "required": bool}
 _RUBRIC = {"criterion": str, "description": str}
 _FAQ = {"q": str, "a": str}
+_SOURCE_REF = {"sourceId": str, "revision": str, "publicUrl": str}
+
+
+def _rule_refs(value: Any) -> list[Any]:
+    items: list[Any] = []
+    for item in value if isinstance(value, list) else []:
+        if isinstance(item, str) and item:
+            items.append(item)
+        elif isinstance(item, dict) and isinstance(item.get("entityId"), str):
+            entry: dict[str, Any] = {"entityId": item["entityId"]}
+            if isinstance(item.get("revision"), (int, float)) and not isinstance(item.get("revision"), bool):
+                entry["revision"] = int(item["revision"])
+            items.append(entry)
+    return items
+
 
 PUBLIC_FIELDS: dict[str, dict[str, Any]] = {
     "course": {
@@ -402,6 +417,16 @@ PUBLIC_FIELDS: dict[str, dict[str, Any]] = {
         "id": str, "slug": str, "title": str, "brief": str, "audience": str, "courseRefs": list, "programRefs": list,
         "taskSteps": list, "deliverables": str, "evidenceRequirements": str,
         "rubric": lambda value: _objects(value, _RUBRIC),
+    },
+    "faq": {
+        "id": str, "slug": str, "question": str, "approvedAnswer": str,
+        "sourceRefs": lambda value: _objects(value, _SOURCE_REF),
+        "approvedAt": str, "expiry": str, "reviewStatus": str,
+    },
+    "consult_rule": {
+        "id": str, "slug": str, "title": str, "version": str,
+        "audience": lambda value: [str(item) for item in value] if isinstance(value, list) else ([str(value)] if isinstance(value, str) else []),
+        "goal": str, "prerequisites": list, "publishedEntityRefs": _rule_refs, "exclusions": list,
     },
 }
 

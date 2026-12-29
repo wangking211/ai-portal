@@ -17,7 +17,8 @@ from .audit import write_audit
 from .content_ids import owner_scope
 from .content_import import catalog_hash, dry_run_catalog, import_catalog_draft
 from .content_authz import public_payload
-from .content_public import draft_detail_payload
+from .content_public import draft_detail_payload, faq_visible
+from .content_registry import preview_path as registry_preview_path, registry_snapshot
 from .content_store import TEMPLATE_SCOPE, ContentBusy, ContentConflict, ContentStore, SourceLocked, locked_source_fields
 from .content_types import ENTITY_STATES, ENTITY_TYPES, validate_typed_payload
 from .sanitize import sanitize_text
@@ -177,6 +178,11 @@ def register_content_routes(
             )
         next_cursor = _encode_cursor(_sort_key(page[-1]["entity"]), fingerprint) if has_more and page else None
         return no_store({"items": items, "nextCursor": next_cursor, "csrfToken": session["csrf_token"]})
+
+    @app.get("/api/admin/content/types")
+    def admin_content_types(request: Request):
+        require_studio(request)
+        return no_store({"items": registry_snapshot()})
 
     @app.get("/api/admin/content/options")
     def admin_content_options(
@@ -824,11 +830,14 @@ def register_content_routes(
             "products": "product",
             "projects": "project_template",
             "faculty": "faculty_role",
+            "faqs": "faq",
         }.get(entity_type, entity_type)
-        if mapped not in ENTITY_TYPES:
+        if mapped not in ENTITY_TYPES or mapped == "consult_rule":
             raise HTTPException(status_code=404, detail="not found")
         chosen = locale or binding.locale
         items = content.published_bindings(binding.site_id, chosen, entity_type=mapped)
+        if mapped == "faq":
+            items = [item for item in items if faq_visible(item)]
         if mapped == "faculty_role":
             items += content.published_bindings(binding.site_id, chosen, entity_type="faculty_profile")
         public_items = [_public_api_item(item) for item in items]
@@ -850,8 +859,13 @@ def register_content_routes(
             "products": "product",
             "projects": "project_template",
             "faculty": "faculty_role",
+            "faqs": "faq",
         }.get(entity_type, entity_type)
+        if mapped == "consult_rule":
+            raise HTTPException(status_code=404, detail="not found")
         if not item or (mapped != "faculty_role" and item["type"] != mapped) or (mapped == "faculty_role" and item["type"] not in {"faculty_role", "faculty_profile"}):
+            raise HTTPException(status_code=404, detail="not found")
+        if mapped == "faq" and not faq_visible(item):
             raise HTTPException(status_code=404, detail="not found")
         if request.method == "HEAD":
             return JSONResponse({}, headers={"Cache-Control": "no-store"})
@@ -933,14 +947,7 @@ def _public_api_item(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def _preview_path(entity_type: str, slug: str) -> str:
-    return {
-        "course": f"/courses/{slug}",
-        "program": f"/programs/{slug}",
-        "product": f"/products/{slug}",
-        "faculty_role": f"/faculty/{slug}",
-        "faculty_profile": f"/faculty/{slug}",
-        "project_template": f"/projects/{slug}",
-    }.get(entity_type, "/")
+    return registry_preview_path(entity_type, slug)
 
 
 def _related(content: ContentStore, entity, user, session) -> list[dict[str, str]]:

@@ -777,16 +777,36 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 }
             )
             meta[item["entityId"]] = {"title": title, "publicPath": f"{prefix}{slug}"}
-        rule = {
-            "version": version,
-            "siteId": site_id,
-            "locale": locale,
-            "audience": audience or "general",
-            "goal": goal,
-            "prerequisites": [prerequisite] if prerequisite else [],
-            "publishedEntityRefs": [{"entityId": item["entityId"], "revision": item["revision"]} for item in candidates],
-            "exclusions": [],
-        }
+        try:
+            published_rules = content_store.published_bindings(site_id, locale, entity_type="consult_rule")
+        except Exception:
+            published_rules = []
+        rule_source = "fallback-generated"
+        if published_rules:
+            stored = published_rules[0].get("payload") or {}
+            rule = {
+                "version": str(stored.get("version") or version),
+                "siteId": site_id,
+                "locale": locale,
+                "audience": stored.get("audience") or audience or "general",
+                "goal": str(stored.get("goal") or goal),
+                "prerequisites": stored.get("prerequisites") if isinstance(stored.get("prerequisites"), list) else ([prerequisite] if prerequisite else []),
+                "publishedEntityRefs": stored.get("publishedEntityRefs") if isinstance(stored.get("publishedEntityRefs"), list) else [],
+                "exclusions": stored.get("exclusions") if isinstance(stored.get("exclusions"), list) else [],
+            }
+            version = rule["version"]
+            rule_source = "published-content"
+        else:
+            rule = {
+                "version": version,
+                "siteId": site_id,
+                "locale": locale,
+                "audience": audience or "general",
+                "goal": goal,
+                "prerequisites": [prerequisite] if prerequisite else [],
+                "publishedEntityRefs": [{"entityId": item["entityId"], "revision": item["revision"]} for item in candidates],
+                "exclusions": [],
+            }
         result = recommend_consultation(
             rule,
             {
@@ -822,6 +842,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "consultOnly": True,
                 "requiresContact": False,
                 "ruleVersion": result["ruleVersion"],
+                "ruleSource": rule_source,
                 "uncertain": result["uncertain"],
                 "message": result["message"],
                 "candidates": output_candidates,

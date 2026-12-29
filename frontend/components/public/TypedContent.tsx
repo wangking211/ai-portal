@@ -57,6 +57,7 @@ function TypedBody({ typed, locale, youthGate }: { typed: TypedPayload; locale: 
   if (typed.kind === "program") return <ProgramDetail typed={typed} locale={locale} />;
   if (typed.kind === "product") return <ProductDetail typed={typed} locale={locale} />;
   if (typed.kind === "project_template") return <ProjectDetail typed={typed} locale={locale} />;
+  if (typed.kind === "faq") return <FaqDetail typed={typed} locale={locale} />;
   return <FacultyDetail typed={typed} locale={locale} />;
 }
 
@@ -466,6 +467,42 @@ function ProjectDetail({ typed, locale }: { typed: TypedPayload; locale: string 
           <p className="typed-pending">样例仅供教学说明，不会作为公开作品。</p>
           <OutLink className="site-btn typed-cta" href="/contact" locale={locale}>
             咨询项目安排
+          </OutLink>
+        </div>
+      </section>
+    </article>
+  );
+}
+
+function FaqDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
+  const item = typed.item!;
+  const payload = item.payload;
+  const refs = Array.isArray(payload.sourceRefs) ? (payload.sourceRefs as { sourceId?: string; revision?: string; publicUrl?: string }[]) : [];
+  return (
+    <article className="typed-detail">
+      <section className="site-section">
+        <div className="site-wrap">
+          <p className="typed-kicker">常见问题</p>
+          <h1>{String(payload.question || item.title)}</h1>
+          <p>{String(payload.approvedAnswer || item.summary)}</p>
+          <p className="muted">有效期至：{String(payload.expiry || "")} · 状态：{String(payload.reviewStatus || "")}</p>
+          {refs.length ? (
+            <ul>
+              {refs.map((ref, index) => (
+                <li key={`${ref.sourceId}-${index}`}>
+                  来源：{String(ref.sourceId || "")} · 版本 {String(ref.revision || "")} ·{" "}
+                  {ref.publicUrl ? (
+                    <a href={ref.publicUrl} rel="noreferrer noopener" target="_blank">
+                      查看来源
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="typed-pending">内容仅供参考，不构成费用、班期、录取或就业承诺。</p>
+          <OutLink className="site-btn typed-cta" href="/contact" locale={locale}>
+            仍有疑问，提交咨询
           </OutLink>
         </div>
       </section>

@@ -6,10 +6,16 @@ import hashlib
 import json
 from typing import Any
 
+from .consult import validate_faq, validate_rule
 from .content_schema import ID_RE, validate_locale
 from .sanitize import sanitize_text
 
-ENTITY_TYPES = {"product", "course", "program", "faculty_role", "faculty_profile", "project_template"}
+ENTITY_TYPES = {
+    "product", "course", "program", "faculty_role", "faculty_profile", "project_template",
+    # Unified content envelope: FAQ and deterministic consultation rules are registered content
+    # types stored in the existing content_entity/revision/binding/release tables (no new tables).
+    "faq", "consult_rule",
+}
 ENTITY_STATES = {"draft", "submitted", "approved", "published", "withdrawn", "archived"}
 AVAILABILITY = {"planned", "reviewing", "available", "unavailable", "retired"}
 OVERRIDE_FIELDS = {
@@ -19,6 +25,8 @@ OVERRIDE_FIELDS = {
     "faculty_role": {"expertise"},
     "faculty_profile": {"approvedBio"},
     "project_template": {"brief"},
+    "faq": set(),
+    "consult_rule": set(),
 }
 
 
@@ -73,6 +81,10 @@ def validate_typed_payload(entity_type: str, payload: dict[str, Any], *, allow_v
         return _faculty_role(payload)
     if entity_type == "faculty_profile":
         return _faculty_profile(payload, allow_verified=allow_verified)
+    if entity_type == "faq":
+        return _faq_record(payload)
+    if entity_type == "consult_rule":
+        return _consult_rule_record(payload)
     return _project_template(payload)
 
 
@@ -363,6 +375,70 @@ def _project_template(payload: dict[str, Any]) -> dict[str, Any]:
             evidenceRequirements=_text(payload.get("evidenceRequirements") or "", "evidenceRequirements", max_length=400),
             rubric=_rubric(payload.get("rubric")),
         ),
+    }
+
+
+def _faq_record(payload: dict[str, Any]) -> dict[str, Any]:
+    """Portal-authored FAQ stored as a normal content entity; source citations are validated by consult.validate_faq."""
+    slug = _text(payload.get("slug") or str(payload.get("id") or "").lower(), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    record = {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "siteId": "portal-content",
+        "locale": "zh-CN",
+        "question": _text(payload.get("question"), "question", max_length=160, required=True),
+        "approvedAnswer": _text(payload.get("approvedAnswer"), "approvedAnswer", max_length=800, required=True),
+        "sourceRefs": payload.get("sourceRefs"),
+        "approvedAt": payload.get("approvedAt"),
+        "expiry": payload.get("expiry"),
+        "reviewStatus": payload.get("reviewStatus") or "draft",
+    }
+    try:
+        validated = validate_faq(record)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"faq invalid: {exc}") from exc
+    return {
+        "id": record["id"],
+        "slug": slug,
+        "question": record["question"],
+        "approvedAnswer": record["approvedAnswer"],
+        "sourceRefs": validated["sourceRefs"],
+        "approvedAt": validated["approvedAt"],
+        "expiry": validated["expiry"],
+        "reviewStatus": validated["reviewStatus"],
+    }
+
+
+def _consult_rule_record(payload: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic consultation rule stored in the content envelope; no second recommendation engine."""
+    slug = _text(payload.get("slug") or str(payload.get("id") or "").lower(), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    rule = {
+        "version": _text(payload.get("version"), "version", max_length=64, required=True),
+        "siteId": "portal-content",
+        "locale": "zh-CN",
+        "audience": payload.get("audience"),
+        "goal": _text(payload.get("goal"), "goal", max_length=120, required=True),
+        "prerequisites": payload.get("prerequisites") if payload.get("prerequisites") is not None else [],
+        "publishedEntityRefs": payload.get("publishedEntityRefs") if payload.get("publishedEntityRefs") is not None else [],
+        "exclusions": payload.get("exclusions") if payload.get("exclusions") is not None else [],
+    }
+    try:
+        validated = validate_rule(rule)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"consult_rule invalid: {exc}") from exc
+    return {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "slug": slug,
+        "title": _text(payload.get("title") or payload.get("version"), "title", max_length=120, required=True),
+        "version": validated["version"],
+        "audience": validated["audience"],
+        "goal": validated["goal"],
+        "prerequisites": validated["prerequisites"],
+        "publishedEntityRefs": validated["publishedEntityRefs"],
+        "exclusions": validated["exclusions"],
     }
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from .content_authz import public_payload
@@ -14,6 +15,7 @@ LIST_ROUTES = {
     "/products": "product",
     "/projects": "project_template",
     "/faculty": "faculty_role",
+    "/faq": "faq",
 }
 DETAIL_PREFIXES = (
     ("/courses/", "course"),
@@ -21,7 +23,25 @@ DETAIL_PREFIXES = (
     ("/products/", "product"),
     ("/projects/", "project_template"),
     ("/faculty/", "faculty"),
+    ("/faq/", "faq"),
 )
+
+
+def faq_visible(item: dict[str, Any], *, now: datetime | None = None) -> bool:
+    payload = item.get("payload") or {}
+    if payload.get("reviewStatus") == "retired":
+        return False
+    try:
+        approved = datetime.fromisoformat(str(payload.get("approvedAt") or "").replace("Z", "+00:00"))
+        expiry = datetime.fromisoformat(str(payload.get("expiry") or "").replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    stamp = now or datetime.now(timezone.utc)
+    if approved.tzinfo is None:
+        approved = approved.replace(tzinfo=timezone.utc)
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    return approved <= stamp < expiry
 LEGACY_KEEP_CMS = {
     item["oldSlug"]
     for item in legacy_mapping().get("mappings") or []
@@ -33,6 +53,8 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
     if route in LIST_ROUTES:
         entity_type = LIST_ROUTES[route]
         items = store.published_bindings(site_id, locale, entity_type=entity_type)
+        if entity_type == "faq":
+            items = [item for item in items if faq_visible(item)]
         if entity_type == "faculty_role":
             items = items + store.published_bindings(site_id, locale, entity_type="faculty_profile")
         if not items:
@@ -51,9 +73,11 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
             if not item or item["type"] not in {"faculty_role", "faculty_profile"}:
                 return None
             return _detail_payload(route, item)
-        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template"}[kind]
+        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template", "faq": "faq"}[kind]
         item = store.published_by_slug(site_id, locale, slug)
         if not item or item["type"] != expected:
+            return None
+        if kind == "faq" and not faq_visible(item):
             return None
         if kind == "program":
             item = _with_program_courses(store, site_id, locale, item)
@@ -131,6 +155,10 @@ def typed_sitemap_routes(store: ContentStore, site_id: str, locale: str) -> list
     if faculty:
         routes.append("/faculty")
         routes.extend(f"/faculty/{item['slug']}" for item in faculty)
+    faqs = [item for item in store.published_bindings(site_id, locale, entity_type="faq") if faq_visible(item)]
+    if faqs:
+        routes.append("/faq")
+        routes.extend(f"/faq/{item['slug']}" for item in faqs)
     return routes
 
 
@@ -155,6 +183,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "/products": ("产品目录", "仅展示已发布产品介绍。未核验能力保持规划状态，入口以咨询为准。"),
         "/projects": ("项目模板", "项目模板描述任务与量规，不是学员成果或作品。"),
         "/faculty": ("师资与导师角色", "当前仅展示已审核角色。真实姓名与头像须另行授权；未确认前显示师资安排待确认。"),
+        "/faq": ("常见问题", "仅展示已审核、未过期且带来源引用的品牌/教育 FAQ。"),
     }
     title, description = titles[route]
     public_items = [_public_card(item) for item in items]
@@ -183,6 +212,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "product": "product_list",
         "project_template": "project_list",
         "faculty_role": "faculty_list",
+        "faq": "faq_list",
     }[entity_type]
     return {
         "seo": {"title": title, "description": description},
@@ -193,8 +223,8 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
 
 def _detail_payload(route: str, item: dict[str, Any]) -> dict[str, Any]:
     payload = public_payload(item["type"], item["payload"])
-    title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or item["slug"]
-    description = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("brief") or title
+    title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or payload.get("question") or item["slug"]
+    description = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("brief") or payload.get("approvedAnswer") or title
     enroll_open = False
     typed = {
         "kind": item["type"],
@@ -257,9 +287,10 @@ def _public_card(item: dict[str, Any]) -> dict[str, Any]:
         "faculty_role": f"/faculty/{slug}",
         "faculty_profile": f"/faculty/{slug}",
         "project_template": f"/projects/{slug}",
+        "faq": f"/faq/{slug}",
     }.get(entity_type, f"/{slug}")
-    title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or slug
-    summary = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("outcome") or payload.get("brief") or ""
+    title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or payload.get("question") or slug
+    summary = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("outcome") or payload.get("brief") or payload.get("approvedAnswer") or ""
     category = payload.get("direction") or payload.get("kind") or entity_type
     return {
         "entityId": item["entityId"],

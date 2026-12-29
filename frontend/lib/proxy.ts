@@ -37,7 +37,7 @@ const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/content\/(bind|publish|rollback|unpublish)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/content\/[a-z0-9_-]+\/preview$/ },
   { methods: new Set(["GET"]), pattern: PREVIEW_HANDLE_PATH },
-  { methods: new Set(["GET"]), pattern: /^\/api\/admin\/content\/(options|conflicts)$/ },
+  { methods: new Set(["GET"]), pattern: /^\/api\/admin\/content\/(options|conflicts|types)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content\/conflicts\/[A-Za-z0-9_:-]{1,200}\/resolve$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/public\/content\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
