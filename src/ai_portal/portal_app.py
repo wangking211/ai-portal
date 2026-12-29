@@ -39,6 +39,7 @@ from .seed import seed_portal
 from .content_public import apply_content_refs, overlay_public_typed, typed_sitemap_routes
 from .content_routes import register_content_routes
 from .content_store import ContentStore, build_content_sources
+from .lead_handoff import LeadHandoffError, cancel_outbox, manual_takeover, requeue_for_retry
 from .showcase_routes import build_source, register_showcase_routes, showcase_nav
 from .showcase_store import ShowcaseStore
 
@@ -1812,22 +1813,25 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "SELECT lead_id, status, payload_hash, consent_state FROM leads WHERE tenant_id = ? AND site_id = ? AND idempotency_key = ?",
             (binding.tenant_id, binding.site_id, idem),
         ).fetchone()
+        def _public_status(value: str) -> str:
+            return "queued" if value in {"pending", "queued"} else value
+
         if existing:
             if existing["payload_hash"] and existing["payload_hash"] != body_hash:
                 raise HTTPException(status_code=409, detail="idempotency payload mismatch")
             status = "withdrawn" if existing["consent_state"] == "withdrawn" or existing["status"] == "withdrawn" else existing["status"]
-            return JSONResponse({"leadId": existing["lead_id"], "handoffStatus": status}, status_code=202)
+            return JSONResponse({"leadId": existing["lead_id"], "handoffStatus": _public_status(status)}, status_code=202)
         dedupe = contact_hmac(hmac_secret, contact)
         duplicate = conn.execute(
             "SELECT lead_id, status FROM leads WHERE tenant_id = ? AND site_id = ? AND dedupe_key = ?",
             (binding.tenant_id, binding.site_id, dedupe),
         ).fetchone()
         if duplicate:
-            return JSONResponse({"leadId": duplicate["lead_id"], "handoffStatus": duplicate["status"]}, status_code=202)
+            return JSONResponse({"leadId": duplicate["lead_id"], "handoffStatus": _public_status(duplicate["status"])}, status_code=202)
         lead_id = str(uuid.uuid4())
         receipt = secrets.token_urlsafe(32)
         receipt_hash = payload_hash(receipt)
-        status = "queued"
+        status = "pending"
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         try:
             conn.execute("BEGIN IMMEDIATE")
@@ -1866,9 +1870,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             conn.execute(
                 """
                 INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-                VALUES (?, 1, 'queued', ?, NULL, ?, ?)
+                VALUES (?, 1, 'queued', NULL, NULL, ?, ?)
                 """,
-                (lead_id, "AICourse lead API is not configured; kept as queued", idem, str(uuid.uuid4())),
+                (lead_id, idem, str(uuid.uuid4())),
             )
             conn.commit()
         except Exception:
@@ -1876,7 +1880,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise
         write_audit(conn, actor=None, tenant_id=binding.tenant_id, resource=lead_id, action="lead_created")
         return JSONResponse(
-            {"leadId": lead_id, "handoffStatus": status, "receiptToken": receipt, "noticeVersion": notice_version},
+            {"leadId": lead_id, "handoffStatus": "queued", "receiptToken": receipt, "noticeVersion": notice_version},
             status_code=202,
         )
 
@@ -1905,14 +1909,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 """,
                 (now, lead["lead_id"]),
             )
-            conn.execute(
-                "UPDATE lead_outbox SET state = 'cancelled' WHERE lead_id = ? AND state = 'queued'",
-                (lead["lead_id"],),
-            )
-            conn.execute(
-                "UPDATE handoff_attempts SET state = 'cancelled' WHERE lead_id = ? AND state = 'queued'",
-                (lead["lead_id"],),
-            )
+            cancel_outbox(conn, lead["lead_id"], now=now)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -1935,20 +1932,34 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             (lead_id, idem),
         ).fetchone()
         if existing:
-            return JSONResponse({"leadId": lead_id, "handoffStatus": lead["status"]}, status_code=202)
-        attempt = conn.execute(
-            "SELECT COALESCE(MAX(attempt), 0) AS n FROM handoff_attempts WHERE lead_id = ?",
-            (lead_id,),
-        ).fetchone()["n"] + 1
-        conn.execute(
-            """
-            INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-            VALUES (?, ?, 'queued', ?, NULL, ?, ?)
-            """,
-            (lead_id, attempt, "AICourse lead API is not configured; kept as queued", idem, str(uuid.uuid4())),
-        )
-        conn.commit()
+            return JSONResponse({"leadId": lead_id, "handoffStatus": "queued"}, status_code=202)
+        try:
+            requeue_for_retry(conn, lead_id, attempt_idempotency_key=idem)
+        except LeadHandoffError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="lead not found") from exc
+        write_audit(conn, actor=user["subjectId"], tenant_id=lead["tenant_id"], resource=lead_id, action="lead_handoff_retry")
         return JSONResponse({"leadId": lead_id, "handoffStatus": "queued"}, status_code=202)
+
+    @app.post("/api/admin/leads/{lead_id}/takeover")
+    async def lead_manual_takeover(request: Request, lead_id: str):
+        session, user = require_perm(request, "lead.handoff")
+        require_csrf(request, session)
+        lead = require_lead_permission(lead_id, user, session)
+        payload = await request.json()
+        action = str(payload.get("action") or "")
+        try:
+            result = manual_takeover(conn, lead["lead_id"], action=action, actor=user["subjectId"])
+        except LeadHandoffError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="lead not found") from exc
+        write_audit(conn, actor=user["subjectId"], tenant_id=lead["tenant_id"], resource=lead_id, action=f"lead_manual_{action}")
+        status = "queued" if result["handoffStatus"] in {"pending", "queued"} else result["handoffStatus"]
+        return JSONResponse({"leadId": lead_id, "handoffStatus": status}, status_code=200 if action == "resolve" else 202)
 
     @app.get("/api/admin/leads")
     def admin_leads(request: Request):

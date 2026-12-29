@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import httpx
@@ -212,3 +214,17 @@ def test_006a_source_manifest_contracts_block_all_real_sources():
     assert legacy["status"] == "BLOCKED_REAL_SOURCE_UNTIL_OWNER_CONFIRMS"
     assert all(item["status"] == "BLOCKED_REAL_SOURCE" for item in legacy["sources"])
     assert all(item["deployedSha"] is None and item["routes"] == [] for item in legacy["sources"])
+
+
+def test_006a_real_lead_outbox_worker_fails_closed_blocked_real_source():
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/lead_outbox_worker.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        env={"PYTHONUTF8": "1"},
+    )
+    assert result.returncode == 2
+    assert "BLOCKED_REAL_SOURCE" in result.stdout
+    assert "no request sent" in result.stdout
