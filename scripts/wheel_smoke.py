@@ -11,6 +11,8 @@ import threading
 from pathlib import Path
 
 import ai_portal
+import jsonschema
+from ai_portal.content_registry import article_schema, registry_snapshot
 from ai_portal.content_store import ContentBusy, ContentConflict, ContentStore
 from ai_portal.db import apply_migrations, connect, thread_connection
 from ai_portal.paths import resource_dir
@@ -38,6 +40,14 @@ def main() -> int:
         return 1
     print("migrations:", resource_dir("migrations"))
     print("fixtures:", resource_dir("fixtures"))
+    schema_path = resource_dir("schemas") / "article-v1.schema.json"
+    if not schema_path.exists() or not article_schema().get("properties") or not registry_snapshot():
+        print("wheel missing registry schema resources")
+        return 1
+    if not jsonschema.Draft202012Validator.check_schema(article_schema()) is None:
+        print("article schema check failed")
+        return 1
+    print("registry schema resources:", schema_path)
     with tempfile.TemporaryDirectory(prefix="portal-wheel-", ignore_cleanup_errors=True) as tmp:
         path = Path(tmp) / "portal.sqlite"
         conn = connect(path)

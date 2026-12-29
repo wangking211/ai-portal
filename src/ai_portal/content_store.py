@@ -32,6 +32,14 @@ from .content_relations import (
     relation_impact as query_relation_impact,
     sync_relations,
 )
+from .content_registry import (
+    article_references,
+    dependency_manifest,
+    effective_schema_version,
+    is_supported_schema_version,
+    schema_version_for,
+    validate_payload as registry_validate_payload,
+)
 from .content_types import ENTITY_STATES, payload_digest, validate_override, validate_typed_payload
 from .portal_store import utcnow
 
@@ -130,8 +138,6 @@ class ContentStore:
         self._local = threading.local()
         self.faculty_source = faculty_source or UnavailableFacultySource()
         self.offer_source = offer_source or UnavailableOfferSource()
-        self._public_cache: dict[tuple[str, str, str | None], tuple[str, list[dict[str, Any]]]] = {}
-        self._public_cache_lock = threading.Lock()
         self.migration_report = migrate_content_scope(conn)
         self.ensure_relations()
 
@@ -227,10 +233,6 @@ class ContentStore:
             raise
         else:
             self.conn.commit()
-            cache = getattr(self, "_public_cache", None)
-            if cache is not None:
-                with self._public_cache_lock:
-                    cache.clear()
         finally:
             self._local.depth = 0
 
@@ -512,7 +514,8 @@ class ContentStore:
             if any(payload.get(field) != current_payload.get(field) for field in locked_source_fields(current_payload, entity_type)):
                 raise SourceLocked("source-owned fields are read-only; edit marketing fields or site override")
             allow_verified = verified_claims_unchanged(entity_type, payload, current_payload)
-        cleaned = validate_typed_payload(entity_type, payload, allow_verified=allow_verified)
+        schema_version = schema_version_for(entity_type)
+        cleaned = registry_validate_payload(entity_type, payload, schema_version=schema_version, allow_verified=allow_verified)
         digest = payload_digest(cleaned)
         provenance = json.dumps({"source": source_owner or "portal", "digest": digest}, ensure_ascii=False)
         if existing:
@@ -533,9 +536,9 @@ class ContentStore:
                 self.conn.execute(
                     """
                     INSERT INTO content_revisions (
-                      entity_id, revision, edit_version, source_revision, source_digest, field_provenance,
+                      entity_id, revision, edit_version, source_revision, source_digest, schema_version, field_provenance,
                       typed_payload, actor, state, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)
                     """,
                     (
                         existing["entity_id"],
@@ -543,6 +546,7 @@ class ContentStore:
                         next_generation,
                         source_revision,
                         digest,
+                        schema_version,
                         provenance,
                         json.dumps(cleaned, ensure_ascii=False),
                         actor,
@@ -599,11 +603,11 @@ class ContentStore:
             self.conn.execute(
                 """
                 INSERT INTO content_revisions (
-                  entity_id, revision, edit_version, source_revision, source_digest, field_provenance,
+                  entity_id, revision, edit_version, source_revision, source_digest, schema_version, field_provenance,
                   typed_payload, actor, state, created_at
-                ) VALUES (?, 1, 1, ?, ?, ?, ?, ?, 'draft', ?)
+                ) VALUES (?, 1, 1, ?, ?, ?, ?, ?, ?, 'draft', ?)
                 """,
-                (internal, source_revision, digest, provenance, json.dumps(cleaned, ensure_ascii=False), actor, now),
+                (internal, source_revision, digest, schema_version, provenance, json.dumps(cleaned, ensure_ascii=False), actor, now),
             )
             self.conn.execute(
                 "INSERT OR IGNORE INTO content_entity_aliases (alias_id, owner_scope, entity_id, created_at) VALUES (?, ?, ?, ?)",
@@ -833,6 +837,9 @@ class ContentStore:
             entity = self.get_entity(entity["entity_id"])
             self._assert_publishable(site_id, entity, candidate)
             snapshot = candidate["snapshot"]
+            pinned_revision = self.get_revision(entity["entity_id"], int(snapshot["revision"]))
+            if pinned_revision:
+                self._assert_article_refs_publishable(site_id, entity, pinned_revision, locale)
             override = snapshot["override"]
             digest = candidate["candidateDigest"]
             previous = candidate["currentReleaseId"]
@@ -931,6 +938,7 @@ class ContentStore:
             revision_row = self.get_revision(entity["entity_id"], int(target["entity_revision"]))
             if not revision_row or revision_row["state"] not in {"approved", "published"}:
                 raise ContentConflict("rollback revision is not approved")
+            self._assert_article_refs_publishable(site_id, entity, revision_row, locale)
             self._assert_scope_and_media(site_id, entity, json.loads(target["media_refs"] or "[]"))
             self._assert_slug_free(site_id, entity["entity_id"], locale, target["slug"])
             if entity["entity_type"] == "faculty_profile":
@@ -1006,12 +1014,18 @@ class ContentStore:
             "revision": snapshot["revision"],
             "revisionState": revision["state"],
             "revisionDigest": revision["source_digest"],
+            "schemaVersion": effective_schema_version(entity["entity_type"], revision["schema_version"] if "schema_version" in revision.keys() else None),
             "entityGeneration": int(entity["edit_generation"]),
             "bindingVersion": int(binding["edit_version"]),
             "pointerGeneration": int(pointer["generation"]) if pointer else 0,
             "currentReleaseId": current_id,
             "snapshot": snapshot,
         }
+        if entity["entity_type"] == "article":
+            try:
+                bound["dependencyManifest"] = dependency_manifest(json.loads(revision["typed_payload"] or "{}"))
+            except (TypeError, ValueError):
+                bound["dependencyManifest"] = {"references": [], "digest": "sha256:invalid"}
         current = self.get_release(current_id) if current_id else None
         return {
             **bound,
@@ -1045,6 +1059,31 @@ class ContentStore:
             if after_payload.get(key) != before_payload.get(key):
                 changes.append(_change(f"payload.{key}", before_payload.get(key), after_payload.get(key)))
         return changes
+
+    def _assert_article_refs_publishable(self, site_id: str, entity: sqlite3.Row, revision: sqlite3.Row, locale: str) -> None:
+        if entity["entity_type"] != "article":
+            return
+        try:
+            payload = json.loads(revision["typed_payload"] or "{}")
+        except (TypeError, ValueError):
+            raise ContentConflict("article payload invalid")
+        refs = article_references(payload)
+        if len(refs) > 50:
+            raise ContentConflict("article reference expansion exceeded")
+        for ref in refs:
+            if ref["locale"] != locale:
+                raise ContentConflict("article reference locale mismatch")
+            target = self.resolve_for_site(site_id, ref["entityId"])
+            if not target or target["entity_type"] != ref["expectedKind"]:
+                raise ContentConflict("article reference unavailable")
+            if int(target["archived"]) or target["state"] in {"withdrawn", "archived"}:
+                raise ContentConflict("article reference revoked")
+            pointer = self.get_pointer(site_id, target["entity_id"], ref["locale"])
+            if not pointer or not pointer["current_release_id"]:
+                raise ContentConflict("article reference not published")
+            release = self.get_release(pointer["current_release_id"])
+            if not release or int(release["revoked"]) or not int(release["visible"]):
+                raise ContentConflict("article reference revoked")
 
     def _assert_publishable(self, site_id: str, entity: sqlite3.Row, candidate: dict[str, Any]) -> None:
         if entity["state"] in {"withdrawn", "archived"} or int(entity["archived"]):
@@ -1222,13 +1261,13 @@ class ContentStore:
     """
 
     def published_bindings(self, site_id: str, locale: str, *, entity_type: str | None = None) -> list[dict[str, Any]]:
-        version = self.projection_version(site_id, locale)
-        cache_key = (site_id, locale, entity_type)
-        with self._public_cache_lock:
-            cached = self._public_cache.get(cache_key)
-            if cached is not None and cached[0] == version:
-                # Shallow list copy protects the cache entry from caller list mutations; payload dicts stay read-only.
-                return list(cached[1])
+        """Fresh public projection on every read.
+
+        Static immutable payloads may be cached by a higher layer keyed by release generation,
+        but external grant/offer validity, expiry, local policy and conflict/media state must be
+        re-evaluated on each read; therefore this method deliberately does not cache final
+        visibility decisions or return shared mutable payload objects.
+        """
         rows = self.conn.execute(
             self._PUBLIC_RELEASE_SQL + " ORDER BY r.ordering, r.slug",
             (site_id, locale),
@@ -1240,11 +1279,7 @@ class ContentStore:
             item = self.public_from_release(row, site_id=site_id)
             if item:
                 items.append(item)
-        with self._public_cache_lock:
-            if len(self._public_cache) >= 128:
-                self._public_cache.pop(next(iter(self._public_cache)))
-            self._public_cache[cache_key] = (version, items)
-        return list(items)
+        return items
 
     def published_by_slug(self, site_id: str, locale: str, slug: str) -> dict[str, Any] | None:
         rows = self.conn.execute(self._PUBLIC_RELEASE_SQL + " AND r.slug = ?", (site_id, locale, slug)).fetchall()
@@ -1257,6 +1292,9 @@ class ContentStore:
             return None
         revision = self.get_revision(row["entity_id"], int(row["entity_revision"]))
         if not revision:
+            return None
+        stored_schema = revision["schema_version"] if "schema_version" in revision.keys() else None
+        if not is_supported_schema_version(row["entity_type"], stored_schema) or effective_schema_version(row["entity_type"], stored_schema) is None:
             return None
         payload = json.loads(revision["typed_payload"])
         override = json.loads(row["published_override"] or "{}")
@@ -1368,6 +1406,9 @@ class ContentStore:
             "archived": bool(entity["archived"]),
             "payload": json.loads(revision["typed_payload"]) if revision else {},
             "digest": revision["source_digest"] if revision else None,
+            "schemaVersion": effective_schema_version(
+                entity["entity_type"], revision["schema_version"] if revision is not None and "schema_version" in revision.keys() else None
+            ) if revision else None,
             "bindings": bindings,
         }
 

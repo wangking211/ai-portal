@@ -63,3 +63,48 @@ def test_006b01_inventory_counts_digests_and_backup_restore(tmp_path, settings):
     assert restored_inventory["counts"] == inventory["counts"]
     assert restored_inventory["digests"] == inventory["digests"]
     assert restored_inventory["relationIndexRows"] == inventory["relationIndexRows"]
+    assert {"contentManifest", "pageRevisions", "relations", "contentRevisions", "releasePointers"} <= set(inventory["digests"])
+
+    # Read-only snapshot does not mutate the database file and ignores uncommitted writer changes.
+    main_db_bytes = settings.portal_db.read_bytes()
+    writer = sqlite3.connect(settings.portal_db, timeout=5)
+    writer.execute("BEGIN IMMEDIATE")
+    writer.execute("UPDATE content_site_releases SET slug = 'uncommitted-slug'")
+    try:
+        locked_run = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/content_inventory.py"), "--db", str(settings.portal_db)],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        assert locked_run.returncode == 0, locked_run.stderr
+        locked_inventory = json.loads(locked_run.stdout)
+        assert locked_inventory["digests"] == inventory["digests"]
+        assert settings.portal_db.read_bytes() == main_db_bytes
+    finally:
+        writer.rollback()
+        writer.close()
+    # After a committed writer change the next snapshot digest differs (consistent new snapshot).
+    writer = sqlite3.connect(settings.portal_db, timeout=5)
+    writer.execute("UPDATE content_site_releases SET slug = 'committed-slug'")
+    writer.commit()
+    writer.close()
+    changed = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/content_inventory.py"), "--db", str(settings.portal_db)],
+        cwd=ROOT, capture_output=True, text=True, timeout=30,
+    )
+    assert changed.returncode == 0, changed.stderr
+    assert json.loads(changed.stdout)["digests"]["contentManifest"] != inventory["digests"]["contentManifest"]
+
+    # Missing legacy/optional tables are handled without crashing (missing table = zero counts).
+    sparse = tmp_path / "sparse.sqlite"
+    conn = sqlite3.connect(sparse)
+    conn.execute("CREATE TABLE sites (site_id TEXT PRIMARY KEY)")
+    conn.commit()
+    conn.close()
+    sparse_run = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/content_inventory.py"), "--db", str(sparse)],
+        cwd=ROOT, capture_output=True, text=True, timeout=30,
+    )
+    assert sparse_run.returncode == 0, sparse_run.stderr
+    sparse_inventory = json.loads(sparse_run.stdout)
+    assert sparse_inventory["counts"] == {"sites": 0}
+    assert sparse_inventory["routeMatrixRows"] == 128

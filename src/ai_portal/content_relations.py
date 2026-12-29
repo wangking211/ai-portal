@@ -54,6 +54,14 @@ def extract_relations(entity_type: str, payload: dict[str, Any]) -> list[tuple[s
             elif isinstance(item, dict) and isinstance(item.get("entityId"), str) and item["entityId"].strip():
                 refs.append(item["entityId"].strip())
         add("publishedEntityRefs", "entity", refs)
+    elif entity_type == "article":
+        for block in payload.get("blocks") or []:
+            if isinstance(block, dict) and block.get("kind") == "content_ref" and isinstance(block.get("data"), dict):
+                data = block["data"]
+                entity_id = data.get("entityId")
+                expected_kind = data.get("expectedKind")
+                if isinstance(entity_id, str) and entity_id.strip() and isinstance(expected_kind, str) and expected_kind.strip():
+                    relations.append((f"block:{block.get('id') or 'ref'}", expected_kind, entity_id.strip()))
     seen: set[tuple[str, str, str]] = set()
     unique: list[tuple[str, str, str]] = []
     for relation in relations:

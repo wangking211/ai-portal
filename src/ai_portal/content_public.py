@@ -16,6 +16,7 @@ LIST_ROUTES = {
     "/projects": "project_template",
     "/faculty": "faculty_role",
     "/faq": "faq",
+    "/articles": "article",
 }
 DETAIL_PREFIXES = (
     ("/courses/", "course"),
@@ -24,6 +25,7 @@ DETAIL_PREFIXES = (
     ("/projects/", "project_template"),
     ("/faculty/", "faculty"),
     ("/faq/", "faq"),
+    ("/articles/", "article"),
 )
 
 
@@ -73,7 +75,7 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
             if not item or item["type"] not in {"faculty_role", "faculty_profile"}:
                 return None
             return _detail_payload(route, item)
-        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template", "faq": "faq"}[kind]
+        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template", "faq": "faq", "article": "article"}[kind]
         item = store.published_by_slug(site_id, locale, slug)
         if not item or item["type"] != expected:
             return None
@@ -81,8 +83,54 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
             return None
         if kind == "program":
             item = _with_program_courses(store, site_id, locale, item)
+        if kind == "article":
+            item = resolve_article_item(store, site_id, locale, item)
         return _detail_payload(route, item)
     return None
+
+
+def resolve_article_item(store: ContentStore, site_id: str, locale: str, item: dict[str, Any]) -> dict[str, Any]:
+    """Resolve article content_ref blocks against currently published site releases; unresolved blocks are omitted."""
+    if item.get("type") != "article":
+        return item
+    payload = dict(item.get("payload") or {})
+    blocks = payload.get("blocks") if isinstance(payload.get("blocks"), list) else []
+    resolved_blocks: list[dict[str, Any]] = []
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        if block.get("kind") != "content_ref":
+            resolved_blocks.append(block)
+            continue
+        data = block.get("data") if isinstance(block.get("data"), dict) else {}
+        expected_kind = str(data.get("expectedKind") or "")
+        ref_locale = str(data.get("locale") or "")
+        target = store.resolve_for_site(site_id, str(data.get("entityId") or ""))
+        if not target or target["entity_type"] != expected_kind or ref_locale != locale:
+            continue
+        published = store.published_bindings(site_id, locale, entity_type=expected_kind)
+        found = next((entry for entry in published if entry["entityId"] == target["entity_id"]), None)
+        if not found:
+            continue
+        card = _public_card(found)
+        resolved_blocks.append(
+            {
+                "id": block.get("id"),
+                "kind": "content_ref",
+                "data": {
+                    **data,
+                    "resolved": {
+                        "entityId": found["entityId"],
+                        "type": found["type"],
+                        "slug": found["slug"],
+                        "title": card["title"],
+                        "href": card["href"],
+                    },
+                },
+            }
+        )
+    payload["blocks"] = resolved_blocks
+    return {**item, "payload": payload}
 
 
 def resolve_content_ref(store: ContentStore, site_id: str, locale: str, block: dict[str, Any]) -> dict[str, Any] | None:
@@ -159,6 +207,10 @@ def typed_sitemap_routes(store: ContentStore, site_id: str, locale: str) -> list
     if faqs:
         routes.append("/faq")
         routes.extend(f"/faq/{item['slug']}" for item in faqs)
+    articles = store.published_bindings(site_id, locale, entity_type="article")
+    if articles:
+        routes.append("/articles")
+        routes.extend(f"/articles/{item['slug']}" for item in articles)
     return routes
 
 
@@ -184,6 +236,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "/projects": ("项目模板", "项目模板描述任务与量规，不是学员成果或作品。"),
         "/faculty": ("师资与导师角色", "当前仅展示已审核角色。真实姓名与头像须另行授权；未确认前显示师资安排待确认。"),
         "/faq": ("常见问题", "仅展示已审核、未过期且带来源引用的品牌/教育 FAQ。"),
+        "/articles": ("文章", "统一内容模型发布的文章与专题内容。"),
     }
     title, description = titles[route]
     public_items = [_public_card(item) for item in items]
@@ -213,6 +266,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "project_template": "project_list",
         "faculty_role": "faculty_list",
         "faq": "faq_list",
+        "article": "article_list",
     }[entity_type]
     return {
         "seo": {"title": title, "description": description},
@@ -288,6 +342,7 @@ def _public_card(item: dict[str, Any]) -> dict[str, Any]:
         "faculty_profile": f"/faculty/{slug}",
         "project_template": f"/projects/{slug}",
         "faq": f"/faq/{slug}",
+        "article": f"/articles/{slug}",
     }.get(entity_type, f"/{slug}")
     title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or payload.get("question") or slug
     summary = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("outcome") or payload.get("brief") or payload.get("approvedAnswer") or ""

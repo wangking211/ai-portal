@@ -85,6 +85,10 @@ def validate_typed_payload(entity_type: str, payload: dict[str, Any], *, allow_v
         return _faq_record(payload)
     if entity_type == "consult_rule":
         return _consult_rule_record(payload)
+    if entity_type == "article":
+        from .content_registry import validate_custom_payload
+
+        return validate_custom_payload(entity_type, payload)
     return _project_template(payload)
 
 
@@ -99,6 +103,15 @@ def validate_override(entity_type: str, override: dict[str, Any] | None) -> dict
     for key, value in override.items():
         if key == "faq":
             cleaned[key] = _faq(value)
+        elif key == "seo":
+            if not isinstance(value, dict):
+                raise ValueError("seo override invalid")
+            if set(value) - {"title", "description"}:
+                raise ValueError("seo override field not allowed")
+            cleaned[key] = {
+                "title": _text(value.get("title"), "seo.title", max_length=160, required=True),
+                "description": _text(value.get("description"), "seo.description", max_length=320, required=True),
+            }
         else:
             cleaned[key] = _text(value, key, max_length=800, required=True)
     return cleaned

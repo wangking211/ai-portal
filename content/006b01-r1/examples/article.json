@@ -1,0 +1,44 @@
+{
+  "title": "高校 AI 人才培养实践（测试样例）",
+  "summary": "用一套通用内容模型验证文章与课程引用。",
+  "seo": {
+    "title": "高校 AI 培养实践",
+    "description": "隔离测试内容，不作为真实宣传。"
+  },
+  "blocks": [
+    {
+      "id": "hero1",
+      "kind": "hero",
+      "data": {
+        "headline": "从课堂走向实践",
+        "summary": "测试通用编辑和渲染。"
+      }
+    },
+    {
+      "id": "body1",
+      "kind": "rich_text",
+      "data": {
+        "paragraphs": [
+          "测试正文，不代表已批准的培养方案。"
+        ]
+      }
+    },
+    {
+      "id": "ref1",
+      "kind": "content_ref",
+      "data": {
+        "entityId": "fixture-course",
+        "expectedKind": "course",
+        "locale": "zh-CN"
+      }
+    },
+    {
+      "id": "cta1",
+      "kind": "cta",
+      "data": {
+        "label": "咨询",
+        "href": "/contact"
+      }
+    }
+  ]
+}

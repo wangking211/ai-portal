@@ -17,8 +17,14 @@ from .audit import write_audit
 from .content_ids import owner_scope
 from .content_import import catalog_hash, dry_run_catalog, import_catalog_draft
 from .content_authz import public_payload
-from .content_public import draft_detail_payload, faq_visible
-from .content_registry import preview_path as registry_preview_path, registry_snapshot
+from .content_public import draft_detail_payload, faq_visible, resolve_article_item
+from .content_registry import (
+    article_schema,
+    preview_path as registry_preview_path,
+    registry_snapshot,
+    supported_versions,
+    type_definition,
+)
 from .content_store import TEMPLATE_SCOPE, ContentBusy, ContentConflict, ContentStore, SourceLocked, locked_source_fields
 from .content_types import ENTITY_STATES, ENTITY_TYPES, validate_typed_payload
 from .sanitize import sanitize_text
@@ -184,6 +190,22 @@ def register_content_routes(
         require_studio(request)
         return no_store({"items": registry_snapshot()})
 
+    @app.get("/api/admin/content/schema/{kind}")
+    def admin_content_schema(request: Request, kind: str, schemaVersion: str | None = None):
+        require_studio(request)
+        if kind not in ENTITY_TYPES:
+            raise HTTPException(status_code=404, detail="unknown content kind")
+        if schemaVersion is not None and schemaVersion not in supported_versions(kind):
+            raise HTTPException(status_code=400, detail="unsupported schema version")
+        try:
+            definition = type_definition(kind)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        payload: dict[str, Any] = {"definition": definition, "schema": None}
+        if kind == "article":
+            payload["schema"] = article_schema()
+        return no_store(payload)
+
     @app.get("/api/admin/content/options")
     def admin_content_options(
         request: Request,
@@ -268,7 +290,7 @@ def register_content_routes(
             "previousDigest": previous["source_digest"] if previous else None,
             "changed": bool(previous and current and previous["source_digest"] != current["source_digest"]),
         }
-        payload["related"] = _related(content, entity, user, session)
+        payload["related"] = _related(content, entity, user, session, accessible_sites)
         payload["previewPath"] = _preview_path(entity["entity_type"], entity["stable_slug"])
         payload["sourceLocked"] = sorted(locked_source_fields(payload.get("payload") or {}, entity["entity_type"]))
         return no_store(payload)
@@ -831,6 +853,7 @@ def register_content_routes(
             "projects": "project_template",
             "faculty": "faculty_role",
             "faqs": "faq",
+            "articles": "article",
         }.get(entity_type, entity_type)
         if mapped not in ENTITY_TYPES or mapped == "consult_rule":
             raise HTTPException(status_code=404, detail="not found")
@@ -838,6 +861,8 @@ def register_content_routes(
         items = content.published_bindings(binding.site_id, chosen, entity_type=mapped)
         if mapped == "faq":
             items = [item for item in items if faq_visible(item)]
+        if mapped == "article":
+            items = [resolve_article_item(content, binding.site_id, chosen, item) for item in items]
         if mapped == "faculty_role":
             items += content.published_bindings(binding.site_id, chosen, entity_type="faculty_profile")
         public_items = [_public_api_item(item) for item in items]
@@ -860,6 +885,7 @@ def register_content_routes(
             "projects": "project_template",
             "faculty": "faculty_role",
             "faqs": "faq",
+            "articles": "article",
         }.get(entity_type, entity_type)
         if mapped == "consult_rule":
             raise HTTPException(status_code=404, detail="not found")
@@ -867,6 +893,8 @@ def register_content_routes(
             raise HTTPException(status_code=404, detail="not found")
         if mapped == "faq" and not faq_visible(item):
             raise HTTPException(status_code=404, detail="not found")
+        if mapped == "article":
+            item = resolve_article_item(content, binding.site_id, locale or binding.locale, item)
         if request.method == "HEAD":
             return JSONResponse({}, headers={"Cache-Control": "no-store"})
         return no_store(_public_api_item(item))
@@ -950,21 +978,30 @@ def _preview_path(entity_type: str, slug: str) -> str:
     return registry_preview_path(entity_type, slug)
 
 
-def _related(content: ContentStore, entity, user, session) -> list[dict[str, Any]]:
-    if "platform_admin" in (user.get("roles") or []):
+def _related(content: ContentStore, entity, user, session, accessible_sites_fn) -> list[dict[str, Any]]:
+    is_platform = "platform_admin" in (user.get("roles") or [])
+    sites = accessible_sites_fn(session, user)
+    allowed_site_ids = {row["site_id"] for row in sites}
+    if is_platform:
         allowed_scopes: set[str] | None = None
+        can_edit_source = True
     else:
         allowed_scopes = {
-            owner_scope(user["tenantId"], str(org.get("organization_id") or ""))
-            for org in (user.get("organizations") or [])
-            if org.get("organization_id")
+            owner_scope(row["tenant_id"], str(row["organization_id"] or ""))
+            for row in sites
+            if row["organization_id"]
         }
         if session and session["organization_id"]:
             allowed_scopes.add(owner_scope(user["tenantId"], str(session["organization_id"])))
+        can_edit_source = entity["owner_scope"] != TEMPLATE_SCOPE and entity["owner_scope"] in allowed_scopes
     related = content.related_entities(entity["entity_id"], allowed_owner_scopes=allowed_scopes)
+    if not can_edit_source:
+        # Read-only bindings/shared templates cannot repair refs: hide authored unresolved raw values.
+        related = [item for item in related if not item.get("unresolved")]
     if entity["entity_type"] == "product":
         current = content.admin_dict(entity["entity_id"])
         payload = current.get("payload") or {}
         for site_id in payload.get("relatedSiteIds") or []:
-            related.append({"entityId": str(site_id), "type": "site", "title": str(site_id), "relation": "relatedSite"})
+            if str(site_id) in allowed_site_ids:
+                related.append({"entityId": str(site_id), "type": "site", "title": str(site_id), "relation": "relatedSite"})
     return related

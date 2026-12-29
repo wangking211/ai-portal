@@ -1,0 +1,50 @@
+{
+  "kind": "article",
+  "version": "article/v1",
+  "status": "fixture_only",
+  "label": "文章",
+  "schemaPath": "schemas/article-v1.schema.json",
+  "renderKey": "generic-blocks",
+  "publicFields": [
+    "title",
+    "summary",
+    "seo",
+    "blocks"
+  ],
+  "lockedSourceFields": [],
+  "siteOverrideFields": [
+    "title",
+    "summary",
+    "seo"
+  ],
+  "routePolicy": {
+    "prefix": "/articles",
+    "collision": "reject"
+  },
+  "references": {
+    "allowedKinds": [
+      "course",
+      "product",
+      "program"
+    ],
+    "maxDepth": 4,
+    "maxExpansion": 50
+  },
+  "form": {
+    "title": {
+      "widget": "text"
+    },
+    "summary": {
+      "widget": "textarea"
+    },
+    "blocks": {
+      "widget": "block-list",
+      "allowed": [
+        "hero",
+        "rich_text",
+        "content_ref",
+        "cta"
+      ]
+    }
+  }
+}

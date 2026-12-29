@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 import secrets
 import sqlite3
 import threading
@@ -83,6 +84,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     conn = thread_connection(settings.portal_db)
     apply_migrations(conn, kind="portal")
+    if settings.app_env in {"test", "development"} and os.environ.get("AI_PORTAL_ENABLE_FIXTURE_ARTICLE") == "1":
+        from .content_registry import register_fixture_article
+
+        register_fixture_article(True)
     seed_portal(conn, settings)
     store = PortalStore(conn)
     content_store = ContentStore(conn, **build_content_sources(settings))
@@ -620,7 +625,10 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         payload = site_payload(site)
         payload.update({"availableLocales": locales, "canonical": canonical_for(binding, "/")})
         cache = "public, max-age=60" if settings.app_env == "production" else "no-store"
-        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}"'
+        site_digest = hashlib.sha256(
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()[:16]
+        etag = f'"portal-{binding.site_id}-{chosen}-r{site["revision"]}-{site_digest}"'
         headers = {"Cache-Control": cache, "ETag": etag}
         if request.headers.get("if-none-match") == etag:
             return Response(status_code=304, headers=headers)
@@ -650,7 +658,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         else:
             page = dict(site["pages"][normalized])
             page["blocks"], saw_ref = apply_content_refs(content_store, binding.site_id, chosen, list(page.get("blocks") or []))
-        dynamic = bool(typed) or saw_ref or any(block.get("type") == "content_ref" for block in page.get("blocks") or [])
+        page_media = media_map_for(binding.site_id, {normalized: page}, preview=False)
+        dynamic = bool(typed) or saw_ref or any(block.get("type") == "content_ref" for block in page.get("blocks") or []) or bool(page_media)
         cache = "no-store" if dynamic else (
             "public, max-age=60" if settings.app_env == "production" else "no-store"
         )
@@ -684,7 +693,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "layout": (profile_for_site(binding.site_id) or profile_for_theme(str(site.get("theme") or "")) or {}).get("layout") or "institutional",
                 "youthGate": binding.site_id == "youth-ai",
             },
-            "media": media_map_for(binding.site_id, {normalized: page}, preview=False),
+            "media": page_media,
             "canonical": canonical_for(binding, normalized),
             "languages": languages,
             "robots": "index,follow" if settings.app_env == "production" else "noindex,nofollow",
@@ -695,7 +704,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         content_version = content_store.projection_version(binding.site_id, chosen)
         representation = hashlib.sha256(
             json.dumps(
-                {"revision": site["revision"], "contentVersion": content_version, "route": normalized, "page": page, "typed": typed},
+                {"revision": site["revision"], "contentVersion": content_version, "route": normalized, "page": page, "typed": typed, "media": page_media},
                 ensure_ascii=False,
                 sort_keys=True,
                 default=str,

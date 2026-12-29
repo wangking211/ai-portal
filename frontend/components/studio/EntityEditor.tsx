@@ -48,6 +48,10 @@ const TABS: Record<string, Tab[]> = {
     { id: "basic", label: "规则基础" },
     { id: "refs", label: "候选与排除" },
   ],
+  article: [
+    { id: "basic", label: "文章基础" },
+    { id: "blocks", label: "内容组件" },
+  ],
 };
 
 const REQUIRED: Record<string, string[]> = {
@@ -59,6 +63,7 @@ const REQUIRED: Record<string, string[]> = {
   project_template: ["title", "brief"],
   faq: ["question", "approvedAnswer", "approvedAt", "expiry", "reviewStatus"],
   consult_rule: ["title", "version", "goal"],
+  article: ["title", "summary"],
 };
 
 type Stage = { id: string; title: string; goal?: string; courseRefs?: string[]; required?: boolean };
@@ -107,6 +112,17 @@ function validate(type: string, draft: Draft): string[] {
   if (type === "consult_rule") {
     if (!Array.isArray(draft.audience) || !draft.audience.length) errors.push("受众必须为非空 JSON 数组");
     if (!Array.isArray(draft.publishedEntityRefs) || !draft.publishedEntityRefs.length) errors.push("至少一个已发布候选引用");
+  }
+  if (type === "article") {
+    if (!draft.seo || typeof draft.seo !== "object") errors.push("SEO 必须为 JSON 对象");
+    const blocks = draft.blocks;
+    if (!Array.isArray(blocks) || !blocks.length) errors.push("至少一个内容组件");
+    else if (blocks.length > 40) errors.push("内容组件不能超过 40 个");
+    else {
+      const ids = blocks.map((block) => (block && typeof block === "object" ? String((block as { id?: unknown }).id || "") : ""));
+      if (ids.some((id) => !id)) errors.push("每个组件必须有唯一 id");
+      if (new Set(ids).size !== ids.length) errors.push("组件 id 不能重复");
+    }
   }
   return errors;
 }
@@ -490,6 +506,18 @@ export function EntityEditor({
           <JsonField key="publishedEntityRefs" label="已发布候选引用（JSON：entityId / revision）" value={draft.publishedEntityRefs ?? []} onChange={set("publishedEntityRefs")} disabled={readOnly} />,
           <JsonField key="exclusions" label="排除项（JSON 数组，可空）" value={draft.exclusions ?? []} onChange={set("exclusions")} disabled={readOnly} />,
           <p key="note" className="muted">规则仅从已发布候选选择并返回 consultOnly，不承诺费用/班期/录取；发布后由公开咨询 API 使用。</p>,
+        ];
+      case "article:basic":
+        return [
+          text("title", "文章标题", { maxLength: 160 }),
+          text("summary", "摘要", { multiline: true, maxLength: 600 }),
+          <JsonField key="seo" label="SEO（JSON 对象：title / description）" value={draft.seo ?? { title: "", description: "" }} onChange={set("seo")} disabled={readOnly} />,
+          <p key="note" className="muted">文章为 006B-01 R1 fixture 类型：严格 schema、通用组件与发布流程；生产默认关闭。</p>,
+        ];
+      case "article:blocks":
+        return [
+          <JsonField key="blocks" label="内容组件 JSON（hero / rich_text / content_ref / cta，最多 40 个且 id 唯一）" value={draft.blocks ?? []} onChange={set("blocks")} disabled={readOnly} />,
+          <p key="note" className="muted">content_ref 仅能引用已发布已授权课程/产品/方案；未解析引用可在草稿保留，但发布会被阻止。</p>,
         ];
       default:
         return null;

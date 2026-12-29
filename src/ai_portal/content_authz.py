@@ -373,6 +373,34 @@ _FAQ = {"q": str, "a": str}
 _SOURCE_REF = {"sourceId": str, "revision": str, "publicUrl": str}
 
 
+def _seo_object(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        return {}
+    result: dict[str, str] = {}
+    for key in ("title", "description"):
+        if isinstance(value.get(key), str):
+            result[key] = value[key]
+    return result
+
+
+def _article_blocks(value: Any) -> list[dict[str, Any]]:
+    blocks: list[dict[str, Any]] = []
+    for block in value if isinstance(value, list) else []:
+        if not isinstance(block, dict) or not isinstance(block.get("id"), str) or not isinstance(block.get("kind"), str):
+            continue
+        kind = block["kind"]
+        data = block.get("data") if isinstance(block.get("data"), dict) else {}
+        if kind == "hero":
+            blocks.append({"id": block["id"], "kind": kind, "data": {"headline": str(data.get("headline") or ""), "summary": str(data.get("summary") or "")}})
+        elif kind == "rich_text":
+            blocks.append({"id": block["id"], "kind": kind, "data": {"paragraphs": [str(item) for item in data.get("paragraphs") or [] if isinstance(item, (str, int, float))]}})
+        elif kind == "content_ref":
+            blocks.append({"id": block["id"], "kind": kind, "data": {"entityId": str(data.get("entityId") or ""), "expectedKind": str(data.get("expectedKind") or ""), "locale": str(data.get("locale") or "")}})
+        elif kind == "cta":
+            blocks.append({"id": block["id"], "kind": kind, "data": {"label": str(data.get("label") or ""), "href": str(data.get("href") or "")}})
+    return blocks
+
+
 def _rule_refs(value: Any) -> list[Any]:
     items: list[Any] = []
     for item in value if isinstance(value, list) else []:

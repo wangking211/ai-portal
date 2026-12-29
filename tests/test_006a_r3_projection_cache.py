@@ -31,10 +31,12 @@ def test_006a_r3_projection_version_cache_and_etag_invalidation(settings):
     assert version1 and version1 != "legacy"
     first = content_store.published_bindings("education", "zh-CN", entity_type="course")
     second = content_store.published_bindings("education", "zh-CN", entity_type="course")
-    assert first and second
-    # Cache hit returns the same payload dicts (shallow list copies protect list mutation).
-    assert first is not second and first[0] is second[0]
-    assert first[0]["payload"]["title"] == "缓存测试课程 r1"
+    assert first == second
+    # Final public projection is rebuilt per read (no shared mutable payload across callers).
+    assert first is not second and first[0] is not second[0]
+    first[0]["payload"]["title"] = "调用方篡改"
+    assert content_store.published_bindings("education", "zh-CN", entity_type="course")[0]["payload"]["title"] == "缓存测试课程 r1"
+    assert second[0]["payload"]["title"] == "缓存测试课程 r1"
     page1 = client.get("/api/public/pages", params={"route": "/courses/r3-cache-course"}, headers=EDU)
     assert page1.status_code == 200
     etag1 = page1.headers["etag"]

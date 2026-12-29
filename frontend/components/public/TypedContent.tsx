@@ -58,6 +58,7 @@ function TypedBody({ typed, locale, youthGate }: { typed: TypedPayload; locale: 
   if (typed.kind === "product") return <ProductDetail typed={typed} locale={locale} />;
   if (typed.kind === "project_template") return <ProjectDetail typed={typed} locale={locale} />;
   if (typed.kind === "faq") return <FaqDetail typed={typed} locale={locale} />;
+  if (typed.kind === "article") return <ArticleDetail typed={typed} locale={locale} />;
   return <FacultyDetail typed={typed} locale={locale} />;
 }
 
@@ -506,6 +507,67 @@ function FaqDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
           </OutLink>
         </div>
       </section>
+    </article>
+  );
+}
+
+function ArticleDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
+  const item = typed.item!;
+  const payload = item.payload;
+  const blocks = Array.isArray(payload.blocks) ? (payload.blocks as { id?: string; kind?: string; data?: Record<string, unknown> }[]) : [];
+  return (
+    <article className="typed-detail article-detail">
+      {blocks.map((block) => {
+        const data = block.data || {};
+        if (block.kind === "hero") {
+          return (
+            <section key={block.id} className="site-section">
+              <div className="site-wrap">
+                <h1>{String(data.headline || item.title)}</h1>
+                <p>{String(data.summary || item.summary)}</p>
+              </div>
+            </section>
+          );
+        }
+        if (block.kind === "rich_text") {
+          const paragraphs = Array.isArray(data.paragraphs) ? data.paragraphs.map((value) => String(value)) : [];
+          return (
+            <section key={block.id} className="site-section">
+              <div className="site-wrap">
+                {paragraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
+              </div>
+            </section>
+          );
+        }
+        if (block.kind === "content_ref") {
+          const resolved = (data.resolved || null) as { entityId?: string; title?: string; href?: string } | null;
+          if (!resolved) return null;
+          return (
+            <section key={block.id} className="site-section">
+              <div className="site-wrap">
+                <p className="typed-kicker">相关内容</p>
+                <OutLink className="site-btn" href={String(resolved.href || "/contact")} locale={locale}>
+                  {String(resolved.title || resolved.entityId || "查看内容")}
+                </OutLink>
+              </div>
+            </section>
+          );
+        }
+        if (block.kind === "cta") {
+          return (
+            <section key={block.id} className="site-section">
+              <div className="site-wrap">
+                <OutLink className="site-btn typed-cta" href={String(data.href || "/contact")} locale={locale}>
+                  {String(data.label || "咨询")}
+                </OutLink>
+              </div>
+            </section>
+          );
+        }
+        return null;
+      })}
     </article>
   );
 }

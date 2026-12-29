@@ -16,8 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ai_portal.db import connect  # noqa: E402
-
 TRACKED_TABLES = (
     "sites",
     "site_domains",
@@ -45,37 +43,81 @@ TRACKED_TABLES = (
 )
 
 
+def _canonical_digest(rows: list[str]) -> str:
+    return "sha256:" + hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
+
+
+def open_readonly_snapshot(db_path: Path) -> sqlite3.Connection:
+    """Open a strictly read-only SQLite connection and start one consistent read transaction."""
+    uri = "file:" + db_path.resolve().as_posix() + "?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, timeout=5)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    conn.execute("BEGIN")
+    return conn
+
+
 def collect_inventory(db_path: Path) -> dict[str, object]:
-    conn = connect(db_path)
+    conn = open_readonly_snapshot(db_path)
     try:
         existing = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         counts = {table: int(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]) for table in TRACKED_TABLES if table in existing}
         by_type: dict[str, dict[str, int]] = {}
-        for row in conn.execute("SELECT entity_type, state, COUNT(*) AS n FROM content_entities GROUP BY entity_type, state ORDER BY entity_type, state"):
-            by_type.setdefault(row["entity_type"], {})[row["state"]] = int(row["n"])
+        if "content_entities" in existing:
+            for row in conn.execute("SELECT entity_type, state, COUNT(*) AS n FROM content_entities GROUP BY entity_type, state ORDER BY entity_type, state"):
+                by_type.setdefault(row["entity_type"], {})[row["state"]] = int(row["n"])
         bindings_by_site: dict[str, int] = {}
-        for row in conn.execute("SELECT site_id, COUNT(*) AS n FROM content_site_bindings GROUP BY site_id ORDER BY site_id"):
-            bindings_by_site[row["site_id"]] = int(row["n"])
+        if "content_site_bindings" in existing:
+            for row in conn.execute("SELECT site_id, COUNT(*) AS n FROM content_site_bindings GROUP BY site_id ORDER BY site_id"):
+                bindings_by_site[row["site_id"]] = int(row["n"])
         releases_by_site: dict[str, int] = {}
-        for row in conn.execute("SELECT site_id, COUNT(*) AS n FROM content_site_releases GROUP BY site_id ORDER BY site_id"):
-            releases_by_site[row["site_id"]] = int(row["n"])
+        if "content_site_releases" in existing:
+            for row in conn.execute("SELECT site_id, COUNT(*) AS n FROM content_site_releases GROUP BY site_id ORDER BY site_id"):
+                releases_by_site[row["site_id"]] = int(row["n"])
         manifest_rows = [
             f"{row['site_id']}|{row['locale']}|{row['entity_id']}|{row['release_id']}|{row['entity_revision']}|{row['slug']}|{row['visible']}|{row['revoked']}"
             for row in conn.execute(
                 "SELECT site_id, locale, entity_id, release_id, entity_revision, slug, visible, revoked FROM content_site_releases ORDER BY site_id, locale, entity_id, publish_event"
             )
-        ]
-        manifest_digest = "sha256:" + hashlib.sha256("\n".join(manifest_rows).encode("utf-8")).hexdigest()
+        ] if "content_site_releases" in existing else []
+        manifest_digest = _canonical_digest(manifest_rows)
         page_rows = [
             f"{row['site_id']}|{row['locale']}|{row['route']}|{row['revision']}"
             for row in conn.execute("SELECT site_id, locale, route, revision FROM page_revisions ORDER BY site_id, locale, route, revision")
-        ]
-        page_digest = "sha256:" + hashlib.sha256("\n".join(page_rows).encode("utf-8")).hexdigest()
+        ] if "page_revisions" in existing else []
+        page_digest = _canonical_digest(page_rows)
         relation_rows = [
             f"{row['from_entity_id']}|{row['relation_type']}|{row['target_type']}|{row['to_ref']}|{row['to_entity_id'] or ''}|{row['owner_scope']}|{row['revision']}"
             for row in conn.execute("SELECT * FROM content_relations ORDER BY from_entity_id, relation_type, to_ref")
         ] if "content_relations" in existing else []
-        relation_digest = "sha256:" + hashlib.sha256("\n".join(relation_rows).encode("utf-8")).hexdigest()
+        relation_digest = _canonical_digest(relation_rows)
+        revision_rows: list[str] = []
+        if "content_revisions" in existing:
+            for row in conn.execute("SELECT entity_id, revision, source_digest, typed_payload FROM content_revisions ORDER BY entity_id, revision"):
+                try:
+                    canonical_payload = json.dumps(json.loads(row["typed_payload"] or "{}"), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                except (TypeError, ValueError):
+                    canonical_payload = str(row["typed_payload"])
+                revision_rows.append(f"{row['entity_id']}|{row['revision']}|{row['source_digest'] or ''}|{canonical_payload}")
+        revision_digest = _canonical_digest(revision_rows)
+        pointer_rows: list[str] = []
+        if "content_release_pointers" in existing:
+            for row in conn.execute(
+                """
+                SELECT p.site_id, p.locale, p.entity_id, p.current_release_id, p.generation,
+                       r.entity_revision, r.slug, r.visible, r.revoked
+                FROM content_release_pointers p
+                LEFT JOIN content_site_releases r ON r.release_id = p.current_release_id
+                ORDER BY p.site_id, p.locale, p.entity_id
+                """
+            ):
+                pointer_rows.append(
+                    f"{row['site_id']}|{row['locale']}|{row['entity_id']}|{row['current_release_id'] or ''}|{row['generation']}|"
+                    f"{row['entity_revision'] if row['entity_revision'] is not None else ''}|{row['slug'] or ''}|{row['visible'] if row['visible'] is not None else ''}|{row['revoked'] if row['revoked'] is not None else ''}"
+                )
+        pointer_digest = _canonical_digest(pointer_rows)
+        conn.rollback()
     finally:
         conn.close()
     route_matrix = ROOT / "content" / "005r5a" / "config" / "route_matrix.csv"
@@ -91,7 +133,13 @@ def collect_inventory(db_path: Path) -> dict[str, object]:
         "relationIndexRows": len(relation_rows),
         "legacyBackupTables": backup_tables,
         "routeMatrixRows": route_count,
-        "digests": {"contentManifest": manifest_digest, "pageRevisions": page_digest, "relations": relation_digest},
+        "digests": {
+            "contentManifest": manifest_digest,
+            "pageRevisions": page_digest,
+            "relations": relation_digest,
+            "contentRevisions": revision_digest,
+            "releasePointers": pointer_digest,
+        },
     }
 
 
