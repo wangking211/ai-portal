@@ -295,6 +295,8 @@ def register_content_routes(
             raise HTTPException(status_code=409, detail="binding version conflict")
         if int(payload.get("revision") or 0) != int(binding["pinned_revision"]):
             raise HTTPException(status_code=409, detail="preview revision is not the pinned draft")
+        if not content.media_refs_approved(site_id, json.loads(binding["media_refs"] or "[]")):
+            raise HTTPException(status_code=409, detail="preview media no longer approved")
         claims = {
             "s": site_id,
             "e": entity["entity_id"],
@@ -318,6 +320,8 @@ def register_content_routes(
         binding = content.get_binding(claims["s"], entity["entity_id"], claims["l"])
         if not binding or int(binding["edit_version"]) != claims["g"] or int(binding["pinned_revision"]) != claims["r"]:
             raise HTTPException(status_code=409, detail="draft changed since preview was created")
+        if not content.media_refs_approved(claims["s"], json.loads(binding["media_refs"] or "[]")):
+            raise HTTPException(status_code=409, detail="preview media no longer approved")
         revision = content.get_revision(entity["entity_id"], claims["r"])
         if not revision:
             raise HTTPException(status_code=404, detail="preview not found")

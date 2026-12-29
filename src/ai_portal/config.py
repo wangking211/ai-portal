@@ -78,10 +78,13 @@ class Settings:
     showcase_career_base: str = ""
     showcase_service_token: str = ""
     showcase_link_hosts: tuple[str, ...] = ()
+    showcase_allowed_hosts: tuple[str, ...] = ()
     faculty_source_base: str = ""
     faculty_source_token: str = ""
+    faculty_allowed_hosts: tuple[str, ...] = ()
     offer_source_base: str = ""
     offer_source_token: str = ""
+    offer_allowed_hosts: tuple[str, ...] = ()
 
     @property
     def is_dev_like(self) -> bool:
@@ -207,10 +210,13 @@ def load_settings() -> Settings:
         showcase_career_base=_env("AI_PORTAL_SHOWCASE_CAREER_BASE", "").rstrip("/"),
         showcase_service_token=_env("AI_PORTAL_SHOWCASE_SERVICE_TOKEN", ""),
         showcase_link_hosts=_split_csv("AI_PORTAL_SHOWCASE_LINK_HOSTS"),
+        showcase_allowed_hosts=_split_csv("AI_PORTAL_SHOWCASE_ALLOWED_HOSTS"),
         faculty_source_base=_env("AI_PORTAL_FACULTY_SOURCE_BASE", "").rstrip("/"),
         faculty_source_token=_env("AI_PORTAL_FACULTY_SOURCE_TOKEN", ""),
+        faculty_allowed_hosts=_split_csv("AI_PORTAL_FACULTY_ALLOWED_HOSTS"),
         offer_source_base=_env("AI_PORTAL_OFFER_SOURCE_BASE", "").rstrip("/"),
         offer_source_token=_env("AI_PORTAL_OFFER_SOURCE_TOKEN", ""),
+        offer_allowed_hosts=_split_csv("AI_PORTAL_OFFER_ALLOWED_HOSTS"),
     )
     if settings.jwks_overlap_seconds < settings.token_ttl_seconds + CLOCK_SKEW_SECONDS:
         raise RuntimeError("JWKS overlap must cover token TTL and clock skew")

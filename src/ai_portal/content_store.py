@@ -991,6 +991,11 @@ class ContentStore:
         if clash:
             raise ContentConflict("slug already published on this site")
 
+    def media_refs_approved(self, site_id: str, media_refs: list[str]) -> bool:
+        """True only when every referenced asset is still approved and licensed for the site."""
+        refs = list(media_refs or [])
+        return not (set(refs) - self._site_media(site_id, approved_only=True))
+
     def _site_media(self, site_id: str, *, approved_only: bool) -> set[str]:
         sql = "SELECT asset_id FROM media_assets WHERE site_id = ?"
         if approved_only:
@@ -1324,9 +1329,17 @@ def build_content_sources(settings) -> dict[str, Any]:
     """Real sources only when configured; otherwise the store keeps its fail-closed defaults."""
     sources: dict[str, Any] = {}
     if getattr(settings, "faculty_source_base", ""):
-        sources["faculty_source"] = HttpFacultySource(base=settings.faculty_source_base, service_token=settings.faculty_source_token)
+        sources["faculty_source"] = HttpFacultySource(
+            base=settings.faculty_source_base,
+            service_token=settings.faculty_source_token,
+            allowed_hosts=settings.faculty_allowed_hosts,
+        )
     if getattr(settings, "offer_source_base", ""):
-        sources["offer_source"] = HttpOfferSource(base=settings.offer_source_base, service_token=settings.offer_source_token)
+        sources["offer_source"] = HttpOfferSource(
+            base=settings.offer_source_base,
+            service_token=settings.offer_source_token,
+            allowed_hosts=settings.offer_allowed_hosts,
+        )
     return sources
 
 

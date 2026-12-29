@@ -6,11 +6,11 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from typing import Any, Protocol
-from urllib.parse import urljoin
 
 import httpx
 
 from .sanitize import sanitize_text
+from .source_http import request_id, response_within_limit, validate_source_base
 
 DIGEST_PREFIX = "sha256:"
 OWNER_PRODUCTS = {"ai-course"}
@@ -224,6 +224,7 @@ class HttpShowcaseSource:
     service_token: str
     timeout_seconds: float = 3.0
     allowed_link_hosts: tuple[str, ...] = field(default_factory=tuple)
+    allowed_hosts: tuple[str, ...] = field(default_factory=tuple)
 
     def resolve_publishable(
         self,
@@ -325,7 +326,11 @@ class HttpShowcaseSource:
     def _get(self, base: str, path: str, params: dict[str, str], *, audience: str) -> dict[str, Any]:
         if not self.service_token:
             raise SourceUnavailable("service identity missing")
-        url = urljoin(base.rstrip("/") + "/", path.lstrip("/"))
+        try:
+            origin = validate_source_base(base, allowed_hosts=self.allowed_hosts)
+        except ValueError as exc:
+            raise SourceUnavailable("source base invalid") from exc
+        url = origin + "/" + path.lstrip("/")
         try:
             response = httpx.get(
                 url,
@@ -333,21 +338,29 @@ class HttpShowcaseSource:
                 headers={
                     "Authorization": f"Bearer {self.service_token}",
                     "X-Portal-Audience": audience,
+                    "X-Request-Id": request_id(),
                     "Accept": "application/json",
                 },
                 timeout=self.timeout_seconds,
+                follow_redirects=False,
             )
         except httpx.HTTPError as exc:
             raise SourceUnavailable("source timeout") from exc
+        if 300 <= response.status_code < 400:
+            raise SourceUnavailable("source redirect rejected")
         if response.status_code in {401, 403, 404, 410}:
             raise SourceDenied("source denied")
+        if response.status_code == 409:
+            raise SourceDenied("source stale")
         if response.status_code >= 500 or response.status_code == 429:
             raise SourceUnavailable("source unavailable")
         if response.status_code != 200:
             raise SourceDenied("source rejected")
+        if not response_within_limit(response):
+            raise SourceUnavailable("source response too large")
         try:
             payload = response.json()
-        except json.JSONDecodeError as exc:
+        except (json.JSONDecodeError, ValueError) as exc:
             raise SourceUnavailable("source payload invalid") from exc
         if not isinstance(payload, dict):
             raise SourceDenied("source payload invalid")

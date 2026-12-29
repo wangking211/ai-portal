@@ -41,6 +41,7 @@ def build_source(settings) -> Any:
             career_base=settings.showcase_career_base,
             service_token=settings.showcase_service_token,
             allowed_link_hosts=settings.showcase_link_hosts,
+            allowed_hosts=settings.showcase_allowed_hosts,
         )
     return UnavailableShowcaseSource()
 

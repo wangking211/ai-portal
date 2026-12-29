@@ -114,6 +114,8 @@ class ShowcaseStore:
             )
             self.conn.commit()
         except sqlite3.IntegrityError as exc:
+            # A failed INSERT must release its implicit transaction before lookups/other writers.
+            self.conn.rollback()
             existing = self.conn.execute(
                 """
                 SELECT * FROM showcase_listings

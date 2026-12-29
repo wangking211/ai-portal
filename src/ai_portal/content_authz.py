@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
-from urllib.parse import quote, urlparse
+from urllib.parse import quote
 
 import httpx
+
+from .source_http import request_id, response_within_limit, validate_source_base
 
 
 class SourceUnavailable(RuntimeError):
@@ -106,18 +107,27 @@ class MemoryOfferSource:
         return offer
 
 
-def _source_url(base: str, path: str) -> str:
-    parsed = urlparse(base or "")
-    loopback = parsed.hostname in {"127.0.0.1", "localhost", "::1"}
-    if parsed.scheme != "https" and not (parsed.scheme == "http" and loopback):
-        raise SourceUnavailable("source base must be https")
-    return base.rstrip("/") + path
+def _source_url(base: str, path: str, *, allowed_hosts: tuple[str, ...] = ()) -> str:
+    try:
+        origin = validate_source_base(base, allowed_hosts=allowed_hosts)
+    except ValueError as exc:
+        raise SourceUnavailable("source base must be https") from exc
+    return origin + path
 
 
-def _source_get(base: str, path: str, *, token: str, audience: str, timeout: float, params: dict[str, str] | None = None) -> dict[str, Any]:
+def _source_get(
+    base: str,
+    path: str,
+    *,
+    token: str,
+    audience: str,
+    timeout: float,
+    params: dict[str, str] | None = None,
+    allowed_hosts: tuple[str, ...] = (),
+) -> dict[str, Any]:
     if not token:
         raise SourceUnavailable("service identity missing")
-    url = _source_url(base, path)
+    url = _source_url(base, path, allowed_hosts=allowed_hosts)
     try:
         response = httpx.get(
             url,
@@ -125,7 +135,7 @@ def _source_get(base: str, path: str, *, token: str, audience: str, timeout: flo
             headers={
                 "Authorization": f"Bearer {token}",
                 "X-Portal-Audience": audience,
-                "X-Request-Id": secrets.token_hex(12),
+                "X-Request-Id": request_id(),
                 "Accept": "application/json",
             },
             timeout=timeout,
@@ -133,12 +143,18 @@ def _source_get(base: str, path: str, *, token: str, audience: str, timeout: flo
         )
     except httpx.HTTPError as exc:
         raise SourceUnavailable("source timeout") from exc
+    if 300 <= response.status_code < 400:
+        raise SourceUnavailable("source redirect rejected")
     if response.status_code in {401, 403, 404, 410}:
         raise SourceDenied("source denied")
     if response.status_code == 409:
         raise SourceDenied("source stale")
+    if response.status_code == 429 or response.status_code >= 500:
+        raise SourceUnavailable("source unavailable")
     if response.status_code != 200:
         raise SourceUnavailable("source unavailable")
+    if not response_within_limit(response):
+        raise SourceUnavailable("source response too large")
     try:
         payload = response.json()
     except ValueError as exc:
@@ -171,12 +187,18 @@ class HttpFacultySource:
     audience: str = "ai-course"
     timeout_seconds: float = 3.0
     path: str = "/internal/portal/v1/faculty-grants"
+    allowed_hosts: tuple[str, ...] = ()
 
     def resolve(self, consent_grant: str) -> FacultyGrant:
         if not consent_grant:
             raise SourceDenied("faculty grant missing")
         payload = _source_get(
-            self.base, f"{self.path}/{quote(consent_grant, safe='')}", token=self.service_token, audience=self.audience, timeout=self.timeout_seconds
+            self.base,
+            f"{self.path}/{quote(consent_grant, safe='')}",
+            token=self.service_token,
+            audience=self.audience,
+            timeout=self.timeout_seconds,
+            allowed_hosts=self.allowed_hosts,
         )
         kind = _required_str(payload, "kind")
         if kind not in {"human", "ai"}:
@@ -212,12 +234,19 @@ class HttpOfferSource:
     audience: str = "ai-course"
     timeout_seconds: float = 3.0
     path: str = "/internal/portal/v1/offers"
+    allowed_hosts: tuple[str, ...] = ()
 
     def resolve_offer(self, source_course_id: str) -> CourseOffer:
         if not source_course_id:
             raise SourceDenied("offer missing")
         payload = _source_get(
-            self.base, self.path, token=self.service_token, audience=self.audience, timeout=self.timeout_seconds, params={"sourceCourseId": source_course_id}
+            self.base,
+            self.path,
+            token=self.service_token,
+            audience=self.audience,
+            timeout=self.timeout_seconds,
+            params={"sourceCourseId": source_course_id},
+            allowed_hosts=self.allowed_hosts,
         )
         if payload.get("sourceCourseId") != source_course_id:
             raise SourceUnavailable("offer does not match request")
