@@ -1,0 +1,43 @@
+{
+  "mode": "TEST_FIXTURE_ONLY",
+  "notice": "Proposed contract; synthetic values only; no credentials",
+  "submit": {
+    "schemaVersion": "1",
+    "eventId": "fixture-submit-001",
+    "operation": "submit",
+    "sourceSystem": "ai-portal",
+    "siteId": "ai-engineer",
+    "consentId": "fixture-consent-001",
+    "consentVersion": 1,
+    "noticeVersion": "fixture-privacy-v1",
+    "occurredAt": "2026-12-29T00:00:00Z",
+    "consent": true,
+    "purposeCode": "education-consultation",
+    "contact": {
+      "email": "learner@example.test"
+    },
+    "intent": {
+      "sourceCourseId": "fixture-course",
+      "sourceRevision": "1"
+    },
+    "attribution": {
+      "landingPath": "/courses/fixture",
+      "utmSource": "fixture"
+    }
+  },
+  "withdraw": {
+    "schemaVersion": "1",
+    "eventId": "fixture-withdraw-001",
+    "operation": "withdraw",
+    "sourceSystem": "ai-portal",
+    "siteId": "ai-engineer",
+    "consentId": "fixture-consent-001",
+    "consentVersion": 2,
+    "occurredAt": "2026-12-29T00:05:00Z"
+  },
+  "response": {
+    "receiptRef": "fixture-receipt",
+    "state": "accepted",
+    "sourceLeadRef": "fixture-lead"
+  }
+}

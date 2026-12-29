@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Blocks } from "@/components/Blocks";
+import { PublicConsult } from "@/components/PublicConsult";
 import { TypedContent } from "@/components/public/TypedContent";
 import { SiteChrome } from "@/components/SiteChrome";
 import { fetchPublicPage } from "@/lib/api";
@@ -74,6 +75,7 @@ export default async function PublicRoute({
   return (
     <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath={path}>
       {crumbs}
+      {path === "/contact" ? <PublicConsult /> : null}
       {payload.typed || page.typed ? (
         <TypedContent typed={(payload.typed || page.typed)!} locale={payload.locale} youthGate={payload.site.youthGate} />
       ) : (

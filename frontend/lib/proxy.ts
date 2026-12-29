@@ -41,6 +41,7 @@ const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/content\/conflicts\/[A-Za-z0-9_:-]{1,200}\/resolve$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/public\/content\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/public\/consult\/recommendations$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit|talent-profiles)(\/.*)?$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/from-template|\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback|config|pages\/batch|imports\/validate|imports\/draft|media|media\/[a-z0-9][a-z0-9-]{0,63}\/approve|domains\/(request|verify|activate|disable)))?$/ },

@@ -1,18 +1,21 @@
-"""Lead handoff outbox state machine for 006A.
+"""Lead handoff outbox state machine for 006A / 006A-R1.
 
-Reuses the existing ``leads``, ``lead_outbox`` and ``handoff_attempts`` tables; no new
-persistence is introduced. Real AICourse handoff is blocked until a signed source
-contract exists, so delivery is performed only through an injected transport (the
-isolated tests use a synthetic in-process double).
+Reuses the existing ``leads``, ``lead_outbox`` and ``handoff_attempts`` tables; migration
+013 only adds lease/fencing and consent-version/retention columns. No CRM state or
+business funnel is introduced: Portal owns only consent, encrypted contact pending
+delivery, delivery status and opaque receipt.
 
-Safety rules:
-- transport calls happen outside any DB transaction/lock;
-- withdrawals always win: a withdrawn lead is never sent, and a late acceptance
-  never restores consent or the lead status;
-- only timeout/429/5xx are retried with bounded exponential backoff plus an optional
-  Retry-After floor; 401/403/schema mismatch go to human review;
-- exhausting retries ends in dead-letter; logs/events carry ids, states and fixed
-  error codes only, never contact data, ciphertext, purpose or receipt tokens.
+R1 additions:
+- lease-based claims with expiry recovery and monotonic fencing tokens so a restarted
+  worker can reclaim a crashed delivery while a stale worker's late finalize is fenced;
+- fair due selection that ignores not-yet-due retries instead of letting them block
+  later due work;
+- accepted leads record a ``withdraw`` outbox event that is propagated to the source
+  until confirmed; a withdrawn lead can never be restored by a late submit acceptance;
+- bounded PII retention purge blanks encrypted contact/purpose after terminal state.
+
+Delivery uses an injected transport (synthetic in tests). Real AICourse transport and
+credentials remain BLOCKED_REAL_SOURCE until a signed source contract exists.
 """
 
 from __future__ import annotations
@@ -26,10 +29,13 @@ from typing import Any, Callable
 import httpx
 
 HANDOFF_VERSION = "portal.lead.handoff/v1"
+EVENT_SCHEMA_VERSION = "1"
 DEFAULT_MAX_ATTEMPTS = 5
 DEFAULT_BASE_SECONDS = 60.0
 DEFAULT_MAX_BACKOFF_SECONDS = 3600.0
 DEFAULT_RETRY_AFTER_CAP_SECONDS = 3600.0
+DEFAULT_LEASE_SECONDS = 60.0
+HANDOFF_RETENTION_DAYS = 180
 DATE_FMT = "%Y-%m-%dT%H:%M:%SZ"
 
 RETRYABLE_KINDS = {"retryable"}
@@ -105,7 +111,8 @@ def _parse(value: str | None) -> datetime | None:
 
 def _emit(on_event: Callable[[dict[str, Any]], None] | None, **fields: Any) -> None:
     if on_event is not None:
-        on_event({key: value for key, value in fields.items() if key in {"action", "leadId", "eventId", "state", "attempt", "code"}})
+        allowed = {"action", "leadId", "eventId", "state", "attempt", "code", "operation", "fencingToken"}
+        on_event({key: value for key, value in fields.items() if key in allowed})
 
 
 def is_withdrawn(lead: sqlite3.Row | None) -> bool:
@@ -114,24 +121,42 @@ def is_withdrawn(lead: sqlite3.Row | None) -> bool:
     keys = lead.keys()
     if "status" in keys and lead["status"] == "withdrawn":
         return True
-    if "consent_state" in keys and lead["consent_state"] == "withdrawn":
+    if "consent_state" in keys and lead["consent_state"] in {"withdrawn", "withdrawn_confirmed"}:
         return True
     if "consent_withdrawn_at" in keys and lead["consent_withdrawn_at"]:
         return True
     return False
 
 
+def _lead_value(lead: sqlite3.Row, key: str, default: Any = None) -> Any:
+    return lead[key] if key in lead.keys() else default
+
+
+def retention_deadline(now: datetime | None = None, *, days: int = HANDOFF_RETENTION_DAYS) -> str:
+    return _iso(_utcnow(now) + timedelta(days=int(days)))
+
+
 def build_handoff_payload(outbox: sqlite3.Row, lead: sqlite3.Row) -> dict[str, Any]:
     """Minimal cross-source proposal payload; contact is the controlled ciphertext only."""
+    consent_id = _lead_value(lead, "consent_id") or lead["lead_id"]
+    consent_version = int(_lead_value(lead, "consent_version", 1) or 1)
     payload: dict[str, Any] = {
+        "schemaVersion": EVENT_SCHEMA_VERSION,
         "eventId": outbox["event_id"],
         "leadId": lead["lead_id"],
+        "operation": "submit",
+        "sourceSystem": "ai-portal",
         "siteId": lead["site_id"],
         "tenantRef": lead["tenant_id"],
+        "consentId": consent_id,
+        "consentVersion": consent_version,
         "purpose": lead["purpose"],
+        "purposeCode": "education-consultation",
         "contactEncrypted": lead["contact_encrypted"],
-        "noticeVersion": lead["notice_version"] if "notice_version" in lead.keys() else None,
+        "noticeVersion": _lead_value(lead, "notice_version"),
         "consentAt": lead["consent_at"],
+        "occurredAt": lead["consent_at"],
+        "consent": True,
         "version": HANDOFF_VERSION,
         "idempotencyKey": outbox["idempotency_key"],
     }
@@ -141,16 +166,118 @@ def build_handoff_payload(outbox: sqlite3.Row, lead: sqlite3.Row) -> dict[str, A
     return payload
 
 
-def cancel_outbox(conn: sqlite3.Connection, lead_id: str, *, now: str | None = None) -> None:
-    """Cancel any not-yet-final outbox/attempt rows; callers own the transaction."""
+def build_withdraw_payload(outbox: sqlite3.Row, lead: sqlite3.Row, *, occurred_at: str | None = None) -> dict[str, Any]:
+    """Withdrawal payload contains no contact, purpose or receipt data."""
+    consent_id = _lead_value(lead, "consent_id") or lead["lead_id"]
+    consent_version = int(_lead_value(lead, "consent_version", 2) or 2)
+    return {
+        "schemaVersion": EVENT_SCHEMA_VERSION,
+        "eventId": outbox["event_id"],
+        "operation": "withdraw",
+        "sourceSystem": "ai-portal",
+        "siteId": lead["site_id"],
+        "tenantRef": lead["tenant_id"],
+        "consentId": consent_id,
+        "consentVersion": consent_version,
+        "occurredAt": occurred_at or _lead_value(lead, "consent_withdrawn_at") or _iso(_utcnow()),
+        "version": HANDOFF_VERSION,
+        "idempotencyKey": outbox["idempotency_key"],
+    }
+
+
+def cancel_outbox(conn: sqlite3.Connection, lead_id: str, *, now: str | None = None, operations: tuple[str, ...] | None = None) -> None:
+    """Cancel not-yet-final outbox/attempt rows; callers own the transaction."""
+    if operations:
+        placeholders = ",".join("?" for _ in operations)
+        conn.execute(
+            f"UPDATE lead_outbox SET state = 'cancelled', lease_owner = NULL, lease_expires_at = NULL, updated_at = ? "
+            f"WHERE lead_id = ? AND operation IN ({placeholders}) AND state NOT IN ('accepted', 'cancelled')",
+            (now, lead_id, *operations),
+        )
+    else:
+        conn.execute(
+            "UPDATE lead_outbox SET state = 'cancelled', lease_owner = NULL, lease_expires_at = NULL, updated_at = ? "
+            "WHERE lead_id = ? AND state NOT IN ('accepted', 'cancelled')",
+            (now, lead_id),
+        )
     conn.execute(
-        "UPDATE lead_outbox SET state = 'cancelled' WHERE lead_id = ? AND state NOT IN ('accepted', 'cancelled')",
+        "UPDATE handoff_attempts SET state = 'cancelled', next_retry_at = NULL "
+        "WHERE lead_id = ? AND state IN ('queued', 'retry_wait', 'delivering') AND idempotency_key NOT LIKE '%#withdraw%'",
         (lead_id,),
     )
+
+
+def record_withdrawal(conn: sqlite3.Connection, lead_id: str, *, now: datetime | str | None = None) -> dict[str, Any]:
+    """Withdraw consent and enqueue a withdraw event for the source (idempotent).
+
+    The caller owns the surrounding transaction (portal_app withdraw uses BEGIN IMMEDIATE).
+    Handoff delivery is cancelled immediately; the separate withdraw event is delivered
+    until confirmed, keeping a tombstone even if handoff was never accepted.
+    """
+    lead = conn.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
+    if not lead:
+        raise KeyError("lead not found")
+    if isinstance(now, str):
+        stamp = now
+    else:
+        stamp = _iso(_utcnow(now))
+    existing_withdraw = conn.execute(
+        "SELECT * FROM lead_outbox WHERE lead_id = ? AND operation = 'withdraw' ORDER BY created_at DESC LIMIT 1",
+        (lead_id,),
+    ).fetchone()
+    already_withdrawn = is_withdrawn(lead)
+    new_version = int(_lead_value(lead, "consent_version", 1) or 1)
+    if not already_withdrawn:
+        new_version += 1
     conn.execute(
-        "UPDATE handoff_attempts SET state = 'cancelled', next_retry_at = NULL WHERE lead_id = ? AND state IN ('queued', 'retry_wait')",
+        """
+        UPDATE leads
+        SET consent_withdrawn_at = COALESCE(consent_withdrawn_at, ?),
+            consent_state = CASE WHEN consent_state = 'withdrawn_confirmed' THEN 'withdrawn_confirmed' ELSE 'withdrawn' END,
+            status = 'withdrawn',
+            consent_version = ?
+        WHERE lead_id = ?
+        """,
+        (stamp, new_version, lead_id),
+    )
+    if existing_withdraw:
+        return {"leadId": lead_id, "handoffStatus": "withdrawn", "withdrawOutboxId": existing_withdraw["event_id"]}
+    # Cancel any pending handoff delivery/attempt before recording the withdraw event.
+    handoff = conn.execute(
+        "SELECT * FROM lead_outbox WHERE lead_id = ? AND operation = 'handoff' ORDER BY created_at DESC LIMIT 1",
+        (lead_id,),
+    ).fetchone()
+    conn.execute(
+        "UPDATE lead_outbox SET state = 'cancelled', lease_owner = NULL, lease_expires_at = NULL, updated_at = ? "
+        "WHERE lead_id = ? AND operation = 'handoff' AND state NOT IN ('accepted', 'cancelled')",
+        (stamp, lead_id),
+    )
+    conn.execute(
+        "UPDATE handoff_attempts SET state = 'cancelled', next_retry_at = NULL "
+        "WHERE lead_id = ? AND state IN ('queued', 'retry_wait', 'delivering') AND idempotency_key NOT LIKE '%#withdraw%'",
         (lead_id,),
     )
+    withdraw_event_id = str(uuid.uuid4())
+    idem = (handoff["idempotency_key"] if handoff else None) or f"{lead_id}:withdraw"
+    payload_hash = (handoff["payload_hash"] if handoff else None) or str(uuid.uuid4())
+    conn.execute(
+        """
+        INSERT INTO lead_outbox (
+          event_id, lead_id, tenant_id, site_id, operation, idempotency_key, payload_hash, state, created_at,
+          lease_owner, lease_expires_at, fencing_token, updated_at
+        ) VALUES (?, ?, ?, ?, 'withdraw', ?, ?, 'queued', ?, NULL, NULL, 0, ?)
+        """,
+        (withdraw_event_id, lead_id, lead["tenant_id"], lead["site_id"], idem, payload_hash, stamp, stamp),
+    )
+    max_attempt = conn.execute("SELECT COALESCE(MAX(attempt), 0) AS n FROM handoff_attempts WHERE lead_id = ?", (lead_id,)).fetchone()["n"]
+    conn.execute(
+        """
+        INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
+        VALUES (?, ?, 'queued', NULL, NULL, ?, ?)
+        """,
+        (lead_id, int(max_attempt) + 1, f"{idem}#withdraw", str(uuid.uuid4())),
+    )
+    return {"leadId": lead_id, "handoffStatus": "withdrawn", "withdrawOutboxId": withdraw_event_id}
 
 
 def requeue_for_retry(
@@ -159,7 +286,7 @@ def requeue_for_retry(
     *,
     attempt_idempotency_key: str,
 ) -> dict[str, Any]:
-    """Admin/manual retry: put the lead and its outbox back to queued with one new queued attempt."""
+    """Admin/manual retry: put the lead and its handoff outbox back to queued with one new queued attempt."""
     conn.execute("BEGIN IMMEDIATE")
     try:
         lead = conn.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
@@ -183,7 +310,10 @@ def requeue_for_retry(
             """,
             (lead_id, int(max_attempt) + 1, attempt_idempotency_key, str(uuid.uuid4())),
         )
-        conn.execute("UPDATE lead_outbox SET state = 'queued' WHERE event_id = ?", (outbox["event_id"],))
+        conn.execute(
+            "UPDATE lead_outbox SET state = 'queued', lease_owner = NULL, lease_expires_at = NULL WHERE event_id = ?",
+            (outbox["event_id"],),
+        )
         conn.execute("UPDATE leads SET status = 'pending' WHERE lead_id = ?", (lead_id,))
         conn.commit()
     except Exception:
@@ -228,14 +358,20 @@ def manual_takeover(
                 """,
                 (lead_id, int(max_attempt) + 1, f"{outbox['idempotency_key']}#manual{int(max_attempt) + 1}", str(uuid.uuid4())),
             )
-            conn.execute("UPDATE lead_outbox SET state = 'queued' WHERE event_id = ?", (outbox["event_id"],))
+            conn.execute(
+                "UPDATE lead_outbox SET state = 'queued', lease_owner = NULL, lease_expires_at = NULL WHERE event_id = ?",
+                (outbox["event_id"],),
+            )
             conn.execute("UPDATE leads SET status = 'pending' WHERE lead_id = ?", (lead_id,))
             new_status = "pending"
         else:
             if lead["status"] not in {"needs_review", "dead_letter", "retry_wait"}:
                 raise LeadHandoffError("lead is not in human review")
             conn.execute("UPDATE leads SET status = 'resolved' WHERE lead_id = ?", (lead_id,))
-            conn.execute("UPDATE lead_outbox SET state = 'resolved' WHERE event_id = ?", (outbox["event_id"],))
+            conn.execute(
+                "UPDATE lead_outbox SET state = 'resolved', lease_owner = NULL, lease_expires_at = NULL WHERE event_id = ?",
+                (outbox["event_id"],),
+            )
             conn.execute(
                 "UPDATE handoff_attempts SET state = 'resolved', next_retry_at = NULL WHERE lead_id = ? AND state IN ('queued', 'retry_wait', 'needs_review', 'dead_letter')",
                 (lead_id,),
@@ -249,12 +385,43 @@ def manual_takeover(
     return {"leadId": lead_id, "handoffStatus": new_status, "actor": actor, "at": _iso(stamp)}
 
 
+def _next_attempt(conn: sqlite3.Connection, outbox: sqlite3.Row, *, operation: str, reclaiming: bool) -> int:
+    latest = conn.execute(
+        "SELECT * FROM handoff_attempts WHERE lead_id = ? ORDER BY attempt DESC LIMIT 1",
+        (outbox["lead_id"],),
+    ).fetchone()
+    if latest is not None and latest["state"] == "queued" and not reclaiming:
+        conn.execute(
+            "UPDATE handoff_attempts SET state = 'delivering', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
+            (outbox["lead_id"], latest["attempt"]),
+        )
+        return int(latest["attempt"])
+    if latest is not None and latest["state"] == "delivering":
+        conn.execute(
+            "UPDATE handoff_attempts SET state = 'lease_expired', error = 'lease_expired', next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
+            (outbox["lead_id"], latest["attempt"]),
+        )
+    max_attempt = conn.execute("SELECT COALESCE(MAX(attempt), 0) AS n FROM handoff_attempts WHERE lead_id = ?", (outbox["lead_id"],)).fetchone()["n"]
+    attempt_no = int(max_attempt) + 1
+    key_suffix = "#withdraw" if operation == "withdraw" else ""
+    conn.execute(
+        """
+        INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
+        VALUES (?, ?, 'delivering', NULL, NULL, ?, ?)
+        """,
+        (outbox["lead_id"], attempt_no, f"{outbox['idempotency_key']}{key_suffix}#a{attempt_no}", str(uuid.uuid4())),
+    )
+    return attempt_no
+
+
 def process_event(
     conn: sqlite3.Connection,
     outbox_event_id: str,
     transport: Callable[..., DeliveryOutcome],
     *,
     now: datetime | None = None,
+    worker_id: str = "worker",
+    lease_seconds: float = DEFAULT_LEASE_SECONDS,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     base_seconds: float = DEFAULT_BASE_SECONDS,
     max_backoff_seconds: float = DEFAULT_MAX_BACKOFF_SECONDS,
@@ -265,58 +432,66 @@ def process_event(
     now_dt = _utcnow(now)
     stamp = _iso(now_dt)
 
-    # Step 1: claim inside a short transaction.
+    # Step 1: claim/reclaim with lease + monotonic fencing token inside a short transaction.
     conn.execute("BEGIN IMMEDIATE")
     try:
         outbox = conn.execute("SELECT * FROM lead_outbox WHERE event_id = ?", (outbox_event_id,)).fetchone()
-        if not outbox or outbox["operation"] != "handoff" or outbox["state"] not in {"queued", "retry_wait"}:
+        if not outbox or outbox["operation"] not in {"handoff", "withdraw"} or outbox["state"] not in {"queued", "retry_wait", "delivering"}:
             conn.rollback()
             return {"eventId": outbox_event_id, "state": "skipped"}
+        operation = outbox["operation"]
+        reclaiming = outbox["state"] == "delivering"
+        if reclaiming:
+            lease_exp = _parse(_lead_value(outbox, "lease_expires_at"))
+            if lease_exp is not None and lease_exp > now_dt:
+                conn.rollback()
+                return {"eventId": outbox_event_id, "state": "skipped_busy"}
         lead = conn.execute("SELECT * FROM leads WHERE lead_id = ?", (outbox["lead_id"],)).fetchone()
         if not lead:
-            conn.execute("UPDATE lead_outbox SET state = 'cancelled' WHERE event_id = ?", (outbox_event_id,))
+            conn.execute(
+                "UPDATE lead_outbox SET state = 'cancelled', lease_owner = NULL, lease_expires_at = NULL WHERE event_id = ?",
+                (outbox_event_id,),
+            )
             conn.commit()
             return {"eventId": outbox_event_id, "state": "orphaned"}
-        if is_withdrawn(lead):
-            cancel_outbox(conn, lead["lead_id"], now=stamp)
+        if operation == "handoff" and is_withdrawn(lead):
+            cancel_outbox(conn, lead["lead_id"], now=stamp, operations=("handoff",))
             conn.commit()
-            _emit(on_event, action="outbox_skip_withdrawn", leadId=lead["lead_id"], eventId=outbox_event_id, state="cancelled")
+            _emit(on_event, action="outbox_skip_withdrawn", leadId=lead["lead_id"], eventId=outbox_event_id, state="cancelled", operation=operation)
             return {"eventId": outbox_event_id, "leadId": lead["lead_id"], "state": "cancelled_withdrawn"}
+        if operation == "withdraw" and not is_withdrawn(lead):
+            conn.execute(
+                "UPDATE lead_outbox SET state = 'cancelled', lease_owner = NULL, lease_expires_at = NULL WHERE event_id = ?",
+                (outbox_event_id,),
+            )
+            conn.commit()
+            return {"eventId": outbox_event_id, "leadId": lead["lead_id"], "state": "skipped_not_withdrawn"}
         latest = conn.execute(
             "SELECT * FROM handoff_attempts WHERE lead_id = ? ORDER BY attempt DESC LIMIT 1",
             (lead["lead_id"],),
         ).fetchone()
-        if latest is not None and latest["state"] == "retry_wait":
+        if not reclaiming and latest is not None and latest["state"] == "retry_wait":
             due = _parse(latest["next_retry_at"])
             if due is not None and due > now_dt:
                 conn.rollback()
                 return {"eventId": outbox_event_id, "leadId": lead["lead_id"], "state": "not_due", "nextRetryAt": latest["next_retry_at"]}
-        if latest is not None and latest["state"] == "queued":
-            attempt_no = int(latest["attempt"])
-            conn.execute(
-                "UPDATE handoff_attempts SET state = 'delivering', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
-                (lead["lead_id"], attempt_no),
-            )
-        else:
-            max_attempt = conn.execute("SELECT COALESCE(MAX(attempt), 0) AS n FROM handoff_attempts WHERE lead_id = ?", (lead["lead_id"],)).fetchone()["n"]
-            attempt_no = int(max_attempt) + 1
-            conn.execute(
-                """
-                INSERT INTO handoff_attempts (lead_id, attempt, state, error, next_retry_at, idempotency_key, attempt_id)
-                VALUES (?, ?, 'delivering', NULL, NULL, ?, ?)
-                """,
-                (lead["lead_id"], attempt_no, f"{outbox['idempotency_key']}#a{attempt_no}", str(uuid.uuid4())),
-            )
-        conn.execute("UPDATE lead_outbox SET state = 'delivering' WHERE event_id = ?", (outbox_event_id,))
-        conn.execute("UPDATE leads SET status = 'delivering' WHERE lead_id = ?", (lead["lead_id"],))
-        payload = build_handoff_payload(outbox, lead)
+        attempt_no = _next_attempt(conn, outbox, operation=operation, reclaiming=reclaiming)
+        token = int(_lead_value(outbox, "fencing_token", 0) or 0) + 1
+        lease_expires = _iso(now_dt + timedelta(seconds=float(lease_seconds)))
+        conn.execute(
+            "UPDATE lead_outbox SET state = 'delivering', lease_owner = ?, lease_expires_at = ?, fencing_token = ?, updated_at = ? WHERE event_id = ?",
+            (worker_id, lease_expires, token, stamp, outbox_event_id),
+        )
+        if operation == "handoff":
+            conn.execute("UPDATE leads SET status = 'delivering' WHERE lead_id = ?", (lead["lead_id"],))
+        payload = build_withdraw_payload(outbox, lead, occurred_at=stamp) if operation == "withdraw" else build_handoff_payload(outbox, lead)
         lead_id = lead["lead_id"]
         idempotency_key = outbox["idempotency_key"]
         conn.commit()
     except Exception:
         conn.rollback()
         raise
-    _emit(on_event, action="outbox_deliver", leadId=lead_id, eventId=outbox_event_id, state="delivering", attempt=attempt_no)
+    _emit(on_event, action="outbox_deliver", leadId=lead_id, eventId=outbox_event_id, state="delivering", attempt=attempt_no, operation=operation, fencingToken=token)
 
     # Step 2: network call strictly outside any DB lock.
     try:
@@ -326,20 +501,107 @@ def process_event(
     except (OSError, httpx.HTTPError):
         outcome = DeliveryOutcome(kind="retryable", code="network_error")
     except Exception:
-        # Unknown client failure is treated like a contract mismatch for human review; no exception text logged.
         outcome = DeliveryOutcome(kind="schema_mismatch", code="transport_error")
     if not isinstance(outcome, DeliveryOutcome):
         outcome = DeliveryOutcome(kind="schema_mismatch", code="invalid_outcome")
     if outcome.kind == "accepted" and (not isinstance(outcome.source_lead_id, str) or not outcome.source_lead_id.strip()):
         outcome = DeliveryOutcome(kind="schema_mismatch", code="schema_mismatch")
 
-    # Step 3: finalize in a short transaction, re-checking withdrawal.
+    # Step 3: finalize in a short transaction; fencing token protects against stale workers.
     conn.execute("BEGIN IMMEDIATE")
     try:
+        outbox = conn.execute("SELECT * FROM lead_outbox WHERE event_id = ?", (outbox_event_id,)).fetchone()
         lead = conn.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
         withdrawn_now = is_withdrawn(lead)
+        current_token = int(_lead_value(outbox, "fencing_token", 0) or 0) if outbox else -1
+        current_owner = _lead_value(outbox, "lease_owner") if outbox else None
+        current_state = outbox["state"] if outbox else None
+        cancelled_by_withdraw = operation == "handoff" and current_state == "cancelled" and withdrawn_now
+        if outbox is None or (current_state == "delivering" and (current_token != token or current_owner != worker_id)):
+            conn.rollback()
+            _emit(on_event, action="outbox_fenced", leadId=lead_id, eventId=outbox_event_id, state="fenced", attempt=attempt_no, operation=operation, fencingToken=token)
+            return {"eventId": outbox_event_id, "leadId": lead_id, "state": "fenced", "attempt": attempt_no}
+        if not cancelled_by_withdraw and current_state != "delivering":
+            conn.rollback()
+            _emit(on_event, action="outbox_fenced", leadId=lead_id, eventId=outbox_event_id, state="fenced", attempt=attempt_no, operation=operation, fencingToken=token)
+            return {"eventId": outbox_event_id, "leadId": lead_id, "state": "fenced", "attempt": attempt_no}
         code = str(outcome.code or outcome.kind)[:64]
-        if withdrawn_now:
+
+        def clear_lease() -> None:
+            conn.execute("UPDATE lead_outbox SET lease_owner = NULL, lease_expires_at = NULL, updated_at = ? WHERE event_id = ?", (stamp, outbox_event_id))
+
+        def handle_retryable() -> dict[str, Any] | None:
+            used = conn.execute(
+                "SELECT COUNT(*) AS n FROM handoff_attempts WHERE lead_id = ? AND state NOT IN ('queued', 'cancelled')",
+                (lead_id,),
+            ).fetchone()["n"]
+            if int(used) >= int(max_attempts):
+                conn.execute(
+                    "UPDATE handoff_attempts SET state = 'dead_letter', error = ?, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
+                    (code or "retry_exhausted", lead_id, attempt_no),
+                )
+                conn.execute("UPDATE lead_outbox SET state = 'dead_letter' WHERE event_id = ?", (outbox_event_id,))
+                if operation == "handoff":
+                    conn.execute("UPDATE leads SET status = 'dead_letter' WHERE lead_id = ?", (lead_id,))
+                clear_lease()
+                _emit(on_event, action="outbox_dead_letter", leadId=lead_id, eventId=outbox_event_id, state="dead_letter", attempt=attempt_no, code=code or "retry_exhausted", operation=operation)
+                return {"eventId": outbox_event_id, "leadId": lead_id, "state": "dead_letter", "attempt": attempt_no, "code": code or "retry_exhausted"}
+            delay = min(float(max_backoff_seconds), float(base_seconds) * (2 ** (int(used) - 1)))
+            if outcome.retry_after is not None:
+                try:
+                    floor = max(0.0, min(float(outcome.retry_after), float(retry_after_cap_seconds)))
+                    delay = max(delay, floor)
+                except (TypeError, ValueError):
+                    pass
+            delay = min(float(max_backoff_seconds), delay)
+            extra = 0.0
+            if jitter is not None:
+                try:
+                    extra = max(0.0, min(float(jitter(delay)), max(0.0, float(max_backoff_seconds) - delay)))
+                except Exception:
+                    extra = 0.0
+            next_at = _iso(now_dt + timedelta(seconds=delay + extra))
+            conn.execute(
+                "UPDATE handoff_attempts SET state = 'retry_wait', error = ?, next_retry_at = ? WHERE lead_id = ? AND attempt = ?",
+                (code or "retryable", next_at, lead_id, attempt_no),
+            )
+            conn.execute("UPDATE lead_outbox SET state = 'retry_wait' WHERE event_id = ?", (outbox_event_id,))
+            if operation == "handoff":
+                conn.execute("UPDATE leads SET status = 'retry_wait' WHERE lead_id = ?", (lead_id,))
+            clear_lease()
+            _emit(on_event, action="outbox_retry_wait", leadId=lead_id, eventId=outbox_event_id, state="retry_wait", attempt=attempt_no, code=code or "retryable", operation=operation)
+            return {"eventId": outbox_event_id, "leadId": lead_id, "state": "retry_wait", "attempt": attempt_no, "nextRetryAt": next_at, "code": code or "retryable"}
+
+        if operation == "withdraw":
+            if outcome.kind == "accepted":
+                conn.execute(
+                    "UPDATE handoff_attempts SET state = 'accepted', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
+                    (lead_id, attempt_no),
+                )
+                conn.execute("UPDATE lead_outbox SET state = 'accepted' WHERE event_id = ?", (outbox_event_id,))
+                conn.execute("UPDATE leads SET status = 'withdrawn', consent_state = 'withdrawn_confirmed' WHERE lead_id = ?", (lead_id,))
+                clear_lease()
+                final_state = "withdrawn_confirmed"
+                _emit(on_event, action="outbox_withdraw_confirmed", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, operation=operation)
+            elif outcome.kind == "retryable":
+                result = handle_retryable()
+                if result is not None:
+                    conn.commit()
+                    return result
+                final_state = "retry_wait"
+            else:
+                conn.execute(
+                    "UPDATE handoff_attempts SET state = 'needs_review', error = ?, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
+                    (code or "needs_review", lead_id, attempt_no),
+                )
+                conn.execute("UPDATE lead_outbox SET state = 'needs_review' WHERE event_id = ?", (outbox_event_id,))
+                clear_lease()
+                final_state = "withdraw_needs_review"
+                _emit(on_event, action="outbox_withdraw_needs_review", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, code=code or "needs_review", operation=operation)
+            conn.commit()
+            return {"eventId": outbox_event_id, "leadId": lead_id, "state": final_state, "attempt": attempt_no, "code": code}
+
+        if cancelled_by_withdraw or withdrawn_now:
             if outcome.kind == "accepted":
                 conn.execute(
                     "UPDATE handoff_attempts SET state = 'late_accepted_withdrawn', error = 'late accepted ignored after withdrawal', next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
@@ -355,9 +617,11 @@ def process_event(
                 final_state = "cancelled_withdrawn"
             conn.execute("UPDATE lead_outbox SET state = 'cancelled' WHERE event_id = ? AND state NOT IN ('accepted')", (outbox_event_id,))
             conn.execute(
-                "UPDATE leads SET status = 'withdrawn', consent_state = 'withdrawn', consent_withdrawn_at = COALESCE(consent_withdrawn_at, ?) WHERE lead_id = ?",
+                "UPDATE leads SET status = 'withdrawn', consent_state = CASE WHEN consent_state = 'withdrawn_confirmed' THEN 'withdrawn_confirmed' ELSE 'withdrawn' END, "
+                "consent_withdrawn_at = COALESCE(consent_withdrawn_at, ?) WHERE lead_id = ?",
                 (stamp, lead_id),
             )
+            clear_lease()
         elif outcome.kind == "accepted":
             conn.execute(
                 "UPDATE handoff_attempts SET state = 'accepted', error = NULL, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
@@ -365,49 +629,15 @@ def process_event(
             )
             conn.execute("UPDATE lead_outbox SET state = 'accepted' WHERE event_id = ?", (outbox_event_id,))
             conn.execute("UPDATE leads SET status = 'accepted', external_ref = ? WHERE lead_id = ?", (outcome.source_lead_id, lead_id))
+            clear_lease()
             final_state = "accepted"
             _emit(on_event, action="outbox_accepted", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no)
         elif outcome.kind == "retryable":
-            used = conn.execute(
-                "SELECT COUNT(*) AS n FROM handoff_attempts WHERE lead_id = ? AND state NOT IN ('queued', 'cancelled')",
-                (lead_id,),
-            ).fetchone()["n"]
-            if int(used) >= int(max_attempts):
-                conn.execute(
-                    "UPDATE handoff_attempts SET state = 'dead_letter', error = ?, next_retry_at = NULL WHERE lead_id = ? AND attempt = ?",
-                    (code or "retry_exhausted", lead_id, attempt_no),
-                )
-                conn.execute("UPDATE lead_outbox SET state = 'dead_letter' WHERE event_id = ?", (outbox_event_id,))
-                conn.execute("UPDATE leads SET status = 'dead_letter' WHERE lead_id = ?", (lead_id,))
-                final_state = "dead_letter"
-                _emit(on_event, action="outbox_dead_letter", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, code=code or "retry_exhausted")
-            else:
-                delay = min(float(max_backoff_seconds), float(base_seconds) * (2 ** (int(used) - 1)))
-                if outcome.retry_after is not None:
-                    try:
-                        floor = max(0.0, min(float(outcome.retry_after), float(retry_after_cap_seconds)))
-                        delay = max(delay, floor)
-                    except (TypeError, ValueError):
-                        pass
-                delay = min(float(max_backoff_seconds), delay)
-                extra = 0.0
-                if jitter is not None:
-                    try:
-                        extra = max(0.0, min(float(jitter(delay)), max(0.0, float(max_backoff_seconds) - delay)))
-                    except Exception:
-                        extra = 0.0
-                next_at = _iso(now_dt + timedelta(seconds=delay + extra))
-                conn.execute(
-                    "UPDATE handoff_attempts SET state = 'retry_wait', error = ?, next_retry_at = ? WHERE lead_id = ? AND attempt = ?",
-                    (code or "retryable", next_at, lead_id, attempt_no),
-                )
-                conn.execute("UPDATE lead_outbox SET state = 'retry_wait' WHERE event_id = ?", (outbox_event_id,))
-                conn.execute("UPDATE leads SET status = 'retry_wait' WHERE lead_id = ?", (lead_id,))
-                final_state = "retry_wait"
-                _emit(on_event, action="outbox_retry_wait", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, code=code or "retryable")
-                result = {"eventId": outbox_event_id, "leadId": lead_id, "state": final_state, "attempt": attempt_no, "nextRetryAt": next_at, "code": code or "retryable"}
+            result = handle_retryable()
+            if result is not None:
                 conn.commit()
                 return result
+            final_state = "retry_wait"
         else:
             final_state = "needs_review"
             conn.execute(
@@ -416,6 +646,7 @@ def process_event(
             )
             conn.execute("UPDATE lead_outbox SET state = 'needs_review' WHERE event_id = ?", (outbox_event_id,))
             conn.execute("UPDATE leads SET status = 'needs_review' WHERE lead_id = ?", (lead_id,))
+            clear_lease()
             _emit(on_event, action="outbox_needs_review", leadId=lead_id, eventId=outbox_event_id, state=final_state, attempt=attempt_no, code=code or "needs_review")
         conn.commit()
     except Exception:
@@ -429,6 +660,8 @@ def process_outbox(
     transport: Callable[..., DeliveryOutcome],
     *,
     now: datetime | None = None,
+    worker_id: str = "worker",
+    lease_seconds: float = DEFAULT_LEASE_SECONDS,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     base_seconds: float = DEFAULT_BASE_SECONDS,
     max_backoff_seconds: float = DEFAULT_MAX_BACKOFF_SECONDS,
@@ -437,9 +670,30 @@ def process_outbox(
     limit: int = 20,
     on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> list[dict[str, Any]]:
+    """Select fair due events: queued, due retry_wait, or expired delivering leases."""
+    stamp = _iso(_utcnow(now))
     rows = conn.execute(
-        "SELECT event_id FROM lead_outbox WHERE operation = 'handoff' AND state IN ('queued', 'retry_wait') ORDER BY created_at, event_id LIMIT ?",
-        (int(limit),),
+        """
+        SELECT o.event_id FROM lead_outbox o
+        WHERE o.operation IN ('handoff', 'withdraw')
+          AND (
+            o.state = 'queued'
+            OR (
+              o.state = 'retry_wait'
+              AND NOT EXISTS (
+                SELECT 1 FROM handoff_attempts a
+                WHERE a.lead_id = o.lead_id
+                  AND a.attempt = (SELECT MAX(attempt) FROM handoff_attempts WHERE lead_id = o.lead_id)
+                  AND a.state = 'retry_wait'
+                  AND a.next_retry_at IS NOT NULL
+                  AND a.next_retry_at > ?
+              )
+            )
+            OR (o.state = 'delivering' AND (o.lease_expires_at IS NULL OR o.lease_expires_at <= ?))
+          )
+        ORDER BY o.created_at, o.event_id LIMIT ?
+        """,
+        (stamp, stamp, int(limit)),
     ).fetchall()
     results = []
     for row in rows:
@@ -449,6 +703,8 @@ def process_outbox(
                 row["event_id"],
                 transport,
                 now=now,
+                worker_id=worker_id,
+                lease_seconds=lease_seconds,
                 max_attempts=max_attempts,
                 base_seconds=base_seconds,
                 max_backoff_seconds=max_backoff_seconds,
@@ -458,3 +714,39 @@ def process_outbox(
             )
         )
     return results
+
+
+def purge_expired_leads(conn: sqlite3.Connection, *, now: datetime | None = None) -> dict[str, Any]:
+    """Blank encrypted contact/purpose after retention deadline for terminal leads.
+
+    Keeps ids, payload/consent hashes, tombstones and audit linkage for withdrawal/audit;
+    never runs while a delivery event is still active.
+    """
+    stamp = _iso(_utcnow(now))
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        rows = conn.execute(
+            """
+            SELECT l.lead_id FROM leads l
+            WHERE l.retention_expires_at IS NOT NULL
+              AND l.retention_expires_at <= ?
+              AND l.retention_purged_at IS NULL
+              AND l.status IN ('accepted', 'resolved', 'dead_letter', 'withdrawn')
+              AND NOT EXISTS (
+                SELECT 1 FROM lead_outbox o
+                WHERE o.lead_id = l.lead_id AND o.state IN ('queued', 'retry_wait', 'delivering')
+              )
+            """,
+            (stamp,),
+        ).fetchall()
+        ids = [row["lead_id"] for row in rows]
+        for lead_id in ids:
+            conn.execute(
+                "UPDATE leads SET contact_encrypted = '', purpose = '', retention_purged_at = ? WHERE lead_id = ?",
+                (stamp, lead_id),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    return {"purged": len(ids), "leadIds": ids, "at": stamp}

@@ -1,0 +1,92 @@
+[
+  {
+    "capability": "portal-brand-cms",
+    "authority": "ai-portal",
+    "decision": "KEEP",
+    "portalAction": "CMS/八站/宣传/SEO"
+  },
+  {
+    "capability": "course-catalog-outline",
+    "authority": "ai-course",
+    "decision": "PROJECTION",
+    "portalAction": "Portal只读发布投影"
+  },
+  {
+    "capability": "faculty-human",
+    "authority": "ai-course",
+    "decision": "PROJECTION",
+    "portalAction": "公开授权资料"
+  },
+  {
+    "capability": "faculty-ai",
+    "authority": "deeptutor-platform",
+    "decision": "PROJECTION",
+    "portalAction": "AI角色与版本"
+  },
+  {
+    "capability": "lead-crm-nurture-trial",
+    "authority": "ai-course",
+    "decision": "REUSE",
+    "portalAction": "停止Portal业务CRM扩展"
+  },
+  {
+    "capability": "campaign-partner-commission",
+    "authority": "ai-course",
+    "decision": "REUSE",
+    "portalAction": "不复制渠道"
+  },
+  {
+    "capability": "class-scheduling-attendance",
+    "authority": "ai-course",
+    "decision": "REUSE",
+    "portalAction": "SSO跳转"
+  },
+  {
+    "capability": "supervision-studyplan",
+    "authority": "ai-course",
+    "decision": "REUSE",
+    "portalAction": "不复制督学"
+  },
+  {
+    "capability": "learning-tutor",
+    "authority": "deeptutor-platform",
+    "decision": "REUSE",
+    "portalAction": "学习交互"
+  },
+  {
+    "capability": "portfolio-public-showcase",
+    "authority": "ai-portal",
+    "decision": "KEEP",
+    "portalAction": "原始作品留来源产品"
+  },
+  {
+    "capability": "portfolio-ownership",
+    "authority": "source-product",
+    "decision": "PROJECTION",
+    "portalAction": "AICourse/Career授权"
+  },
+  {
+    "capability": "public-consultation",
+    "authority": "ai-portal",
+    "decision": "ADAPT",
+    "portalAction": "交互/公开FAQ；教育推荐调用AC"
+  },
+  {
+    "capability": "delivery-outbox",
+    "authority": "ai-portal",
+    "decision": "ADAPT",
+    "portalAction": "技术投递状态，不建CRM"
+  },
+  {
+    "capability": "identity",
+    "authority": "ai-platform",
+    "decision": "REUSE",
+    "portalAction": "唯一身份/注册"
+  },
+  {
+    "capability": "agent-runtime",
+    "authority": "mind-os",
+    "decision": "REUSE",
+    "portalAction": "任务执行、业务状态写回AC"
+  }
+]

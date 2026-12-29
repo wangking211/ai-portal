@@ -35,10 +35,10 @@ def _create(client: TestClient, key: str, contact: str, *, host: dict | None = N
     return client.post("/api/public/leads", headers={**(host or CORP), "Idempotency-Key": key}, json=body)
 
 
-def _outbox(app, lead_id: str):
+def _outbox(app, lead_id: str, operation: str = "handoff"):
     return app.state.db.execute(
-        "SELECT * FROM lead_outbox WHERE lead_id = ? AND operation = 'handoff' ORDER BY created_at DESC LIMIT 1",
-        (lead_id,),
+        "SELECT * FROM lead_outbox WHERE lead_id = ? AND operation = ? ORDER BY created_at DESC LIMIT 1",
+        (lead_id, operation),
     ).fetchone()
 
 
@@ -159,7 +159,7 @@ def test_006a_lead_retry_backoff_dead_letter_and_review_branches(settings):
     assert [row["state"] for row in attempts] == ["retry_wait", "retry_wait", "dead_letter"]
     assert all("13900139002" not in (row["error"] or "") for row in attempts)
     assert events and all("13900139002" not in json.dumps(item) for item in events)
-    assert all(set(item) <= {"action", "leadId", "eventId", "state", "attempt", "code"} for item in events)
+    assert all(set(item) <= {"action", "leadId", "eventId", "state", "attempt", "code", "operation", "fencingToken"} for item in events)
 
     # 401/403/schema mismatch go straight to human review, never auto-retry.
     for key, contact, outcome, expected_code in (
@@ -198,8 +198,10 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
     withdrawn = client.post("/api/public/leads/withdraw", headers=CORP, json={"receiptToken": receipt})
     assert withdrawn.status_code == 200 and withdrawn.json()["handoffStatus"] == "withdrawn"
     assert _lead(app, lead_id)["status"] == "withdrawn" and _lead(app, lead_id)["consent_state"] == "withdrawn"
-    assert _outbox(app, lead_id)["state"] == "cancelled"
-    assert all(row["state"] in {"cancelled"} for row in _attempts(app, lead_id))
+    assert _outbox(app, lead_id, "handoff")["state"] == "cancelled"
+    assert _outbox(app, lead_id, "withdraw")["state"] == "queued"
+    handoff_attempts = [row for row in _attempts(app, lead_id) if "#withdraw" not in row["idempotency_key"]]
+    assert all(row["state"] == "cancelled" for row in handoff_attempts)
     assert process_event(conn, event_id, retry_transport, now=T0 + timedelta(seconds=10000))["state"] == "skipped"
     assert len(calls) == 1
     replay = _create(client, "withdraw-wait-1", "13700137001")
@@ -221,8 +223,8 @@ def test_006a_withdraw_priority_late_accept_and_manual_takeover(settings):
     lead2_row = _lead(app, lead2)
     assert lead2_row["status"] == "withdrawn" and lead2_row["consent_state"] == "withdrawn"
     assert lead2_row["external_ref"] is None
-    assert _attempts(app, lead2)[-1]["state"] == "late_accepted_withdrawn"
-    assert _outbox(app, lead2)["state"] == "cancelled"
+    assert any(row["state"] == "late_accepted_withdrawn" for row in _attempts(app, lead2))
+    assert _outbox(app, lead2, "handoff")["state"] == "cancelled"
     assert _create(client, "withdraw-race-1", "13700137002").json()["handoffStatus"] == "withdrawn"
 
     # Manual takeover: minimal permission, no revival of withdrawn, retry still needs source acceptance.

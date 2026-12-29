@@ -39,7 +39,8 @@ from .seed import seed_portal
 from .content_public import apply_content_refs, overlay_public_typed, typed_sitemap_routes
 from .content_routes import register_content_routes
 from .content_store import ContentStore, build_content_sources
-from .lead_handoff import LeadHandoffError, cancel_outbox, manual_takeover, requeue_for_retry
+from .consult import recommend as recommend_consultation
+from .lead_handoff import LeadHandoffError, is_withdrawn, manual_takeover, record_withdrawal, requeue_for_retry, retention_deadline
 from .showcase_routes import build_source, register_showcase_routes, showcase_nav
 from .showcase_store import ShowcaseStore
 
@@ -698,6 +699,134 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if request.method == "HEAD":
             return Response(status_code=200, headers=headers)
         return JSONResponse(payload, headers=headers)
+
+    @app.post("/api/public/consult/recommendations")
+    async def public_consultation(request: Request):
+        """Deterministic fallback consultation over published portal projections only.
+
+        No contact data is required or accepted; site/tenant/locale come from the trusted Host
+        binding, never from the request body. Real AICourse recommendation remains blocked
+        behind the source gate, so this bounded local fallback answers with consultOnly=true.
+        """
+        binding = binding_or_404(request)
+        if binding.surface != "public" and not (settings.dev_single_host and binding.host in SINGLE_HOSTS):
+            raise HTTPException(status_code=404, detail="unknown host")
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="invalid json") from exc
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=422, detail="object required")
+        goal = sanitize_text(str(body.get("goal") or body.get("goalCode") or ""), max_length=120)
+        if not goal:
+            raise HTTPException(status_code=422, detail="goal required")
+        audience = sanitize_text(str(body.get("audience") or body.get("levelCode") or ""), max_length=80)
+        prerequisite = sanitize_text(str(body.get("prerequisite") or ""), max_length=80)
+        available_hours = body.get("availableHours")
+        if available_hours is not None:
+            try:
+                available_hours = float(available_hours)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=422, detail="availableHours invalid") from exc
+        site_id = binding.site_id
+        locale = binding.locale
+        version = f"portal-fallback-v1:{site_id}:{locale}"
+        try:
+            course_items = content_store.published_bindings(site_id, locale, entity_type="course")
+            program_items = content_store.published_bindings(site_id, locale, entity_type="program")
+            items = [*course_items, *program_items]
+        except Exception:
+            return JSONResponse(
+                {
+                    "siteId": site_id,
+                    "locale": locale,
+                    "consultOnly": True,
+                    "requiresContact": False,
+                    "ruleVersion": version,
+                    "uncertain": True,
+                    "message": "不确定，建议咨询",
+                    "candidates": [],
+                    "degraded": True,
+                },
+                headers={"Cache-Control": "no-store"},
+            )
+        candidates: list[dict[str, Any]] = []
+        meta: dict[str, dict[str, Any]] = {}
+        for item in items:
+            payload = item.get("payload") or {}
+            entity_type = str(item.get("type") or "")
+            slug = str(item.get("slug") or "")
+            title = str(payload.get("title") or slug)
+            summary = str(payload.get("description") or payload.get("outcome") or payload.get("summary") or "")
+            prefix = "/courses/" if entity_type == "course" else "/programs/"
+            candidates.append(
+                {
+                    "entityId": item["entityId"],
+                    "type": entity_type,
+                    "siteId": site_id,
+                    "locale": locale,
+                    "tenantId": binding.tenant_id,
+                    "state": "published",
+                    "revision": int(item.get("revision") or 0),
+                    "title": title,
+                    "summary": summary,
+                    "hours": payload.get("hours"),
+                    "audience": [str(payload.get("audience") or "")],
+                    "tags": [entity_type, str(payload.get("direction") or "")],
+                }
+            )
+            meta[item["entityId"]] = {"title": title, "publicPath": f"{prefix}{slug}"}
+        rule = {
+            "version": version,
+            "siteId": site_id,
+            "locale": locale,
+            "audience": audience or "general",
+            "goal": goal,
+            "prerequisites": [prerequisite] if prerequisite else [],
+            "publishedEntityRefs": [{"entityId": item["entityId"], "revision": item["revision"]} for item in candidates],
+            "exclusions": [],
+        }
+        result = recommend_consultation(
+            rule,
+            {
+                "siteId": site_id,
+                "locale": locale,
+                "goal": goal,
+                "audience": audience,
+                "prerequisite": prerequisite,
+                "availableHours": available_hours,
+                "tenantId": binding.tenant_id,
+            },
+            candidates,
+            limit=3,
+        )
+        reasons = {highlight["entityId"]: highlight["reason"] for highlight in result["highlights"]}
+        output_candidates = []
+        for ref in result["refs"]:
+            info = meta.get(ref["entityId"], {})
+            output_candidates.append(
+                {
+                    "entityId": ref["entityId"],
+                    "revision": ref["revision"],
+                    "title": info.get("title") or ref["entityId"],
+                    "reason": reasons.get(ref["entityId"], f"已发布且匹配规则 {version}"),
+                    "sourceRef": f"portal-content:{ref['entityId']}@{ref['revision']}",
+                    "publicPath": info.get("publicPath") or "/contact",
+                }
+            )
+        return JSONResponse(
+            {
+                "siteId": site_id,
+                "locale": locale,
+                "consultOnly": True,
+                "requiresContact": False,
+                "ruleVersion": result["ruleVersion"],
+                "uncertain": result["uncertain"],
+                "message": result["message"],
+                "candidates": output_candidates,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/media/{asset_id}")
     def public_media(request: Request, asset_id: str):
@@ -1833,14 +1962,16 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         receipt_hash = payload_hash(receipt)
         status = "pending"
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        retention_until = retention_deadline()
         try:
             conn.execute("BEGIN IMMEDIATE")
             conn.execute(
                 """
                 INSERT INTO leads (
                   lead_id, tenant_id, site_id, consent_at, source, contact_encrypted, purpose, status, external_ref,
-                  dedupe_key, idempotency_key, created_at, payload_hash, notice_version, receipt_token_hash, consent_state
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'granted')
+                  dedupe_key, idempotency_key, created_at, payload_hash, notice_version, receipt_token_hash, consent_state,
+                  consent_id, consent_version, retention_expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'granted', ?, 1, ?)
                 """,
                 (
                     lead_id,
@@ -1857,15 +1988,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     body_hash,
                     notice_version,
                     receipt_hash,
+                    lead_id,
+                    retention_until,
                 ),
             )
             conn.execute(
                 """
                 INSERT INTO lead_outbox (
-                  event_id, lead_id, tenant_id, site_id, operation, idempotency_key, payload_hash, state, created_at
-                ) VALUES (?, ?, ?, ?, 'handoff', ?, ?, 'queued', ?)
+                  event_id, lead_id, tenant_id, site_id, operation, idempotency_key, payload_hash, state, created_at,
+                  lease_owner, lease_expires_at, fencing_token, updated_at
+                ) VALUES (?, ?, ?, ?, 'handoff', ?, ?, 'queued', ?, NULL, NULL, 0, ?)
                 """,
-                (str(uuid.uuid4()), lead_id, binding.tenant_id, binding.site_id, idem, body_hash, now),
+                (str(uuid.uuid4()), lead_id, binding.tenant_id, binding.site_id, idem, body_hash, now, now),
             )
             conn.execute(
                 """
@@ -1901,15 +2035,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         conn.execute("BEGIN IMMEDIATE")
         try:
-            conn.execute(
-                """
-                UPDATE leads
-                SET consent_withdrawn_at = COALESCE(consent_withdrawn_at, ?), consent_state = 'withdrawn', status = 'withdrawn'
-                WHERE lead_id = ?
-                """,
-                (now, lead["lead_id"]),
-            )
-            cancel_outbox(conn, lead["lead_id"], now=now)
+            record_withdrawal(conn, lead["lead_id"], now=now)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -1922,7 +2048,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         session, user = require_perm(request, "lead.handoff")
         require_csrf(request, session)
         lead = require_lead_permission(lead_id, user, session)
-        if lead["status"] == "withdrawn" or (lead["consent_state"] if "consent_state" in lead.keys() else None) == "withdrawn":
+        if is_withdrawn(lead):
             raise HTTPException(status_code=409, detail="consent withdrawn")
         idem = request.headers.get("Idempotency-Key")
         if not idem:
