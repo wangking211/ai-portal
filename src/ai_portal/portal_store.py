@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .audit import write_audit
 from .content_schema import (
     ID_RE,
     RESERVED_ROUTE_PREFIXES,
@@ -43,6 +44,11 @@ THEME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 class PortalStore:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
+
+    def _audit(self, audit: dict[str, Any] | None) -> None:
+        """Append an audit row in the caller's open write transaction."""
+        if audit:
+            write_audit(self.conn, commit=False, **audit)
 
     def binding_for_host(self, host: str) -> HostBinding | None:
         row = self.conn.execute(
@@ -410,6 +416,7 @@ class PortalStore:
         expected_edit_version: int | None = None,
         base_published_revision: int | None = None,
         schema_version: str | None = None,
+        audit: dict[str, Any] | None = None,
     ) -> tuple[int, int]:
         locale = validate_locale(locale)
         assert_legacy_writer(self.conn, site_id, locale)
@@ -449,6 +456,7 @@ class PortalStore:
                     chosen_schema,
                 ),
             )
+            self._audit(audit)
             self.conn.commit()
             return version, edit_version
         except Exception:
@@ -469,6 +477,7 @@ class PortalStore:
         schema_version: str = SCHEMA_V2,
         known_products: set[str] | None = None,
         allowed_external_hosts: set[str] | None = None,
+        audit: dict[str, Any] | None = None,
     ) -> tuple[int, int]:
         locale = validate_locale(locale)
         assert_legacy_writer(self.conn, site_id, locale)
@@ -573,6 +582,7 @@ class PortalStore:
                     "UPDATE site_revisions SET configuration = ?, schema_version = ? WHERE site_id = ? AND locale = ? AND version = ?",
                     (json.dumps(merged_config, ensure_ascii=False), SCHEMA_V2, site_id, locale, version),
                 )
+            self._audit(audit)
             self.conn.commit()
             return version, edit_version
         except Exception:
@@ -588,6 +598,7 @@ class PortalStore:
         expected_edit_version: int | None = None,
         base_published_revision: int | None = None,
         known_products: set[str] | None = None,
+        audit: dict[str, Any] | None = None,
     ) -> tuple[int, int]:
         return self.apply_draft_changes(
             site_id,
@@ -597,6 +608,7 @@ class PortalStore:
             base_published_revision=base_published_revision,
             config=config,
             known_products=known_products,
+            audit=audit,
         )
 
     def media_ids(self, site_id: str) -> set[str]:
@@ -649,6 +661,7 @@ class PortalStore:
         approved_by: str | None = None,
         approved_at: str | None = None,
         variants: dict[str, Any] | None = None,
+        audit: dict[str, Any] | None = None,
     ) -> None:
         if not ID_RE.fullmatch(asset_id):
             raise ValueError("invalid assetId")
@@ -694,6 +707,7 @@ class PortalStore:
                     json.dumps(variants or {}, ensure_ascii=False, separators=(",", ":")),
                 ),
             )
+            self._audit(audit)
 
     def update_media_variants(self, site_id: str, asset_id: str, variants: dict[str, Any]) -> bool:
         with self.conn:
@@ -703,12 +717,14 @@ class PortalStore:
             )
         return cursor.rowcount > 0
 
-    def approve_media(self, site_id: str, asset_id: str, actor: str) -> bool:
+    def approve_media(self, site_id: str, asset_id: str, actor: str, *, audit: dict[str, Any] | None = None) -> bool:
         with self.conn:
             cursor = self.conn.execute(
                 "UPDATE media_assets SET approval_state = 'approved', approved_by = ?, approved_at = ? WHERE site_id = ? AND asset_id = ?",
                 (actor, utcnow(), site_id, asset_id),
             )
+            if cursor.rowcount > 0:
+                self._audit(audit)
         return cursor.rowcount > 0
 
     def publish_issues(self, site_id: str, locale: str, revision: int) -> list[str]:
@@ -775,7 +791,7 @@ class PortalStore:
                     seen_titles[title] = route
         return issues
 
-    def publish(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None, reviewer: str | None = None) -> None:
+    def publish(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None, reviewer: str | None = None, audit: dict[str, Any] | None = None) -> None:
         locale = validate_locale(locale)
         assert_legacy_writer(self.conn, site_id, locale)
         self.conn.execute("BEGIN IMMEDIATE")
@@ -815,12 +831,13 @@ class PortalStore:
                 "INSERT OR REPLACE INTO published_pointers (site_id, locale, version) VALUES (?, ?, ?)",
                 (site_id, locale, revision),
             )
+            self._audit(audit)
             self.conn.commit()
         except Exception:
             self.conn.rollback()
             raise
 
-    def submit_for_review(self, site_id: str, locale: str, revision: int, *, expected_edit_version: int | None = None, base_published_revision: int | None = None) -> None:
+    def submit_for_review(self, site_id: str, locale: str, revision: int, *, expected_edit_version: int | None = None, base_published_revision: int | None = None, audit: dict[str, Any] | None = None) -> None:
         locale = validate_locale(locale)
         assert_legacy_writer(self.conn, site_id, locale)
         self.conn.execute("BEGIN IMMEDIATE")
@@ -850,12 +867,13 @@ class PortalStore:
                 "UPDATE site_revisions SET state = 'in_review', review_note = NULL WHERE site_id = ? AND locale = ? AND version = ? AND state = 'draft' AND edit_version = ?",
                 (site_id, locale, revision, current_edit),
             )
+            self._audit(audit)
             self.conn.commit()
         except Exception:
             self.conn.rollback()
             raise
 
-    def reject_review(self, site_id: str, locale: str, revision: int, reason: str, reviewer: str | None = None) -> None:
+    def reject_review(self, site_id: str, locale: str, revision: int, reason: str, reviewer: str | None = None, *, audit: dict[str, Any] | None = None) -> None:
         locale = validate_locale(locale)
         assert_legacy_writer(self.conn, site_id, locale)
         note = (reason or "").strip()
@@ -880,12 +898,13 @@ class PortalStore:
                 """,
                 (note, reviewer, site_id, locale, revision),
             )
+            self._audit(audit)
             self.conn.commit()
         except Exception:
             self.conn.rollback()
             raise
 
-    def rollback(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None) -> None:
+    def rollback(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None, audit: dict[str, Any] | None = None) -> None:
         locale = validate_locale(locale)
         if expected_pointer is None:
             raise ValueError("expectedPointer required")
@@ -911,6 +930,7 @@ class PortalStore:
                 "INSERT OR REPLACE INTO published_pointers (site_id, locale, version) VALUES (?, ?, ?)",
                 (site_id, locale, revision),
             )
+            self._audit(audit)
             self.conn.commit()
         except Exception:
             self.conn.rollback()
@@ -928,6 +948,7 @@ class PortalStore:
         organization_id: str,
         activate: bool = True,
         proposed_host: str | None = None,
+        audit: dict[str, Any] | None = None,
     ) -> None:
         if not organization_id:
             raise ValueError("organization_id required")
@@ -1001,6 +1022,7 @@ class PortalStore:
                     ),
                 ),
             )
+            self._audit(audit)
 
     def list_domains(self, site_id: str) -> list[dict[str, Any]]:
         rows = self.conn.execute(
@@ -1060,7 +1082,7 @@ class PortalStore:
             )
         return items
 
-    def request_domain(self, site_id: str, host: str, *, owner: str) -> dict[str, Any]:
+    def request_domain(self, site_id: str, host: str, *, owner: str, audit: dict[str, Any] | None = None) -> dict[str, Any]:
         from .domains import canonicalize_public_host, new_challenge
 
         host = canonicalize_public_host(host)
@@ -1089,9 +1111,10 @@ class PortalStore:
                     """,
                     (host, site_id, owner, challenge_hash, expires, utcnow()),
                 )
+            self._audit(audit)
         return {"host": host, "challenge": token, "expiresAt": expires, "recordName": f"_ai-portal.{host}", "verificationState": "pending"}
 
-    def verify_domain(self, site_id: str, host: str, *, txt_value: str | None, preauthorized: bool) -> dict[str, Any]:
+    def verify_domain(self, site_id: str, host: str, *, txt_value: str | None, preauthorized: bool, audit: dict[str, Any] | None = None) -> dict[str, Any]:
         from .domains import canonicalize_public_host, hash_challenge, utcnow as domain_now
 
         host = canonicalize_public_host(host)
@@ -1125,6 +1148,7 @@ class PortalStore:
                 """,
                 (now, now, host, site_id),
             )
+            self._audit(audit)
         return {"host": host, "verificationState": "verified", "tlsState": row["tls_state"]}
 
     def mark_tls_ready(self, site_id: str, host: str) -> None:
@@ -1140,7 +1164,7 @@ class PortalStore:
                 (utcnow(), host, site_id),
             )
 
-    def activate_domain(self, site_id: str, host: str, *, canonical_origin: str | None = None, primary: bool = False) -> dict[str, Any]:
+    def activate_domain(self, site_id: str, host: str, *, canonical_origin: str | None = None, primary: bool = False, audit: dict[str, Any] | None = None) -> dict[str, Any]:
         from .domains import canonicalize_public_host
 
         host = canonicalize_public_host(host)
@@ -1175,9 +1199,10 @@ class PortalStore:
                 (1 if primary or row["is_primary"] else 0, origin, 1 if primary or row["is_primary"] else 0, utcnow(), host, site_id),
             )
             self.conn.execute("UPDATE sites SET status = 'active' WHERE site_id = ?", (site_id,))
+            self._audit(audit)
         return {"host": host, "status": "active", "canonicalOrigin": origin}
 
-    def disable_domain(self, site_id: str, host: str) -> dict[str, Any]:
+    def disable_domain(self, site_id: str, host: str, *, audit: dict[str, Any] | None = None) -> dict[str, Any]:
         from .domains import canonicalize_public_host
 
         host = canonicalize_public_host(host)
@@ -1193,6 +1218,7 @@ class PortalStore:
                 """,
                 (utcnow(), host, site_id),
             )
+            self._audit(audit)
         return {"host": host, "verificationState": "disabled"}
 
     def create_session(
@@ -1298,7 +1324,7 @@ class PortalStore:
     def pop_login_state(self, state: str) -> sqlite3.Row | None:
         return self.consume_login_state(state, browser_id=None, host="", client_id="")
 
-    def record_launch(self, subject_id: str, organization_id: str, product_id: str) -> None:
+    def record_launch(self, subject_id: str, organization_id: str, product_id: str, *, audit: dict[str, Any] | None = None) -> None:
         self.conn.execute(
             """
             INSERT OR REPLACE INTO recent_launches (subject_id, organization_id, product_id, launched_at)
@@ -1306,6 +1332,7 @@ class PortalStore:
             """,
             (subject_id, organization_id, product_id, utcnow()),
         )
+        self._audit(audit)
         self.conn.commit()
 
     def recent_launches(self, subject_id: str, organization_id: str) -> list[dict[str, Any]]:

@@ -414,6 +414,12 @@ def register_showcase_routes(
                 created_by=user["subjectId"],
                 title=payload.get("title"),
                 summary=payload.get("summary"),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": None,
+                    "action": "showcase_draft",
+                },
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -421,7 +427,6 @@ def register_showcase_routes(
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except ShowcaseConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=row["listing_id"], action="showcase_draft")
         return listings.admin_dict(row)
 
     @app.post("/api/workspace/works/{listing_id}/submit")

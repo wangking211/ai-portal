@@ -1370,8 +1370,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail="no product entitlement")
         if not launch_allowed(settings, product):
             raise HTTPException(status_code=403, detail="launch url not allowlisted")
-        store.record_launch(user["subjectId"], session["organization_id"], product_id)
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=product_id, action="launch")
+        store.record_launch(
+            user["subjectId"],
+            session["organization_id"],
+            product_id,
+            audit={
+                "actor": user["subjectId"],
+                "tenant_id": user["tenantId"],
+                "resource": product_id,
+                "action": "launch",
+            },
+        )
         accept = request.headers.get("accept") or ""
         if "text/html" in accept:
             return RedirectResponse(product["launchUrl"], status_code=302)
@@ -1459,12 +1468,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 brand=brand,
                 organization_id=session["organization_id"],
                 activate=settings.is_dev_like,
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "site_create",
+                },
             )
         except RuntimeError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="site_create")
         return {"siteId": site_id, "host": host, "status": "active" if settings.is_dev_like else "draft"}
 
     def _require_platform_domain_operator(user: dict[str, Any]) -> None:
@@ -1522,12 +1536,21 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         require_site_permission(site_id, user, session)
         payload = await request.json()
         try:
-            result = store.request_domain(site_id, str(payload.get("host") or ""), owner=session["organization_id"])
+            result = store.request_domain(
+                site_id,
+                str(payload.get("host") or ""),
+                owner=session["organization_id"],
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "domain_request",
+                },
+            )
         except RuntimeError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_request")
         return result
 
     @app.post("/api/admin/sites/{site_id}/domains/verify")
@@ -1543,12 +1566,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 str(payload.get("host") or ""),
                 txt_value=str(payload.get("txtValue") or "") or None,
                 preauthorized=preauthorized,
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "domain_verify",
+                },
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_verify")
         return result
 
     @app.post("/api/admin/sites/{site_id}/domains/activate")
@@ -1567,12 +1595,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 host,
                 canonical_origin=str(payload.get("canonicalOrigin") or "") or None,
                 primary=bool(payload.get("primary", True)),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "domain_activate",
+                },
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_activate")
         return result
 
     @app.post("/api/admin/sites/{site_id}/domains/disable")
@@ -1583,12 +1616,20 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         require_site_permission(site_id, user, session)
         payload = await request.json()
         try:
-            result = store.disable_domain(site_id, str(payload.get("host") or ""))
+            result = store.disable_domain(
+                site_id,
+                str(payload.get("host") or ""),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "domain_disable",
+                },
+            )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="domain_disable")
         return result
 
     @app.get("/api/admin/sites/{site_id}/revisions")
@@ -1621,6 +1662,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if "site_reviewer" in user["roles"] and "site_editor" not in user["roles"] and "tenant_admin" not in user["roles"] and "platform_admin" not in user["roles"]:
             raise HTTPException(status_code=403, detail="reviewer cannot edit drafts")
         payload = await request.json()
+        audit = {
+            "actor": user["subjectId"],
+            "tenant_id": user["tenantId"],
+            "resource": site_id,
+            "action": "draft_batch" if ("changes" in payload or "config" in payload) else "draft",
+        }
         try:
             if "changes" in payload or "config" in payload:
                 version, edit_version = store.apply_draft_changes(
@@ -1634,8 +1681,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     replace_confirm=bool(payload.get("confirmReplace")),
                     schema_version=payload.get("schemaVersion") or SCHEMA_V2,
                     known_products=load_candidate_products(),
+                    audit=audit,
                 )
-                action = "draft_batch"
             else:
                 version, edit_version = store.save_draft(
                     site_id,
@@ -1647,8 +1694,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     expected_edit_version=payload.get("expectedEditVersion"),
                     base_published_revision=payload.get("basePublishedRevision"),
                     schema_version=payload.get("schemaVersion"),
+                    audit=audit,
                 )
-                action = "draft"
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
             raise HTTPException(status_code=status, detail=str(exc)) from exc
@@ -1656,7 +1703,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action=action)
         return {"revision": version, "editVersion": edit_version, "state": "draft"}
 
     @app.post("/api/admin/sites/{site_id}/pages/batch")
@@ -1677,6 +1723,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 replace_confirm=bool(payload.get("confirmReplace")),
                 schema_version=payload.get("schemaVersion") or SCHEMA_V2,
                 known_products=load_candidate_products(),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "draft_batch",
+                },
             )
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
@@ -1685,7 +1737,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="draft_batch")
         return {"revision": version, "editVersion": edit_version, "state": "draft"}
 
     @app.post("/api/admin/sites/{site_id}/config")
@@ -1702,6 +1753,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 expected_edit_version=payload.get("expectedEditVersion"),
                 base_published_revision=payload.get("basePublishedRevision"),
                 known_products=load_candidate_products(),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "site_config",
+                },
             )
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
@@ -1710,7 +1767,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="site_config")
         return {"revision": version, "editVersion": edit_version, "state": "draft"}
 
     def _import_existing_pages(site_id: str, locale: str) -> dict[str, Any]:
@@ -1810,6 +1866,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 replace_confirm=controls.get("confirmReplace") is True,
                 schema_version=SCHEMA_V2,
                 known_products=load_candidate_products(),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "import_draft",
+                },
             )
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
@@ -1818,7 +1880,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="import_draft")
         return {
             "revision": version,
             "editVersion": edit_version,
@@ -1926,8 +1987,13 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             created_by=user["subjectId"],
             approval_state="pending",
             variants=variants,
+            audit={
+                "actor": user["subjectId"],
+                "tenant_id": user["tenantId"],
+                "resource": site_id,
+                "action": "media_upload",
+            },
         )
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="media_upload")
         return JSONResponse(
             {
                 "assetId": asset_id,
@@ -1949,9 +2015,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         require_site_permission(site_id, user, session)
         if not ID_RE.fullmatch(asset_id):
             raise HTTPException(status_code=404, detail="media not found")
-        if not store.approve_media(site_id, asset_id, user["subjectId"]):
+        if not store.approve_media(
+            site_id,
+            asset_id,
+            user["subjectId"],
+            audit={
+                "actor": user["subjectId"],
+                "tenant_id": user["tenantId"],
+                "resource": f"{site_id}:{asset_id}",
+                "action": "media_approve",
+            },
+        ):
             raise HTTPException(status_code=404, detail="media not found")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=f"{site_id}:{asset_id}", action="media_approve")
         return {"assetId": asset_id, "approvalState": "approved"}
 
     @app.post("/api/admin/sites/{site_id}/submit")
@@ -1968,6 +2043,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 revision,
                 expected_edit_version=payload.get("expectedEditVersion"),
                 base_published_revision=payload.get("basePublishedRevision"),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "submit",
+                },
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="revision not found")
@@ -1977,7 +2058,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="submit")
         return {"revision": revision, "state": "in_review"}
 
     @app.post("/api/admin/sites/{site_id}/reject")
@@ -1993,6 +2073,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 int(payload.get("revision") or 0),
                 str(payload.get("reason") or ""),
                 reviewer=user["subjectId"],
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "reject",
+                },
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="revision not found")
@@ -2002,7 +2088,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="reject")
         return {"revision": int(payload.get("revision") or 0), "state": "draft"}
 
     @app.get("/api/admin/sites/{site_id}/preview")
@@ -2057,6 +2142,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 revision,
                 expected_pointer=payload.get("expectedPointer"),
                 reviewer=user["subjectId"],
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "publish",
+                },
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="revision not found")
@@ -2068,7 +2159,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="publish")
         return {"revision": revision, "state": "published"}
 
     @app.post("/api/admin/sites/{site_id}/rollback")
@@ -2083,6 +2173,12 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 payload.get("locale") or site["locale"],
                 int(payload["revision"]),
                 expected_pointer=payload.get("expectedPointer"),
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": site_id,
+                    "action": "rollback",
+                },
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="published revision not found")
@@ -2092,7 +2188,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="rollback")
         return {"revision": int(payload["revision"]), "state": "published"}
 
     def _lead_rate_limited(ip: str) -> bool:
@@ -2210,11 +2305,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 """,
                 (lead_id, idem, str(uuid.uuid4()), handoff_event_id),
             )
+            write_audit(
+                conn,
+                actor=None,
+                tenant_id=binding.tenant_id,
+                resource=lead_id,
+                action="lead_created",
+                commit=False,
+            )
             conn.commit()
         except Exception:
             conn.rollback()
             raise
-        write_audit(conn, actor=None, tenant_id=binding.tenant_id, resource=lead_id, action="lead_created")
         return JSONResponse(
             {"leadId": lead_id, "handoffStatus": "queued", "receiptToken": receipt, "noticeVersion": notice_version},
             status_code=202,
@@ -2238,11 +2340,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         conn.execute("BEGIN IMMEDIATE")
         try:
             record_withdrawal(conn, lead["lead_id"], now=now)
+            write_audit(
+                conn,
+                actor=None,
+                tenant_id=binding.tenant_id,
+                resource=lead["lead_id"],
+                action="lead_withdrawn",
+                commit=False,
+            )
             conn.commit()
         except Exception:
             conn.rollback()
             raise
-        write_audit(conn, actor=None, tenant_id=binding.tenant_id, resource=lead["lead_id"], action="lead_withdrawn")
         return {"leadId": lead["lead_id"], "handoffStatus": "withdrawn"}
 
     @app.post("/api/admin/leads/{lead_id}/handoff")

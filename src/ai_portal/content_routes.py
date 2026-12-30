@@ -265,14 +265,22 @@ def register_content_routes(
             raise HTTPException(status_code=403, detail="platform admin required")
         payload = await request.json()
         try:
-            result = content.resolve_conflict(conflict_id, resolution=str(payload.get("resolution") or ""), actor=user["subjectId"])
+            with content.transaction():
+                result = content.resolve_conflict(conflict_id, resolution=str(payload.get("resolution") or ""), actor=user["subjectId"])
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=conflict_id,
+                    action=f"content_conflict_{result['resolution']}",
+                    commit=False,
+                )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=conflict_id, action=f"content_conflict_{result['resolution']}")
         return no_store(result)
 
     @app.get("/api/admin/content/{entity_id}")
@@ -433,21 +441,29 @@ def register_content_routes(
         if platform_template and not is_platform(user):
             raise HTTPException(status_code=403, detail="platform template requires platform admin")
         try:
-            result = content.upsert_draft(
-                entity_id="",
-                entity_type=entity_type,
-                tenant_id=site["tenant_id"],
-                organization_id=site["organization_id"] or session["organization_id"],
-                locale=str(payload.get("locale") or site["locale"] or "zh-CN"),
-                stable_slug=str(typed.get("slug") or typed.get("id") or ""),
-                payload=typed,
-                actor=user["subjectId"],
-                platform_template=platform_template,
-                must_create=True,
-            )
+            with content.transaction():
+                result = content.upsert_draft(
+                    entity_id="",
+                    entity_type=entity_type,
+                    tenant_id=site["tenant_id"],
+                    organization_id=site["organization_id"] or session["organization_id"],
+                    locale=str(payload.get("locale") or site["locale"] or "zh-CN"),
+                    stable_slug=str(typed.get("slug") or typed.get("id") or ""),
+                    payload=typed,
+                    actor=user["subjectId"],
+                    platform_template=platform_template,
+                    must_create=True,
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=result["entityId"],
+                    action="content_create",
+                    commit=False,
+                )
         except (ValueError, ContentConflict) as exc:
             raise HTTPException(status_code=422 if isinstance(exc, ValueError) else 409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=result["entityId"], action="content_create")
         return no_store(content.admin_dict(result["entityId"]))
 
     @app.post("/api/admin/content/import/validate")
@@ -540,13 +556,21 @@ def register_content_routes(
                     conflict_policy=conflict_policy,
                     receipt={"key": key, "dryRunHash": dry_run_hash},
                 )
+                if result.get("ok"):
+                    write_audit(
+                        conn,
+                        actor=user["subjectId"],
+                        tenant_id=user["tenantId"],
+                        resource=site_id,
+                        action="content_import_draft",
+                        commit=False,
+                    )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         if not result.get("ok"):
             return no_store(result, 409 if result.get("conflicts") else 400)
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="content_import_draft")
         return no_store(result)
 
     @app.post("/api/admin/sites/{site_id}/content/batch-precheck")
@@ -607,15 +631,23 @@ def register_content_routes(
         entity = entity_or_404(entity_id, user, session)
         require_entity_scope(entity, user, session, owner_write=True)
         try:
-            updated = content.transition(
-                entity["entity_id"],
-                expected_edit_version=int(payload.get("expectedEditVersion") or 0),
-                from_states=from_states,
-                to_state=to_state,
-            )
+            with content.transaction():
+                updated = content.transition(
+                    entity["entity_id"],
+                    expected_edit_version=int(payload.get("expectedEditVersion") or 0),
+                    from_states=from_states,
+                    to_state=to_state,
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action=f"content_{to_state}",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action=f"content_{to_state}")
         return no_store(updated)
 
     @app.post("/api/admin/content/{entity_id}/submit")
@@ -636,15 +668,23 @@ def register_content_routes(
         entity = entity_or_404(entity_id, user, session)
         require_entity_scope(entity, user, session, owner_write=True)
         try:
-            updated = content.transition(
-                entity["entity_id"],
-                expected_edit_version=int(payload.get("expectedEditVersion") or 0),
-                from_states={"submitted", "approved"},
-                to_state="draft",
-            )
+            with content.transaction():
+                updated = content.transition(
+                    entity["entity_id"],
+                    expected_edit_version=int(payload.get("expectedEditVersion") or 0),
+                    from_states={"submitted", "approved"},
+                    to_state="draft",
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_reject",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_reject")
         return no_store(updated)
 
     @app.post("/api/admin/content/{entity_id}/withdraw")
@@ -658,25 +698,41 @@ def register_content_routes(
             site_scope_or_404(site_id, user, session)
             require_entity_scope(entity, user, session)
             try:
-                binding = content.withdraw_site(site_id, entity["entity_id"], str(payload.get("locale") or "zh-CN"), expected_version=int(payload.get("expectedVersion") or payload.get("expectedEditVersion") or 0))
+                with content.transaction():
+                    binding = content.withdraw_site(site_id, entity["entity_id"], str(payload.get("locale") or "zh-CN"), expected_version=int(payload.get("expectedVersion") or payload.get("expectedEditVersion") or 0))
+                    write_audit(
+                        conn,
+                        actor=user["subjectId"],
+                        tenant_id=user["tenantId"],
+                        resource=entity["entity_id"],
+                        action="content_unpublish_site",
+                        commit=False,
+                    )
             except ContentConflict as exc:
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
             except KeyError as exc:
                 raise HTTPException(status_code=404, detail=str(exc)) from exc
-            write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_unpublish_site")
             return no_store(binding)
         if not payload.get("confirmImpact"):
             raise HTTPException(status_code=422, detail="global withdraw requires confirmImpact")
         require_entity_scope(entity, user, session, owner_write=True)
         try:
-            updated = content.withdraw_global(
-                entity["entity_id"],
-                expected_edit_version=int(payload.get("expectedEditVersion") or 0),
-                confirm_impact=True,
-            )
+            with content.transaction():
+                updated = content.withdraw_global(
+                    entity["entity_id"],
+                    expected_edit_version=int(payload.get("expectedEditVersion") or 0),
+                    confirm_impact=True,
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_withdraw_global",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_withdraw_global")
         return no_store(updated)
 
     @app.post("/api/admin/content/{entity_id}/archive")
@@ -690,15 +746,23 @@ def register_content_routes(
         if not has_perm(user, needed):
             raise HTTPException(status_code=403, detail="forbidden")
         try:
-            updated = content.transition(
-                entity["entity_id"],
-                expected_edit_version=int(payload.get("expectedEditVersion") or 0),
-                from_states={"draft", "submitted", "approved", "published", "withdrawn"},
-                to_state="archived",
-            )
+            with content.transaction():
+                updated = content.transition(
+                    entity["entity_id"],
+                    expected_edit_version=int(payload.get("expectedEditVersion") or 0),
+                    from_states={"draft", "submitted", "approved", "published", "withdrawn"},
+                    to_state="archived",
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_archived",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_archived")
         return no_store(updated)
 
     @app.post("/api/admin/sites/{site_id}/content/bind")
@@ -717,23 +781,31 @@ def register_content_routes(
             hide_or_404()
         locale = str(payload.get("locale") or "zh-CN")
         try:
-            binding = content.bind_site(
-                site_id=site_id,
-                entity_id=entity["entity_id"],
-                locale=locale,
-                pinned_revision=int(payload.get("pinnedRevision") or entity["current_revision"]),
-                slug=str(payload.get("slug") or entity["stable_slug"]),
-                expected_version=payload.get("expectedVersion"),
-                override=payload.get("override"),
-                visible=bool(payload.get("visible", True)),
-                ordering=int(payload.get("ordering") or 0),
-                media_refs=payload.get("mediaRefs"),
-            )
+            with content.transaction():
+                binding = content.bind_site(
+                    site_id=site_id,
+                    entity_id=entity["entity_id"],
+                    locale=locale,
+                    pinned_revision=int(payload.get("pinnedRevision") or entity["current_revision"]),
+                    slug=str(payload.get("slug") or entity["stable_slug"]),
+                    expected_version=payload.get("expectedVersion"),
+                    override=payload.get("override"),
+                    visible=bool(payload.get("visible", True)),
+                    ordering=int(payload.get("ordering") or 0),
+                    media_refs=payload.get("mediaRefs"),
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_bind",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except (KeyError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_bind")
         return no_store(binding)
 
     @app.post("/api/admin/sites/{site_id}/content/publish")
@@ -746,19 +818,27 @@ def register_content_routes(
         entity = entity_or_404(entity_id, user, session, site_id)
         require_entity_scope(entity, user, session)
         try:
-            binding = content.publish_binding(
-                site_id,
-                entity["entity_id"],
-                str(payload.get("locale") or "zh-CN"),
-                expected_version=int(payload.get("expectedVersion") or 0),
-                reviewer=user["subjectId"],
-                candidate_digest=str(payload.get("candidateDigest") or ""),
-            )
+            with content.transaction():
+                binding = content.publish_binding(
+                    site_id,
+                    entity["entity_id"],
+                    str(payload.get("locale") or "zh-CN"),
+                    expected_version=int(payload.get("expectedVersion") or 0),
+                    reviewer=user["subjectId"],
+                    candidate_digest=str(payload.get("candidateDigest") or ""),
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_publish",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_publish")
         return no_store(binding)
 
     @app.post("/api/admin/sites/{site_id}/content/rollback")
@@ -770,19 +850,27 @@ def register_content_routes(
         entity = entity_or_404(str(payload.get("entityId") or ""), user, session, site_id)
         require_entity_scope(entity, user, session)
         try:
-            binding = content.rollback_binding(
-                site_id,
-                entity["entity_id"],
-                str(payload.get("locale") or "zh-CN"),
-                revision=int(payload.get("revision") or 0),
-                release_id=str(payload.get("releaseId") or "") or None,
-                expected_version=int(payload.get("expectedVersion") or 0),
-            )
+            with content.transaction():
+                binding = content.rollback_binding(
+                    site_id,
+                    entity["entity_id"],
+                    str(payload.get("locale") or "zh-CN"),
+                    revision=int(payload.get("revision") or 0),
+                    release_id=str(payload.get("releaseId") or "") or None,
+                    expected_version=int(payload.get("expectedVersion") or 0),
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_rollback",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_rollback")
         return no_store(binding)
 
     @app.post("/api/admin/sites/{site_id}/content/unpublish")
@@ -794,17 +882,25 @@ def register_content_routes(
         entity = entity_or_404(str(payload.get("entityId") or ""), user, session, site_id)
         require_entity_scope(entity, user, session)
         try:
-            binding = content.withdraw_site(
-                site_id,
-                entity["entity_id"],
-                str(payload.get("locale") or "zh-CN"),
-                expected_version=int(payload.get("expectedVersion") or 0),
-            )
+            with content.transaction():
+                binding = content.withdraw_site(
+                    site_id,
+                    entity["entity_id"],
+                    str(payload.get("locale") or "zh-CN"),
+                    expected_version=int(payload.get("expectedVersion") or 0),
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_unpublish_site",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_unpublish_site")
         return no_store(binding)
 
     @app.post("/api/admin/content/{entity_id}/revisions")
@@ -818,25 +914,33 @@ def register_content_routes(
         if not isinstance(typed, dict):
             raise HTTPException(status_code=400, detail="payload required")
         try:
-            result = content.upsert_draft(
-                entity_id=entity["entity_id"],
-                entity_type=entity["entity_type"],
-                tenant_id=entity["tenant_id"],
-                organization_id=entity["organization_id"],
-                locale=entity["locale"],
-                stable_slug=entity["stable_slug"],
-                payload=typed,
-                actor=user["subjectId"],
-                expected_generation=int(payload.get("expectedEditVersion") or 0),
-                studio_edit=True,
-            )
+            with content.transaction():
+                result = content.upsert_draft(
+                    entity_id=entity["entity_id"],
+                    entity_type=entity["entity_type"],
+                    tenant_id=entity["tenant_id"],
+                    organization_id=entity["organization_id"],
+                    locale=entity["locale"],
+                    stable_slug=entity["stable_slug"],
+                    payload=typed,
+                    actor=user["subjectId"],
+                    expected_generation=int(payload.get("expectedEditVersion") or 0),
+                    studio_edit=True,
+                )
+                write_audit(
+                    conn,
+                    actor=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    resource=entity["entity_id"],
+                    action="content_revision",
+                    commit=False,
+                )
         except ContentConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except KeyError as exc:
             raise HTTPException(status_code=404, detail="not found") from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=entity["entity_id"], action="content_revision")
         return no_store({**content.admin_dict(entity["entity_id"]), "unchanged": result["unchanged"]})
 
     @app.api_route("/api/public/content/{entity_type}", methods=["GET", "HEAD"])

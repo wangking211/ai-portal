@@ -77,6 +77,7 @@ class ShowcaseStore:
         created_by: str,
         title: str | None = None,
         summary: str | None = None,
+        audit: dict[str, Any] | None = None,
     ) -> sqlite3.Row:
         if not ID_RE.fullmatch(slug):
             raise ValueError("invalid slug")
@@ -122,7 +123,6 @@ class ShowcaseStore:
                     now,
                 ),
             )
-            self.conn.commit()
         except sqlite3.IntegrityError as exc:
             # A failed INSERT must release its implicit transaction before lookups/other writers.
             self.conn.rollback()
@@ -140,6 +140,16 @@ class ShowcaseStore:
                     raise ShowcaseConflict("withdrawn listing cannot be recreated") from exc
                 return existing
             raise ShowcaseConflict("slug already used") from exc
+        except Exception:
+            self.conn.rollback()
+            raise
+        try:
+            if audit:
+                audit_payload = dict(audit)
+                if not audit_payload.get("resource"):
+                    audit_payload["resource"] = listing_id
+                write_audit(self.conn, commit=False, **audit_payload)
+            self.conn.commit()
         except Exception:
             self.conn.rollback()
             raise
