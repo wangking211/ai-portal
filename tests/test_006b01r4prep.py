@@ -56,6 +56,45 @@ def test_006b01r4prep_readiness_is_redacted_readonly_and_unapproved():
     assert all(row["gate"] == "BLOCKED_R3A_AND_SOURCE" and not row["approval_ref"] for row in data["sites"])
 
 
+def test_006b01r4prep_archive_bytes_gitattributes_index_and_mutation_rejected(tmp_path):
+    import shutil
+
+    attrs = (ROOT / ".gitattributes").read_text(encoding="utf-8")
+    assert "content/006b01-r4-prep/** -text" in attrs.splitlines()
+    manifest = {}
+    for line in (PACK / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        expected, rel = line.split("  ", 1)
+        manifest[rel.removeprefix("./")] = expected
+    csv_names = (
+        "review/content_review_queue.csv",
+        "review/gate_queue.csv",
+        "review/site_launch_queue.csv",
+        "review/source_approval_queue.csv",
+    )
+    for rel in csv_names:
+        raw = (PACK / rel).read_bytes()
+        assert raw.startswith(b"\xef\xbb\xbf") and b"\r\n" in raw and hashlib.sha256(raw).hexdigest() == manifest[rel]
+    if (ROOT / ".git").exists():
+        import subprocess
+
+        attrs_out = subprocess.check_output(
+            ["git", "-C", str(ROOT), "check-attr", "text", "--", *[f"content/006b01-r4-prep/{rel}" for rel in csv_names]],
+            text=True,
+        )
+        lines = attrs_out.strip().splitlines()
+        assert len(lines) == 4 and all(line.endswith(": text: unset") for line in lines)
+        for rel, expected in manifest.items():
+            blob = subprocess.check_output(["git", "-C", str(ROOT), "show", f":content/006b01-r4-prep/{rel}"])
+            assert hashlib.sha256(blob).hexdigest() == expected, rel
+    # Any semantic mutation of an archived queue must fail the original immutable verifier.
+    mutated = tmp_path / "r4-prep-mutated"
+    shutil.copytree(PACK, mutated)
+    target = mutated / "review" / "content_review_queue.csv"
+    target.write_bytes(target.read_bytes() + b"tamper\n")
+    result = subprocess.run([sys.executable, str(mutated / "tests" / "verify_pack.py")], capture_output=True, text=True)
+    assert result.returncode != 0
+
+
 def test_006b01r4prep_report_and_no_production_claims():
     report = (ROOT / "docs" / "REPORT-006B-01-R4-PREP.md").read_text(encoding="utf-8")
     for needle in (

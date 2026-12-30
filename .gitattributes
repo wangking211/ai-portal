@@ -1,1 +1,4 @@
 *.sh text eol=lf
+
+# Keep the imported immutable R4-PREP archive byte-exact.
+content/006b01-r4-prep/** -text
