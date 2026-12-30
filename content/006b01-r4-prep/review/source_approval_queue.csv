@@ -1,0 +1,6 @@
+﻿source,repo_candidate,capabilities,status,owner,approved_origin,deployed_sha,route_contract_ref,issuer_audience_ref,secret_ref_name_only,scope_contract_ref,evidence_ref,approved_at
+AICourse,wangking211/ai-course,published catalog;offer;faculty grant;eligible and publishable projection;lead intake,BLOCKED_REAL_SOURCE,,,,,,,,,
+DeepTutor,wangking211/deeptutor-platform,AI faculty grant;teacher and course/knowledge revisions;learning launch,BLOCKED_REAL_SOURCE,,,,,,,,,
+Career Platform,wangking211/ai-platform/products/career-platform (confirm authoritative tree vs independent repo),public profile;portfolio work ownership and consent,BLOCKED_REAL_SOURCE,,,,,,,,,
+ai-platform,wangking211/ai-platform,registry;identity and entitlement;approved launch routes,BLOCKED_REAL_SOURCE,,,,,,,,,
+MindOS,wangking211/mind-os,approved FAQ and consultation draft;consented lead automation,BLOCKED_REAL_SOURCE,,,,,,,,,

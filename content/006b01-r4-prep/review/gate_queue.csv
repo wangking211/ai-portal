@@ -1,0 +1,7 @@
+﻿gate,status,owner_role,evidence_required,owner,decision,evidence_ref
+G0,BLOCKED_R3A,研发/QA,R3A 同SHA CI与768浏览器观测,,,
+G1,REVIEW_REQUIRED,内容/教研,审核队列及依赖闭合,,,
+G2,BLOCKED_REAL_SOURCE,来源产品owner,只读授权及合同,,,
+G3,BLOCKED,研发/QA/业务owner,隔离预发布及回滚,,,
+G4,NO_GO,负责人,生产试点明确批准,,,
+G5,NO_GO,负责人,停旧写独立批准,,,

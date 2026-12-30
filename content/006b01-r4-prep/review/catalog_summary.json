@@ -1,0 +1,24 @@
+{
+  "source": "existing AP-PORTAL-005 and 005R5 task-pack planning files (not current live DB)",
+  "counts": {
+    "course": 57,
+    "program": 23,
+    "product": 12,
+    "faculty_role": 8,
+    "work_sample": 7,
+    "site": 8
+  },
+  "review_rows": 115,
+  "course_hours": 634,
+  "module_count": 236,
+  "course_module_hours_mismatches": [],
+  "program_course_hours_mismatches": [],
+  "dangling_refs": [],
+  "source_bound_courses": 0,
+  "source_bound_programs": 0,
+  "public_work_samples": 0,
+  "pilot_programs": 8,
+  "pilot_unique_courses": 24,
+  "source_approval_count": 5,
+  "status": "DRAFT_ONLY_NO_IMPORT_NO_PRODUCTION"
+}

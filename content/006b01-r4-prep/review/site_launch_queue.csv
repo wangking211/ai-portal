@@ -1,0 +1,9 @@
+﻿site_id,proposed_host,wave,brand,theme,pilot_program,pilot_title,planned_hours,required_course_refs,catalog_course_count,catalog_program_count,catalog_product_count,faculty_role_count,proposed_cta,gate,owner,approval_ref,evidence_ref
+education,mizhike.com,1,Mizhike 知习行人才发展,明亮科技蓝，总入口,PR-01,AI 通识体验班,8,GEN-101,57,23,12,8,探索学习方向,BLOCKED_R3A_AND_SOURCE,,,
+ai-engineer,engineer.mizhike.com,1,知习行 AI 工程师学院,深蓝技术文档与工程图,PR-04,FDE 应用工程师主班,96,FDE-201;FDE-202;FDE-203;FDE-204;FDE-205;FDE-206;FDE-207;FDE-208,12,4,6,2,咨询工程实训,BLOCKED_R3A_AND_SOURCE,,,
+college-talent,college.mizhike.com,1,知习行高校与职教人才学院,青蓝学术学院,PR-11,高职/大专 AI+制造应用班,48,GEN-101;APP-101;APP-102;APP-103;APP-104;VOC-102;APP-105,15,6,6,2,咨询校企合作,BLOCKED_R3A_AND_SOURCE,,,
+enterprise-ai,enterprise.mizhike.com,1,知习行企业 AI 人才学院,深蓝商务应用案例,PR-18,企业 AI 岗位赋能班,24,ENT-101,10,4,5,2,咨询企业方案,BLOCKED_R3A_AND_SOURCE,,,
+career-skills,skills.mizhike.com,2,知习行职业技能学院,蓝紫成长与作品集,PR-21,大学生职业发展与作品集,18,GEN-101;CAR-101,17,5,4,2,了解职业培养,BLOCKED_R3A_AND_SOURCE,,,
+educator-ai,educator.mizhike.com,2,知习行 AI 教师发展中心,青绿教研专题,PR-16,教师 AI 研修班,16,TCH-101,5,2,5,2,咨询教师研修,BLOCKED_R3A_AND_SOURCE,,,
+global-education,global.mizhike.com,2,知习行国际教育学院,靛蓝学术编辑,PR-14,国际学术衔接班,32,INT-101;INT-102;INT-103;INT-104;INT-105,6,2,5,2,了解留学准备,BLOCKED_R3A_AND_SOURCE,,,
+youth-ai,youth.mizhike.com,2,知习行青少年 AI 学院,暖色适龄创意,PR-07,小学 AI 启蒙,12,SCH-101,10,5,4,2,监护人咨询,BLOCKED_R3A_AND_SOURCE,,,
