@@ -45,7 +45,7 @@
 | B02B1-07 | PASS_FIXTURE | 重复撤回幂等、stale 409 重试、撤回后 terminal 防复活、rollback 后其他站点仍可写 |
 | B02B1-08 | PASS_FIXTURE | 两连接锁竞争、旧写先提交导致 stale candidate source_drift、撤回与下一次激活竞争无复活 |
 | B02B1-09 | PASS_FIXTURE | R3/B01A/B01B/B02A 历史回归通过；旧 unified snapshot 与 legacy rollback 不复活 withdrawn 行 |
-| B02B1-10 | NOT_RUN | 同 SHA CI 待推送后观察；现有 browser job 仅 003/005R3/005R5A，不含 B02B1 专项浏览器场景 |
+| B02B1-10 | PASS_CI | GitHub Actions run #46（`52710523513`，head `1ef4d90`）python/frontend/browser/tls/staging 五个 job 全部 success；python job 执行全量 pytest + atomic + wheel smoke；browser job 仅运行既有 003/005R3/005R5A，**不含 B02B1 专项浏览器场景** |
 | B02B1-11 | PASS_FIXTURE | 审计失败时撤回事务回滚、重试成功；审计无 digest/grantRef/workId/密码/token；403/404/409/503 与 no-store 覆盖 |
 | B02B1-12 | BLOCKED_REAL_SOURCE | 仅 MemoryShowcaseSource 与现有 HttpShowcaseSource 代码合同；未接入真实 AICourse/Career Platform 源与真实授权契约；未新增学习成果库 |
 
@@ -58,7 +58,7 @@
 - `pytest tests/test_006b01r3_activation.py tests/test_006b01r3a_b01a.py tests/test_006b01r3a_b01b.py tests/test_006b01r3a_b02a.py tests/test_006b01r3a_b02b1.py tests/test_006b01r3a_hardening.py tests/test_006b01r3_contracts.py tests/test_006b01r2_migration.py tests/test_006b01r2a_contracts.py tests/test_006b01r4prep.py -q` → **52 passed, 1 skipped**（104.16s；skip 为 Windows 无创建 symlink 权限的既有 hardening 测试）。
 - `pytest tests/test_006a_showcase.py tests/test_innovation_ap01.py -q` → **10 passed**（108.63s），既有 Showcase/Innovation 回归通过。
 - wheel smoke：本地 `python -m build --wheel` 生成 `ai_portal-0.1.0-py3-none-any.whl`，独立 venv 安装后运行 `scripts/wheel_smoke.py` → `wheel smoke passed`（22 migrations / 12 r3a triggers / 39 tables，重复迁移后保持）。
-- 未在本地 300s 窗口内跑完 Windows 全量 pytest（既有 006a 等测试在 Windows 单测即需数分钟）；不将其声称为本地 PASS，待同 SHA CI 的 Linux Python job 执行全量 pytest 后如实回填。
+- 未在本地 300s 窗口内跑完 Windows 全量 pytest（既有 006a 等测试在 Windows 单测即需数分钟）；不将其声称为本地 PASS。同一代码提交 `1ef4d90` 的 GitHub Actions run #46 Python job（Linux）执行全量 pytest + `test_005r4_atomic.py` + dist wheel smoke 并 success，见下节。
 
 ## R3A 48 项矩阵更新
 
@@ -67,6 +67,7 @@
 
 ## CI 与后续
 
-- 本次代码/文档提交推送后需观察同 SHA CI；在观察前不写入 `PASS_CI`，观察到后以文档提交如实回填。
+- 代码提交 `1ef4d9029b04cb5e23d61ae0b3545bc83b681be6` 推送后，已观察 GitHub Actions run **#46**（`52710523513`）：`python` / `frontend` / `browser` / `tls` / `staging` 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）。其中 python job 运行全量 pytest、`tests/test_005r4_atomic.py` 与 dist wheel smoke；browser job 仍只运行既有 003/005R3/005R5A 套件，**无 B02B1 专项浏览器观测**，因此 B02B1-06 保持 `PARTIAL_FIXTURE`，R3A-C41/C47 保持未完成/`BLOCKED`。
+- 本次仅回填报告与验收 CSV 的文档提交不修改源码/测试/迁移；CI 证据归属上述代码提交 `1ef4d90`，不把后续文档提交的未观察结果写成 `PASS_CI`。
 - 任务包已知限制保持并记录：现有 Showcase 表无 locale，公开 allowlist 按 host binding locale（语言对齐/hreflang/SEO/缓存由 B03/B04 继续）；withdrawn 行当前保守永久禁止修改/删除/复用（B02B2 需设计最小化 tombstone、合法脱敏/个人信息清理、重授权与新修订发布）；真实上游契约/年龄与监护授权/团队授权/跨站撤回/签名事件待 B02B2 与真实源阶段；B02C/B03/B04/B05/B06/B07 继续。
 - R4-PREP 归档未改动（`content/006b01-r4-prep/SHA256SUMS` 11 项本地校验无差异）；未触碰真实源、未部署生产、未执行生产迁移/cutover/DNS/flag。
