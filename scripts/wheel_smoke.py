@@ -58,7 +58,22 @@ def main() -> int:
         path = Path(tmp) / "portal.sqlite"
         conn = connect(path)
         apply_migrations(conn, kind="portal")
+        apply_migrations(conn, kind="portal")
+        applied = {row[0] for row in conn.execute("SELECT filename FROM schema_migrations")}
+        migration_count = conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
+        trigger_count = conn.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'r3a_%'"
+        ).fetchone()[0]
+        table_count = conn.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchone()[0]
         conn.close()
+        if "021_portal.sql" not in applied or migration_count != 21 or trigger_count != 9 or table_count != 39:
+            print(
+                "migration/table/trigger fence mismatch:",
+                "021_portal.sql" in applied, migration_count, table_count, trigger_count,
+            )
+            return 1
         seed = ContentStore(thread_connection(path))
         entity_id = _upsert(seed, "v0")["entityId"]
         generation = int(seed.conn.execute("SELECT edit_generation FROM content_entities WHERE entity_id = ?", (entity_id,)).fetchone()[0])

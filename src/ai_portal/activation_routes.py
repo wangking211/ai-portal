@@ -36,11 +36,13 @@ def register_activation_routes(
     def no_store(payload: Any, status: int = 200) -> JSONResponse:
         return JSONResponse(payload, status_code=status, headers={"Cache-Control": "no-store"})
 
-    def raise_http(exc: ActivationError) -> None:
-        raise HTTPException(status_code=exc.status_code, detail=exc.code)
-
-    def database_error() -> None:
-        raise HTTPException(status_code=503, detail="activation_database_unavailable")
+    def command_response(operation: Callable[[], dict[str, Any]]) -> JSONResponse:
+        try:
+            return no_store(operation())
+        except ActivationError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+        except sqlite3.Error:
+            raise HTTPException(status_code=503, detail="activation_database_unavailable") from None
 
     def authority(site, site_id: str) -> tuple[str, str, str]:
         if not site or site["site_id"] != site_id or not site["organization_id"]:
@@ -54,7 +56,7 @@ def register_activation_routes(
             site = require_site_permission(site_id, user, session)
             return user, authority(site, site_id)
         except sqlite3.Error:
-            database_error()
+            raise HTTPException(status_code=503, detail="activation_database_unavailable") from None
 
     async def read_payload(request: Request, operation: str) -> dict[str, Any]:
         if (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower() != "application/json":
@@ -83,67 +85,51 @@ def register_activation_routes(
     async def activation_prepare(request: Request, site_id: str):
         user, expected_authority = permission(request, site_id)
         payload = await read_payload(request, "prepare")
-        try:
-            result = prepare_candidate(
+        return command_response(
+            lambda: prepare_candidate(
                 settings.portal_db, run_id=payload["runId"], site_id=site_id, locale=payload["locale"],
                 expected_generation=payload["expectedGeneration"], actor=str(user["subjectId"]),
                 app_env=settings.app_env, redirects=payload.get("redirects"), expected_authority=expected_authority,
             )
-        except ActivationError as exc:
-            raise_http(exc)
-        except sqlite3.Error:
-            database_error()
-        return no_store(result)
+        )
 
     @app.post("/api/admin/sites/{site_id}/activation/review")
     async def activation_review(request: Request, site_id: str):
         user, expected_authority = permission(request, site_id)
         payload = await read_payload(request, "review")
-        try:
-            result = review_candidate(
+        return command_response(
+            lambda: review_candidate(
                 settings.portal_db, candidate_id=payload["candidateId"], digest=payload["digest"],
                 actor=str(user["subjectId"]), can_review=bool(has_perm(user, "site.publish")),
                 app_env=settings.app_env, expires_seconds=payload["expiresSeconds"], expected_authority=expected_authority,
             )
-        except ActivationError as exc:
-            raise_http(exc)
-        except sqlite3.Error:
-            database_error()
-        return no_store(result)
+        )
 
     @app.post("/api/admin/sites/{site_id}/activation/activate")
     async def activation_activate(request: Request, site_id: str):
         user, expected_authority = permission(request, site_id)
         payload = await read_payload(request, "activate")
-        try:
-            result = activate_candidate(
+        return command_response(
+            lambda: activate_candidate(
                 settings.portal_db, candidate_id=payload["candidateId"], digest=payload["digest"],
                 approval_ref=payload["approvalRef"], expected_generation=payload["expectedGeneration"],
                 idempotency_key=payload["idempotencyKey"], actor=str(user["subjectId"]),
                 can_activate=bool(has_perm(user, "site.publish")), app_env=settings.app_env,
                 expected_authority=expected_authority,
             )
-        except ActivationError as exc:
-            raise_http(exc)
-        except sqlite3.Error:
-            database_error()
-        return no_store(result)
+        )
 
     @app.post("/api/admin/sites/{site_id}/activation/rollback")
     async def activation_rollback(request: Request, site_id: str):
         user, expected_authority = permission(request, site_id)
         payload = await read_payload(request, "rollback")
-        try:
-            result = rollback_activation(
+        return command_response(
+            lambda: rollback_activation(
                 settings.portal_db, site_id=site_id, locale=payload["locale"], prior_activation_id=payload["priorActivationId"],
                 expected_generation=payload["expectedGeneration"], reason=payload["reason"], idempotency_key=payload["idempotencyKey"],
                 actor=str(user["subjectId"]), app_env=settings.app_env, expected_authority=expected_authority,
             )
-        except ActivationError as exc:
-            raise_http(exc)
-        except sqlite3.Error:
-            database_error()
-        return no_store(result)
+        )
 
     @app.get("/api/admin/sites/{site_id}/activation")
     def get_activation_status(request: Request, site_id: str, locale: str = "zh-CN"):
@@ -156,7 +142,7 @@ def register_activation_routes(
         except ActivationRequestError as exc:
             raise HTTPException(status_code=exc.status, detail=exc.code) from None
         except ActivationError as exc:
-            raise_http(exc)
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except sqlite3.Error:
-            database_error()
+            raise HTTPException(status_code=503, detail="activation_database_unavailable") from None
         return no_store(status)

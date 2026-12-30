@@ -304,7 +304,7 @@ def test_006b01r3_a04_cas_idempotency_fault_and_revalidation(tmp_path, monkeypat
         assert root["generation"] == 1 and root["activation_id"] == activated["activationId"] and root["writer_mode"] == ISOLATED_UNIFIED
         release_count = conn.execute("SELECT COUNT(*) FROM content_site_releases WHERE release_id LIKE 'rel_r3_%'").fetchone()[0]
         assert release_count == 3  # 2 pages + 1 showcase public ref
-        snapshot = read_public_snapshot(conn, SITE, LOCALE)
+        snapshot = read_public_snapshot(conn, SITE, LOCALE, app_env="test")
         assert snapshot["writerMode"] == ISOLATED_UNIFIED and snapshot["generation"] == 1
         root_page = resolve_public_page(conn, snapshot, "/")
         assert root_page and root_page["page"]["seo"]["title"] == "合成首页" and root_page["generation"] == 1
@@ -370,7 +370,7 @@ def test_006b01r3_a04_cas_concurrency_and_consistent_readers(tmp_path, monkeypat
                 rconn = connect(target)
                 try:
                     for _ in range(60):
-                        snap = read_public_snapshot(rconn, SITE, LOCALE)
+                        snap = read_public_snapshot(rconn, SITE, LOCALE, app_env="test")
                         if snap["writerMode"] == ISOLATED_UNIFIED:
                             a = resolve_public_page(rconn, snap, "/")
                             b = resolve_public_page(rconn, snap, "/training/ai")
@@ -425,7 +425,7 @@ def test_006b01r3_a05_a09_guards_rollback_dirty_edits_backup_and_showcase(tmp_pa
     # Showcase dynamic rights recheck on pinned snapshot: valid -> visible; revoked/minor/unavailable -> hidden.
     conn = connect(target)
     try:
-        snapshot = read_public_snapshot(conn, SITE, LOCALE)
+        snapshot = read_public_snapshot(conn, SITE, LOCALE, app_env="test")
         visible = verify_showcase_refs(conn, snapshot, showcase)
         assert len(visible) == 1 and visible[0]["payload"]["commercial_availability"] == "not_for_sale"
         assert "secret-author-1" not in json.dumps(visible, ensure_ascii=False)
@@ -451,7 +451,7 @@ def test_006b01r3_a05_a09_guards_rollback_dirty_edits_backup_and_showcase(tmp_pa
     assert replay_rb["unchanged"] is True and replay_rb["activationId"] == legacy_rb["activationId"]
     conn = connect(target)
     try:
-        snap = read_public_snapshot(conn, SITE, LOCALE)
+        snap = read_public_snapshot(conn, SITE, LOCALE, app_env="test")
         assert snap["writerMode"] == LEGACY and snap["generation"] == 2
         assert resolve_public_page(conn, snap, "/") is None
     finally:
@@ -488,13 +488,13 @@ def test_006b01r3_a05_a09_guards_rollback_dirty_edits_backup_and_showcase(tmp_pa
     assert prior_rb["generation"] == 4 and prior_rb["state"] == ISOLATED_UNIFIED and prior_rb["manifestDigest"] == reviewed["digest"]
     conn = connect(target)
     try:
-        snap = read_public_snapshot(conn, SITE, LOCALE)
+        snap = read_public_snapshot(conn, SITE, LOCALE, app_env="test")
         assert snap["generation"] == 4 and resolve_public_page(conn, snap, "/")["page"]["seo"]["title"] == "合成首页"
         # Invalid root/manifest fails closed (ActivationInvalid 503).
         conn.execute("UPDATE site_activation_roots SET activation_id = 'act_missing' WHERE site_id = ?", (SITE,))
         conn.commit()
         with pytest.raises(ActivationInvalid) as exc:
-            read_public_snapshot(conn, SITE, LOCALE)
+            read_public_snapshot(conn, SITE, LOCALE, app_env="test")
         assert exc.value.status_code == 503
         conn.execute("UPDATE site_activation_roots SET activation_id = ? WHERE site_id = ?", (prior_rb["activationId"], SITE))
         conn.commit()
@@ -514,7 +514,7 @@ def test_006b01r3_a05_a09_guards_rollback_dirty_edits_backup_and_showcase(tmp_pa
                 assert after[key] == before[key]
             assert rconn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
             assert rconn.execute("SELECT COUNT(*) FROM content_site_releases WHERE release_id LIKE 'rel_r3_%'").fetchone()[0] == 3
-            assert read_public_snapshot(rconn, SITE, LOCALE)["generation"] == 4
+            assert read_public_snapshot(rconn, SITE, LOCALE, app_env="test")["generation"] == 4
         finally:
             rconn.close()
         assert hashlib.sha256(source.read_bytes()).hexdigest() == original_hashes

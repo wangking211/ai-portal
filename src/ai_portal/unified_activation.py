@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .content_registry import register_fixture_shadow_content, shadow_enabled, validate_payload as registry_validate_payload
+from .content_registry import validate_payload as registry_validate_payload
 from .content_schema import CONTROL_RE, iter_block_references, normalize_route
 from .content_types import payload_digest
 from .db import apply_migrations, connect
@@ -97,18 +97,34 @@ def _isolated_db_path(target_db: str | Path, allowed_root: Path) -> Path:
     lowered = raw.lower()
     if "://" in raw or any(token in lowered for token in ("host=", "dbname=", "postgres", "mysql", "dsn=")):
         raise ActivationForbidden("target_path_rejected")
-    path = Path(raw).resolve()
+    raw_path = Path(raw)
+    root = allowed_root.resolve()
+    # Check symlinks on the unresolved path before resolve() collapses link components.
+    lexical = Path(os.path.abspath(raw_path))
+    try:
+        relative = lexical.relative_to(root)
+    except ValueError:
+        relative = None
+    if raw_path.is_symlink():
+        raise ActivationForbidden("symlink_rejected")
+    if relative is not None:
+        current = root
+        for part in relative.parts:
+            current = current / part
+            if current.is_symlink():
+                raise ActivationForbidden("symlink_rejected")
+    path = raw_path.resolve()
     name = path.name.lower()
     if "production" in name or name.startswith("live") or "live.db" in name:
         raise ActivationForbidden("target_path_rejected")
     try:
-        path.relative_to(allowed_root.resolve())
+        path.relative_to(root)
     except ValueError as exc:
         raise ActivationForbidden("target_outside_allowed_root") from exc
-    if not path.exists() or not path.is_file():
-        raise ActivationInvalid("target_missing", 404)
     if path.is_symlink():
         raise ActivationForbidden("symlink_rejected")
+    if not path.exists() or not path.is_file():
+        raise ActivationInvalid("target_missing", 404)
     try:
         stat = os.stat(path)
         if stat.st_nlink > 1:
@@ -225,32 +241,70 @@ def _approved_media(conn: sqlite3.Connection, site_id: str) -> set[str]:
     }
 
 
-def _validate_page_payload(conn: sqlite3.Connection, site_id: str, payload: Any, approved_media: set[str]) -> dict[str, Any]:
+def _validate_page_payload(payload: Any, approved_media: set[str]) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ActivationConflict("page_payload_invalid")
-    with _shadow_validation():
-        try:
-            cleaned = registry_validate_payload("page", payload)
-        except ValueError as exc:
-            raise ActivationConflict("page_payload_invalid") from exc
+    try:
+        cleaned = registry_validate_payload("page", payload, allow_shadow=True)
+    except ValueError as exc:
+        raise ActivationConflict("page_payload_invalid") from exc
     asset_ids = {value for kind, value, _ in iter_block_references(cleaned["blocks"]) if kind == "assetId"}
     if asset_ids - approved_media:
         raise ActivationConflict("media_not_approved")
     return cleaned
 
 
-class _shadow_validation:
-    def __init__(self) -> None:
-        self.was = shadow_enabled()
+def _validate_showcase_payload(payload: Any) -> dict[str, Any]:
+    try:
+        return registry_validate_payload("showcase", payload, allow_shadow=True)
+    except ValueError as exc:
+        raise ActivationConflict("showcase_payload_invalid") from exc
 
-    def __enter__(self):
-        if not self.was:
-            register_fixture_shadow_content(True)
-        return self
 
-    def __exit__(self, *exc):
-        if not self.was:
-            register_fixture_shadow_content(False)
+def _content_state_digest(conn: sqlite3.Connection, scope: dict[str, Any]) -> str:
+    """Deterministic snapshot of all unified content in this tenant/org/locale scope.
+
+    Used as a clock-independent rollback dirty watermark: any unified create/revise/archive
+    changes this digest even when timestamps share the same second/microsecond.
+    """
+    entities = conn.execute(
+        """SELECT entity_id, entity_type, stable_slug, current_revision, state, availability,
+                  archived, edit_generation, import_hash, source_owner, source_id, owner_scope,
+                  public_alias, created_at, updated_at
+           FROM content_entities
+           WHERE tenant_id = ? AND organization_id = ? AND locale = ?
+           ORDER BY entity_id""",
+        (scope["tenantId"], scope["organizationId"], scope["locale"]),
+    ).fetchall()
+    revisions = conn.execute(
+        """SELECT r.entity_id, r.revision, r.edit_version, r.source_revision, r.source_digest,
+                  r.schema_version, r.field_provenance, r.typed_payload, r.actor, r.state, r.created_at
+           FROM content_revisions r
+           JOIN content_entities e ON e.entity_id = r.entity_id
+           WHERE e.tenant_id = ? AND e.organization_id = ? AND e.locale = ?
+           ORDER BY r.entity_id, r.revision""",
+        (scope["tenantId"], scope["organizationId"], scope["locale"]),
+    ).fetchall()
+    return _sha256({"entities": [list(row) for row in entities], "revisions": [list(row) for row in revisions]})
+
+
+def _legacy_content_edits_after(conn: sqlite3.Connection, scope: dict[str, Any], activation_created_at: str) -> bool:
+    """Fallback for pre-watermark activations: exact datetime comparison, not SQLite julianday."""
+    created = _parse_time(activation_created_at)
+    revisions = conn.execute(
+        """SELECT r.created_at FROM content_revisions r
+           JOIN content_entities e ON e.entity_id = r.entity_id
+           WHERE e.tenant_id = ? AND e.organization_id = ? AND e.locale = ?""",
+        (scope["tenantId"], scope["organizationId"], scope["locale"]),
+    ).fetchall()
+    if any(_parse_time(row["created_at"]) > created for row in revisions):
+        return True
+    entities = conn.execute(
+        """SELECT updated_at FROM content_entities
+           WHERE tenant_id = ? AND organization_id = ? AND locale = ?""",
+        (scope["tenantId"], scope["organizationId"], scope["locale"]),
+    ).fetchall()
+    return any(_parse_time(row["updated_at"]) > created for row in entities)
 
 
 def _manifest_body(manifest: dict[str, Any]) -> dict[str, Any]:
@@ -271,7 +325,7 @@ def prepare_candidate(
     actor: str,
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
-    app_env: str = "test",
+    app_env: str = "production",
     expected_authority: tuple[str, str, str] | None = None,
     redirects: Any = None,
 ) -> dict[str, Any]:
@@ -359,7 +413,7 @@ def prepare_candidate(
                 payload = json.loads(revision["typed_payload"] or "{}")
             except (TypeError, ValueError) as exc:
                 raise ActivationConflict("page_payload_invalid") from exc
-            cleaned = _validate_page_payload(conn, site_id, payload, approved_media)
+            cleaned = _validate_page_payload(payload, approved_media)
             digest = payload_digest(cleaned)
             if revision["source_digest"] != digest:
                 raise ActivationConflict("revision_digest_mismatch")
@@ -401,12 +455,11 @@ def prepare_candidate(
         normalized_redirects = _normalize_redirects(redirects, seen_routes)
         # Showcase public refs: only imported shadow items; hidden tombstones stay excluded.
         showcase_refs: list[dict[str, Any]] = []
-        with _shadow_validation():
-            showcase_rows = conn.execute(
-                """SELECT * FROM shadow_import_items WHERE run_id = ? AND legacy_kind = 'showcase' AND status = 'done'
-                   AND action = 'import' AND visibility = 'shadow' ORDER BY stable_key, legacy_version""",
-                (run_id,),
-            ).fetchall()
+        showcase_rows = conn.execute(
+            """SELECT * FROM shadow_import_items WHERE run_id = ? AND legacy_kind = 'showcase' AND status = 'done'
+               AND action = 'import' AND visibility = 'shadow' ORDER BY stable_key, legacy_version""",
+            (run_id,),
+        ).fetchall()
         latest_showcase: dict[str, sqlite3.Row] = {}
         for item in showcase_rows:
             latest_showcase[item["stable_key"]] = item
@@ -426,11 +479,7 @@ def prepare_candidate(
                 payload = json.loads(revision["typed_payload"] or "{}")
             except (TypeError, ValueError) as exc:
                 raise ActivationConflict("showcase_payload_invalid") from exc
-            with _shadow_validation():
-                try:
-                    cleaned = registry_validate_payload("showcase", payload)
-                except ValueError as exc:
-                    raise ActivationConflict("showcase_payload_invalid") from exc
+            cleaned = _validate_showcase_payload(payload)
             if revision["source_digest"] != payload_digest(cleaned):
                 raise ActivationConflict("revision_digest_mismatch")
             revision_digest = str(revision["source_digest"])
@@ -464,6 +513,7 @@ def prepare_candidate(
             "removedRoutes": removed_routes,
             "redirects": normalized_redirects,
             "showcaseRefs": showcase_refs,
+            "contentStateDigest": _content_state_digest(conn, scope),
         }
         candidate_digest = _manifest_digest(manifest)
         manifest["candidateDigest"] = candidate_digest
@@ -492,6 +542,9 @@ def prepare_candidate(
         )
         conn.commit()
         return {"candidateId": candidate_id, "digest": candidate_digest, "generation": current_generation, "expectedGeneration": int(expected_generation), "routeCount": len(active_routes), "removedCount": len(removed_routes), "showcaseCount": len(showcase_refs), "state": "prepared"}
+    except BaseException:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -505,7 +558,7 @@ def review_candidate(
     can_review: bool,
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
-    app_env: str = "test",
+    app_env: str = "production",
     expected_authority: tuple[str, str, str] | None = None,
     expires_seconds: int = 3600,
 ) -> dict[str, Any]:
@@ -570,7 +623,9 @@ def review_candidate(
         conn.close()
 
 
-def _validate_activation_manifest(conn: sqlite3.Connection, manifest: dict[str, Any], approval_digest: str, scope: dict[str, Any]) -> None:
+def _validate_activation_manifest(
+    conn: sqlite3.Connection, manifest: dict[str, Any], approval_digest: str, scope: dict[str, Any], *, require_releases: bool = False
+) -> None:
     if _manifest_digest(manifest) != approval_digest or manifest.get("candidateDigest") != approval_digest:
         raise ActivationConflict("candidate_digest_mismatch")
     if manifest.get("mode") != ISOLATED_UNIFIED:
@@ -609,20 +664,31 @@ def _validate_activation_manifest(conn: sqlite3.Connection, manifest: dict[str, 
         except (TypeError, ValueError) as exc:
             raise ActivationConflict("payload_invalid") from exc
         if entry.get("schemaVersion") == "page/v1":
-            cleaned = _validate_page_payload(conn, scope["siteId"], payload, approved_media)
+            if entity["entity_type"] != "page":
+                raise ActivationConflict("target_entity_invalid")
+            cleaned = _validate_page_payload(payload, approved_media)
+        elif entry.get("schemaVersion") == "showcase/v1":
+            if entity["entity_type"] != "showcase":
+                raise ActivationConflict("target_entity_invalid")
+            cleaned = _validate_showcase_payload(payload)
         else:
-            with _shadow_validation():
-                try:
-                    cleaned = registry_validate_payload("showcase", payload)
-                except ValueError as exc:
-                    raise ActivationConflict("showcase_payload_invalid") from exc
+            raise ActivationConflict("manifest_invalid")
         if payload_digest(cleaned) != entry.get("payloadDigest"):
             raise ActivationConflict("payload_digest_mismatch")
         release = conn.execute("SELECT * FROM content_site_releases WHERE release_id = ?", (entry.get("releaseId"),)).fetchone()
         if release:
-            if release["revoked"] or not release["visible"] or int(release["entity_revision"]) != int(entry.get("revision")):
+            if (
+                release["revoked"]
+                or not release["visible"]
+                or release["entity_id"] != entry.get("entityId")
+                or release["site_id"] != scope["siteId"]
+                or release["locale"] != scope["locale"]
+                or int(release["entity_revision"]) != int(entry.get("revision"))
+            ):
                 raise ActivationConflict("release_invalid")
             continue
+        if require_releases:
+            raise ActivationConflict("release_invalid")
         # Release record not yet written (prepare pins deterministic releaseId; activate writes it atomically).
 
 
@@ -710,7 +776,7 @@ def activate_candidate(
     can_activate: bool,
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
-    app_env: str = "test",
+    app_env: str = "production",
     expected_authority: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     root = _runtime_isolation(app_env, allowed_root, isolation_marker)
@@ -838,7 +904,7 @@ def rollback_activation(
     actor: str,
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
-    app_env: str = "test",
+    app_env: str = "production",
     expected_authority: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     root = _runtime_isolation(app_env, allowed_root, isolation_marker)
@@ -857,9 +923,15 @@ def rollback_activation(
             if existing:
                 same_target = (
                     (existing["kind"] == "rollback_legacy" and prior_activation_id == LEGACY)
-                    or (existing["kind"].startswith("rollback") and existing["prior_activation_id"] == prior_activation_id)
+                    or (existing["kind"] == "rollback" and existing["prior_activation_id"] == prior_activation_id)
                 )
-                if same_target:
+                same_request = (
+                    same_target
+                    and existing["activated_by"] == actor
+                    and int(existing["generation"]) == int(expected_generation) + 1
+                    and existing["reason"] == reason
+                )
+                if same_request:
                     conn.rollback()
                     return {"activationId": existing["activation_id"], "generation": int(existing["generation"]), "state": existing["writer_mode"], "manifestDigest": existing["manifest_digest"], "unchanged": True}
                 raise ActivationConflict("idempotency_conflict")
@@ -874,17 +946,19 @@ def rollback_activation(
             now = utcnow()
             generation = int(current_root["generation"]) + 1
             if prior_activation_id == LEGACY:
-                # Reject direct legacy rollback if unified edits happened after current activation.
-                edits = conn.execute(
-                    """SELECT COUNT(*) FROM content_revisions r JOIN content_entities e ON e.entity_id = r.entity_id
-                       WHERE e.tenant_id = ? AND e.organization_id = ? AND e.locale = ? AND julianday(r.created_at) > julianday(?)""",
-                    (scope["tenantId"], scope["organizationId"], scope["locale"], current_activation["created_at"]),
-                ).fetchone()[0]
-                entity_edits = conn.execute(
-                    "SELECT COUNT(*) FROM content_entities WHERE tenant_id = ? AND organization_id = ? AND locale = ? AND julianday(updated_at) > julianday(?)",
-                    (scope["tenantId"], scope["organizationId"], scope["locale"], current_activation["created_at"]),
-                ).fetchone()[0]
-                if edits or entity_edits:
+                # Reject direct legacy rollback if unified content changed after the pinned snapshot.
+                # Prefer clock-independent content-state digest; older activations fall back to exact
+                # datetime comparison (SQLite julianday loses sub-millisecond precision).
+                try:
+                    current_manifest = json.loads(current_activation["manifest_json"])
+                except (TypeError, ValueError) as exc:
+                    raise ActivationConflict("manifest_invalid") from exc
+                pinned_state = current_manifest.get("contentStateDigest") if isinstance(current_manifest, dict) else None
+                if isinstance(pinned_state, str) and pinned_state:
+                    dirty = _content_state_digest(conn, scope) != pinned_state
+                else:
+                    dirty = _legacy_content_edits_after(conn, scope, current_activation["created_at"])
+                if dirty:
                     raise ActivationConflict("unified_edits_present_manual_reconcile_required")
                 activation_id = "act_" + secrets.token_hex(12)
                 legacy_digest = _sha256({"mode": LEGACY, "scope": scope["scopeKey"], "priorActivationId": current_activation["activation_id"]})
@@ -920,7 +994,7 @@ def rollback_activation(
                 manifest = json.loads(prior["manifest_json"])
             except (TypeError, ValueError) as exc:
                 raise ActivationConflict("manifest_invalid") from exc
-            _validate_activation_manifest(conn, manifest, prior["manifest_digest"], scope)
+            _validate_activation_manifest(conn, manifest, prior["manifest_digest"], scope, require_releases=True)
             _ensure_release_record(conn, manifest, scope, actor, prior["manifest_digest"], now, generation)
             activation_id = "act_" + secrets.token_hex(12)
             conn.execute(
@@ -983,7 +1057,7 @@ def activation_status(
     }
 
 
-def read_public_snapshot(conn: sqlite3.Connection, site_id: str, locale: str, *, app_env: str = "test") -> dict[str, Any]:
+def read_public_snapshot(conn: sqlite3.Connection, site_id: str, locale: str, *, app_env: str = "production") -> dict[str, Any]:
     """Pin one snapshot for a public request. Invalid ISOLATED_UNIFIED root fails closed (503)."""
     try:
         scope = _site_scope(conn, site_id, locale)
@@ -1008,7 +1082,7 @@ def read_public_snapshot(conn: sqlite3.Connection, site_id: str, locale: str, *,
     if not isinstance(manifest, dict) or _manifest_digest(manifest) != activation["manifest_digest"] or root["manifest_digest"] != activation["manifest_digest"]:
         raise ActivationInvalid("activation_manifest_invalid", 503)
     try:
-        _validate_activation_manifest(conn, manifest, activation["manifest_digest"], scope)
+        _validate_activation_manifest(conn, manifest, activation["manifest_digest"], scope, require_releases=True)
     except ActivationError as exc:
         raise ActivationInvalid("activation_manifest_invalid", 503) from exc
     return {
@@ -1041,13 +1115,21 @@ def resolve_public_page(conn: sqlite3.Connection, snapshot: dict[str, Any], rout
         raise ActivationInvalid("activation_payload_invalid", 503) from exc
     approved_media = _approved_media(conn, snapshot["scope"]["siteId"])
     try:
-        cleaned = _validate_page_payload(conn, snapshot["scope"]["siteId"], payload, approved_media)
+        cleaned = _validate_page_payload(payload, approved_media)
     except ActivationError as exc:
         raise ActivationInvalid("activation_payload_invalid", 503) from exc
     if payload_digest(cleaned) != entry["payloadDigest"]:
         raise ActivationInvalid("activation_payload_invalid", 503)
     release = conn.execute("SELECT * FROM content_site_releases WHERE release_id = ?", (entry["releaseId"],)).fetchone()
-    if not release or release["revoked"] or not release["visible"] or release["entity_id"] != entry["entityId"] or int(release["entity_revision"]) != int(entry["revision"]):
+    if (
+        not release
+        or release["revoked"]
+        or not release["visible"]
+        or release["entity_id"] != entry["entityId"]
+        or release["site_id"] != snapshot["scope"]["siteId"]
+        or release["locale"] != snapshot["scope"]["locale"]
+        or int(release["entity_revision"]) != int(entry["revision"])
+    ):
         raise ActivationInvalid("activation_release_invalid", 503)
     return {
         "page": {"seo": cleaned["seo"], "blocks": cleaned["blocks"], "schemaVersion": "portal.cms/v2"},

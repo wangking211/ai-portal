@@ -32,9 +32,9 @@
   - B01B-05：同权限站点 A 的 candidate 不能经 B URL review/activate；site owner 在路由鉴权后变更时事务内重验 404 且无 activation
   - B01B-06：错误码 403/404/409/422/413/415 与 no-store；DB 异常边界映射已在代码实现
 - `pytest tests/test_006b01r3_contracts.py tests/test_006b01r2a_contracts.py tests/test_006b01r4prep.py -q` → **8 passed**
-- 未运行：全量 pytest、并发 gate、wheel、frontend、browser/TLS/staging（B01B-07 同 SHA CI 未观察，保持 BLOCKED）；产品级完整角色矩阵、chunk/lock fault 与真实权限回收仍待补测。
+- 推送后已补观察同 SHA CI：GitHub Actions run **#42**（`52670493141`，head `8ef69ca015eba668bfa1c7d9c7fb18a5a58be873`）的 python/frontend/browser/tls/staging 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）。其中 browser job 仅运行既有 003/005R3/005R5A 套件，**不包含 R3A 768 双视口专项观测**。产品级完整角色矩阵、chunk/lock fault 与真实权限回收仍待后续补测。
 
 ## 验收与边界
 
-- B01B-01–B01B-06：本地隔离 fixture 证据通过；B01B-07：部分（无新迁移/DDL，源码包含新模块；同 SHA CI 全绿待观察）。
+- B01B-01–B01B-06：本地隔离 fixture 证据通过；B01B-07：`PASS_CI`（现有 CI #42 五 job 同 SHA success；无新迁移/DDL，源码含新模块；R3A 专项浏览器/768 仍未运行）。
 - 本补丁不是 B02：scope writer gate/真实业务写事务、生产错误 root 读保护、B03 作品投影、B04 snapshots/SEO/cache、B05 rollback epoch/reason 幂等、B06 UI、B07 768 双视口浏览器、B08 同 SHA 仍待完成。R4-PREP 仍未批准，生产 NO_GO，真实源 BLOCKED_REAL_SOURCE。

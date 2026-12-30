@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -60,17 +61,45 @@ class ShadowConflict(RuntimeError):
     pass
 
 
+_SHADOW_REGISTRATION_LOCK = threading.RLock()
+_SHADOW_REGISTRATION_DEPTH = 0
+_SHADOW_REGISTRATION_RESTORE = False
+
+
+def _begin_shadow_registration() -> None:
+    """Reference-counted global registration for shadow adapters.
+
+    Activation/public-read validation uses explicit ``allow_shadow`` and never touches this state.
+    Reference counting keeps concurrent/nested shadow imports from unregistering kinds while
+    another import is still running.
+    """
+    global _SHADOW_REGISTRATION_DEPTH, _SHADOW_REGISTRATION_RESTORE
+    with _SHADOW_REGISTRATION_LOCK:
+        if _SHADOW_REGISTRATION_DEPTH == 0:
+            _SHADOW_REGISTRATION_RESTORE = shadow_enabled()
+            if not _SHADOW_REGISTRATION_RESTORE:
+                register_fixture_shadow_content(True)
+        _SHADOW_REGISTRATION_DEPTH += 1
+
+
+def _end_shadow_registration() -> None:
+    global _SHADOW_REGISTRATION_DEPTH
+    with _SHADOW_REGISTRATION_LOCK:
+        if _SHADOW_REGISTRATION_DEPTH <= 0:
+            raise RuntimeError("shadow registration release without acquire")
+        _SHADOW_REGISTRATION_DEPTH -= 1
+        if _SHADOW_REGISTRATION_DEPTH == 0:
+            register_fixture_shadow_content(_SHADOW_REGISTRATION_RESTORE)
+
+
 @contextmanager
 def shadow_registration() -> Iterator[None]:
     """Temporarily register shadow page/showcase kinds for validation adapters; restore state after."""
-    was_enabled = shadow_enabled()
-    if not was_enabled:
-        register_fixture_shadow_content(True)
+    _begin_shadow_registration()
     try:
         yield
     finally:
-        if not was_enabled:
-            register_fixture_shadow_content(False)
+        _end_shadow_registration()
 
 
 def _canonical(value: Any) -> str:
@@ -835,13 +864,12 @@ def apply_shadow_plan(
                 return {"status": "aborted", "error": "target_drift", "wrote": False, "runId": run_id}
             start_index = 0
             resumed = False
-        was_enabled = shadow_enabled()
-        register_fixture_shadow_content(True)
         store = ContentStore(conn)
         entries = list(plan["entries"])
         payloads = derived["payloads"]
         provenance = derived["provenance"]
         now = utcnow()
+        _begin_shadow_registration()
         try:
             with store._locked():
                 if not run:
@@ -1033,7 +1061,7 @@ def apply_shadow_plan(
                 "checkpoint": _run_checkpoint(conn, run_id),
             }
         finally:
-            register_fixture_shadow_content(was_enabled)
+            _end_shadow_registration()
     finally:
         conn.close()
 

@@ -78,4 +78,4 @@ def test_prepare_activation_drift_and_historical_read_are_separate(tmp_path, mon
             conn.execute("UPDATE page_revisions SET seo=? WHERE rowid=?",(json.dumps(value),row["rowid"]))
         assert conn.execute("SELECT seo FROM page_revisions WHERE rowid=?", (row["rowid"],)).fetchone()[0] == original
     with connect(target) as conn:
-        assert read_public_snapshot(conn,SITE,LOCALE)["generation"]==1
+        assert read_public_snapshot(conn,SITE,LOCALE,app_env="test")["generation"]==1

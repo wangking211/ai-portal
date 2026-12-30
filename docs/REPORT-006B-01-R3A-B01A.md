@@ -26,9 +26,9 @@
   - B01A-06：prepare 后修改 legacy page 数据 -> source_drift 拒绝且无 activation；恢复后成功
   - B01A-07：已发布快照读取不因 legacy 草稿变动失效
 - `pytest tests/test_006b01r2_migration.py tests/test_006b01r3_contracts.py tests/test_006b01r2a_contracts.py -q` → **6 passed**（020 未破坏既有迁移/合同测试）
-- 未运行：全量 pytest、并发 gate、wheel、frontend、browser/TLS/staging（B01A-09 同 SHA CI 未观察，保持 BLOCKED）；产品级 019→020 upgrade/repeat 已在包 verify_pack 的 SQLite 示例验证，完整迁移 ledger 备份演练待同 SHA CI/后续补测。
+- 推送后已补观察同 SHA CI：GitHub Actions run **#41**（`52666996386`，head `352ecc89bcbb8a5f65ef0114468a380921e4f3ac`）的 python/frontend/browser/tls/staging 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）。其中 browser job 仅运行既有 003/005R3/005R5A 套件，**不包含 R3A 768 双视口专项观测**；该 CI 结果只证明现有 CI 流水线通过，不等同于 R3A 全部 48 项或专项浏览器验收。产品级 019→020 upgrade/repeat 已在包 verify_pack 的 SQLite 示例验证，完整迁移 ledger 备份演练仍待后续专用演练。
 
 ## 验收与边界
 
-- B01A-01–B01A-08：本地隔离 fixture 证据通过；B01A-09：BLOCKED（等待推送后同 SHA 完整 CI）。
+- B01A-01–B01A-08：本地隔离 fixture 证据通过；B01A-09：`PASS_CI`（现有 CI #41 五 job 同 SHA success；R3A 专项浏览器/768 仍未运行）。
 - R3A 原 48 项矩阵不因本补丁直接改 PASS；B02 scope writer gate、B03 作品投影、B04 snapshots/SEO/cache、B05 rollback/epoch、B06 UI、B07 双视口 768 浏览器、B08 同 SHA 仍待完成。R4-PREP 仍为未批准规划清单；生产 NO_GO，真实源 BLOCKED_REAL_SOURCE。

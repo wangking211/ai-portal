@@ -26,11 +26,12 @@
 - `pytest tests/test_006b01r3_activation.py tests/test_006b01r3a_b01a.py tests/test_006b01r3a_b01b.py tests/test_006b01r3a_b02a.py -q` → **26 passed**（49.91s）
 - `pytest tests/test_006b01r2_migration.py tests/test_006b01r3_contracts.py tests/test_006b01r2a_contracts.py tests/test_006b01r4prep.py -q` → **10 passed**
 - 本地 fresh migration：migrations=21、triggers=9、tables=39（无新业务表）；重复 apply_migrations 保持 triggers=9。
-- 未运行：全量 pytest、并发 gate、wheel、frontend、browser/TLS/staging；B02A-09 同 SHA CI 未观察，保持 BLOCKED。
+- 推送后已补观察同 SHA CI：GitHub Actions run **#43**（`52672788801`，head `162dfc2123b5cc0b5e505e8c0b79fcb24a79ec2e`）的 python/frontend/browser/tls/staging 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）。python job 包含全量 pytest 与 dist wheel smoke；browser job 仅运行既有 003/005R3/005R5A 套件，**不包含 R3A 768 双视口专项观测**。后续 hardening 补丁的本地与 CI 证据见 `REPORT-006B-01-R3A-HARDENING.md`。
 
 ## 验收与边界
 
-- B02A-01/02/03/04/05/06/08/10/12：本地隔离 fixture 证据通过（迁移/触发器、legacy 写 409、scope 隔离、跨 scope DML、事务锁竞争由 guard/trigger 保障、LEGACY 回滚恢复写、B01A/B01B 回归）。
-- B02A-07/11：代码路径与 `read_public_snapshot(app_env=...)` 负测通过；受隔离根影响的 staging/production HTTP 全路由、Next public API、203/503/no-store 与真实浏览器渲染未在本窗口完整执行，保持 BLOCKED/NOT_RUN。
-- B02A-09：BLOCKED（同 SHA 完整 CI 未观察）。
+- B02A-01/02/03/04/05/06/08/12：本地隔离 fixture 证据通过（迁移/触发器、legacy 写 409、scope 隔离、跨 scope DML、事务锁竞争由 guard/trigger 保障、LEGACY 回滚恢复写、B01A/B01B 回归）；后续 hardening 补丁又补充了 18 条受保护 DML 与两连接锁测试。
+- B02A-10：核心写路径 guard/trigger 与错误映射已测，但全仓路径/脚本/seed 的逐项枚举清点未完成，按 `acceptance-006b01-r3a.csv` 保持 PARTIAL_FIXTURE。
+- B02A-07/11：代码路径与 `read_public_snapshot(app_env=...)` 负测通过；受隔离根影响的 staging/production HTTP 全路由、Next public API、503/no-store 与真实浏览器渲染未在本窗口完整执行，保持 BLOCKED/NOT_RUN。
+- B02A-09：`PASS_CI`（现有 CI #43 五 job 同 SHA success，含全量 pytest 与 wheel smoke；但 browser 仅既有套件，R3A 专项 768 未运行，故 R3A 整体仍不能标 PASS）。
 - 本补丁不覆盖共享媒体/作品/Showcase 授权（B02B）、typed content 站点/语言/组织写权限（B02C）、B03 缓存与公开读取版本一致、B04 UI/SEO 浏览器闭环、B05 rollback epoch、B06–B08；R4-PREP 仍未批准，生产 NO_GO，真实源 BLOCKED_REAL_SOURCE。

@@ -505,7 +505,9 @@ def _validate_showcase_semantics(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def validate_custom_payload(entity_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+def validate_custom_payload(
+    entity_type: str, payload: dict[str, Any], *, allow_shadow: bool = False
+) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object")
     if entity_type == ARTICLE_KIND and _ARTICLE_ENABLED:
@@ -517,7 +519,7 @@ def validate_custom_payload(entity_type: str, payload: dict[str, Any]) -> dict[s
             raise ValueError(f"article schema {location}: {first.message[:200]}")
         _validate_semantics(entity_type, payload)
         return copy.deepcopy(payload)
-    if entity_type == PAGE_KIND and _SHADOW_ENABLED:
+    if entity_type == PAGE_KIND and (_SHADOW_ENABLED or allow_shadow):
         validator, _schema = _schema_validator("page-v1.schema.json")
         errors = sorted(validator.iter_errors(payload), key=lambda err: list(err.absolute_path))
         if errors:
@@ -525,7 +527,7 @@ def validate_custom_payload(entity_type: str, payload: dict[str, Any]) -> dict[s
             location = ".".join(str(item) for item in first.absolute_path) or "payload"
             raise ValueError(f"page schema {location}: {first.message[:200]}")
         return _validate_page_semantics(payload)
-    if entity_type == SHOWCASE_KIND and _SHADOW_ENABLED:
+    if entity_type == SHOWCASE_KIND and (_SHADOW_ENABLED or allow_shadow):
         validator, _schema = _schema_validator("showcase-v1.schema.json")
         errors = sorted(validator.iter_errors(payload), key=lambda err: list(err.absolute_path))
         if errors:
@@ -562,19 +564,33 @@ def adapter_showcase_payload(public: dict[str, Any]) -> dict[str, Any]:
     return validate_custom_payload(SHOWCASE_KIND, payload)
 
 
+_SHADOW_SCHEMA_VERSIONS = {PAGE_KIND: PAGE_SCHEMA_VERSION, SHOWCASE_KIND: SHOWCASE_SCHEMA_VERSION}
+
+
 def validate_payload(
     entity_type: str,
     payload: dict[str, Any],
     *,
     schema_version: str | None = None,
     allow_verified: bool = False,
+    allow_shadow: bool = False,
 ) -> dict[str, Any]:
-    if entity_type not in CONTENT_TYPES:
+    """Validate a payload; ``allow_shadow`` validates page/showcase without toggling global state.
+
+    Activation/public-read paths and other concurrent callers must not mutate the process-global
+    shadow registration while validating. They pass explicit ``allow_shadow=True`` instead.
+    """
+    shadow_allowed = allow_shadow and entity_type in SHADOW_KINDS
+    if entity_type not in CONTENT_TYPES and not shadow_allowed:
         raise ValueError("unsupported content type")
-    if schema_version is not None and schema_version not in supported_versions(entity_type):
-        raise ValueError("unsupported schema version")
+    if schema_version is not None:
+        versions = supported_versions(entity_type)
+        if shadow_allowed:
+            versions = versions | {_SHADOW_SCHEMA_VERSIONS[entity_type]}
+        if schema_version not in versions:
+            raise ValueError("unsupported schema version")
     if entity_type in {ARTICLE_KIND, PAGE_KIND, SHOWCASE_KIND}:
-        return validate_custom_payload(entity_type, payload)
+        return validate_custom_payload(entity_type, payload, allow_shadow=allow_shadow)
     return validate_typed_payload(entity_type, payload, allow_verified=allow_verified)
 
 
