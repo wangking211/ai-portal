@@ -40,7 +40,7 @@
 - `pytest tests/test_006b01r3_activation.py tests/test_006b01r3a_b01a.py tests/test_006b01r3a_b01b.py tests/test_006b01r3a_b02a.py tests/test_006b01r3a_hardening.py tests/test_006b01r3_contracts.py tests/test_006b01r2_migration.py tests/test_006b01r2a_contracts.py tests/test_006b01r4prep.py -q` → **46 passed, 1 skipped**（56.14s）。
 - `pytest tests/test_006b01r1_kernel.py tests/test_006b01r2a_manifest_safety.py tests/test_006b01r2a_shadow.py tests/test_optimization.py -q` → **19 passed**（248.50s），覆盖 content registry / shadow 迁移与既有优化回归。
 - wheel smoke：本地 `python -m build --wheel` 后在独立 venv 安装并运行 `scripts/wheel_smoke.py` → `wheel smoke passed`（临时库断言 21 条 migration、39 张表、9 个 r3a 触发器，重复 `apply_migrations` 后保持；并执行并发写入锁 smoke）。
-- 全量 `python -m pytest -q`：本地 Windows 351 项在 300s 窗口内未跑完（仅约 47 项，部分既有 005 系列单测在 Windows 上即需数分钟），未将其声称为 PASS；待推送后由同 SHA CI 的 Python job 执行全量 pytest（Linux），并在后续观察中诚实回填/引用。
+- 全量 `python -m pytest -q`：本地 Windows 351 项在 300s 窗口内未跑完（仅约 47 项，部分既有 005 系列单测在 Windows 上即需数分钟），未将其声称为本地 PASS；同一提交 `93674ed` 的 GitHub Actions run #44 Python job（Linux）执行全量 pytest + `test_005r4_atomic.py` + wheel smoke 并 success，见下节。
 - 新增 `tests/test_006b01r3a_hardening.py`：
   - 显式 `allow_shadow` 校验且不切换全局状态；并发/嵌套 `shadow_registration()` 引用计数直到最后退出才恢复；
   - 公开快照校验记录调用时全局状态始终为关闭且显式传 `allow_shadow=True`；
@@ -52,14 +52,15 @@
   - 文件 symlink 与目录内 symlink 路径均 `symlink_rejected`（Windows 无创建 symlink 权限时该测试按预期 skip）。
 - `tests/test_006b01r3a_b02a.py` 扩展：21 migrations/9 个 r3a 触发器、重复 migration、18 条受保护 DML（三表 INSERT/UPDATE/DELETE/INSERT OR REPLACE/跨 scope UPDATE）、独立站点/语言可写、未知/缺失 authority fail closed、两连接 writer lock 与提交后 trigger 可见性、LEGACY 恢复。
 - `scripts/wheel_smoke.py` 扩展：wheel 临时库重复 `apply_migrations` 后断言 `021_portal.sql`、21 条 migration、39 张表、9 个 r3a 触发器。
-- `tests/acceptance-006b01-r3a.csv`：48 项独立 R3A 验收清单，当前状态：22 `PASS_FIXTURE`、4 `PARTIAL_FIXTURE`、21 `NOT_RUN`、1 `BLOCKED`；不把部分补丁或未跑项目标成 PASS。
+- `tests/acceptance-006b01-r3a.csv`：48 项独立 R3A 验收清单，当前状态：22 `PASS_FIXTURE`、2 `PASS_CI`、4 `PARTIAL_FIXTURE`、19 `NOT_RUN`、1 `BLOCKED`；不把部分补丁或未跑项目标成 PASS，且 `PASS_CI` 仅指现有 CI 五 job 在同 SHA 通过，不含 R3A 768 专项浏览器证据。
 
 ## 历史 CI 状态更正
 
 - 既有 B01A/B01B/B02A 报告中的“同 SHA CI 未观察/BLOCKED”已按 GitHub API 实际观察更新：
   - #41 `52666996386`（`352ecc8`）、#42 `52670493141`（`8ef69ca`）、#43 `52672788801`（`162dfc2`）的 python/frontend/browser/tls/staging 五个 job 均为 `success`。
   - 现有 browser job 只运行 003/005R3/005R5A 套件，**没有 R3A 768 双视口专项观测**；因此不能把现有 CI 全绿写成 R3A 全部 48 项通过。
-- 本 hardening 提交自身的同 SHA CI 需在推送后观察；本报告在提交前不预写 `PASS_CI`。
+- 本 hardening 代码提交 `93674ed42ef5ed7228fbc11cdb5fb700f5df0b1e` 推送后，已观察 GitHub Actions run **#44**（`52697931368`）：python / frontend / tls / staging / browser 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）。其中 python job 运行全量 pytest、`tests/test_005r4_atomic.py` 与 dist wheel smoke；browser job 仍只运行既有 003/005R3/005R5A 套件，**无 R3A 768 双视口专项观测**，因此 `R3A-C47` 保持 `BLOCKED`。
+- 本次仅补充报告与验收 CSV 的文档提交不修改源码/测试；CI 证据归属上述代码提交 `93674ed`，不把后续文档提交的未观察结果写成 `PASS_CI`。
 
 ## 验收边界与后续
 
