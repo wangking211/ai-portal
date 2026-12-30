@@ -263,6 +263,7 @@ def prepare_candidate(
     path = _isolated_db_path(target_db, root)
     conn = _conn(path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         scope = _site_scope(conn, site_id, locale)
         current_root = _root(conn, scope["scopeKey"])
         current_generation = int(current_root["generation"]) if current_root else 0
@@ -496,6 +497,7 @@ def review_candidate(
         raise ActivationForbidden("review_permission_denied")
     conn = _conn(path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         candidate = conn.execute("SELECT * FROM site_activation_candidates WHERE candidate_id = ?", (candidate_id,)).fetchone()
         if not candidate or candidate["candidate_digest"] != digest:
             raise ActivationConflict("candidate_not_found_or_digest_mismatch")
@@ -503,10 +505,25 @@ def review_candidate(
             raise ActivationForbidden("self_review_forbidden")
         if candidate["status"] == "activated":
             raise ActivationConflict("candidate_already_activated")
-        existing = conn.execute(
-            "SELECT * FROM site_activation_approvals WHERE candidate_id = ? AND candidate_digest = ?", (candidate_id, digest)
-        ).fetchone()
-        if existing and _parse_time(existing["expires_at"]) > datetime.now(timezone.utc):
+        if candidate["status"] not in {"prepared", "approved"}:
+            raise ActivationConflict("candidate_state_invalid")
+        scope = _site_scope(conn, candidate["site_id"], candidate["locale"])
+        current_root = _root(conn, scope["scopeKey"])
+        current_generation = int(current_root["generation"]) if current_root else 0
+        if candidate["scope_key"] != scope["scopeKey"] or int(candidate["expected_generation"]) != current_generation:
+            raise ActivationConflict("stale_generation")
+        rows = conn.execute(
+            """SELECT * FROM site_activation_approvals
+               WHERE candidate_id = ? AND candidate_digest = ? AND decision = 'approved'
+               ORDER BY created_at DESC, approval_id DESC""", (candidate_id, digest)
+        ).fetchall()
+        now_utc = datetime.now(timezone.utc)
+        active = [row for row in rows if _parse_time(row["expires_at"]) > now_utc]
+        if len(active) > 1:
+            raise ActivationConflict("approval_conflict")
+        if active:
+            existing = active[0]
+            conn.rollback()
             return {"approvalRef": existing["approval_id"], "candidateId": candidate_id, "digest": digest, "expiresAt": existing["expires_at"], "actor": existing["actor"], "unchanged": True}
         now_dt = datetime.now(timezone.utc).replace(microsecond=0)
         now = now_dt.isoformat().replace("+00:00", "Z")
@@ -523,6 +540,12 @@ def review_candidate(
         )
         conn.commit()
         return {"approvalRef": approval_ref, "candidateId": candidate_id, "digest": digest, "expiresAt": expires, "actor": actor}
+    except ActivationError:
+        conn.rollback()
+        raise
+    except sqlite3.Error as exc:
+        conn.rollback()
+        raise ActivationConflict("approval_write_failed") from exc
     finally:
         conn.close()
 
@@ -610,6 +633,51 @@ def _existing_idempotent(conn: sqlite3.Connection, key: str, idempotency_key: st
     return conn.execute("SELECT * FROM site_activations WHERE scope_key = ? AND idempotency_key = ?", (key, idempotency_key)).fetchone()
 
 
+def _validate_fresh_candidate(
+    conn: sqlite3.Connection, candidate: sqlite3.Row, manifest: dict[str, Any], scope: dict[str, Any]
+) -> None:
+    """Activation-only freshness; never invalidate historical public snapshots for unrelated edits."""
+    run = conn.execute(
+        "SELECT * FROM shadow_import_runs WHERE run_id = ?", (candidate["shadow_run_id"],)
+    ).fetchone()
+    if not run or run["status"] != "completed" or run["run_id"] != manifest.get("shadowRunId"):
+        raise ActivationConflict("shadow_run_invalid")
+    if not (run["schema_digest"] == candidate["schema_digest"] == manifest.get("schemaDigest") == _schema_digest()):
+        raise ActivationConflict("schema_drift")
+    if not (run["source_snapshot"] == candidate["source_snapshot"] == manifest.get("sourceSnapshot")
+            == _snapshot_digest(conn, SOURCE_TABLES)):
+        raise ActivationConflict("source_drift")
+    if run["target_baseline"] != candidate["target_baseline"] or run["target_baseline"] != manifest.get("targetBaseline"):
+        raise ActivationConflict("target_drift")
+    bundle = conn.execute(
+        "SELECT * FROM shadow_site_bundles WHERE run_id = ? AND site_id = ? AND locale = ?",
+        (run["run_id"], scope["siteId"], scope["locale"]),
+    ).fetchone()
+    if not bundle:
+        raise ActivationConflict("bundle_missing")
+    try:
+        body = json.loads(bundle["manifest_json"])
+    except (TypeError, ValueError) as exc:
+        raise ActivationConflict("bundle_invalid") from exc
+    if not isinstance(body, dict) or _sha256({k: v for k, v in body.items() if k != "bundleDigest"}) != body.get("bundleDigest"):
+        raise ActivationConflict("bundle_digest_mismatch")
+    if not (body.get("bundleDigest") == bundle["bundle_digest"] == candidate["bundle_digest"] == manifest.get("bundleDigest")):
+        raise ActivationConflict("bundle_digest_mismatch")
+    if not (body.get("configDigest") == bundle["config_digest"] == candidate["config_digest"] == manifest.get("configDigest")):
+        raise ActivationConflict("bundle_scope_mismatch")
+    if str(body.get("legacySiteVersion")) != str(bundle["legacy_version"]) or str(bundle["legacy_version"]) != str(candidate["legacy_site_version"]):
+        raise ActivationConflict("legacy_version_drift")
+    bad_items = conn.execute(
+        """SELECT COUNT(*) FROM shadow_import_items WHERE run_id = ? AND
+           (status IN ('blocked','quarantined') OR error_code IS NOT NULL AND
+            error_code NOT IN ('state_withdrawn','grant_inactive','minor_unapproved','source_denied',
+              'consent_incomplete','grant_stale','purpose_mismatch','review_kind_denied'))""",
+        (run["run_id"],),
+    ).fetchone()[0]
+    if bad_items:
+        raise ActivationConflict("run_incomplete_or_conflict")
+
+
 def activate_candidate(
     target_db: str | Path,
     *,
@@ -632,6 +700,7 @@ def activate_candidate(
         raise ActivationInvalid("idempotency_key_required")
     conn = _conn(path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         candidate = conn.execute("SELECT * FROM site_activation_candidates WHERE candidate_id = ?", (candidate_id,)).fetchone()
         if not candidate:
             raise ActivationConflict("candidate_not_found")
@@ -644,17 +713,31 @@ def activate_candidate(
             manifest = json.loads(candidate["manifest_json"])
         except (TypeError, ValueError) as exc:
             raise ActivationConflict("manifest_invalid") from exc
-        conn.execute("BEGIN IMMEDIATE")
+        if not isinstance(manifest, dict) or _manifest_digest(manifest) != digest or manifest.get("candidateDigest") != digest:
+            conn.rollback()
+            raise ActivationConflict("candidate_digest_mismatch")
         try:
             prior = _existing_idempotent(conn, scope["scopeKey"], idempotency_key)
             if prior:
-                if prior["candidate_id"] == candidate_id and prior["manifest_digest"] == digest and int(prior["generation"]) == int(expected_generation) + 1:
+                if (
+                    prior["kind"] == "activate"
+                    and prior["candidate_id"] == candidate_id
+                    and prior["manifest_digest"] == digest
+                    and prior["approval_ref"] == approval_ref
+                    and prior["activated_by"] == actor
+                    and int(prior["generation"]) == int(expected_generation) + 1
+                ):
                     conn.rollback()
                     return {"activationId": prior["activation_id"], "generation": int(prior["generation"]), "state": prior["writer_mode"], "manifestDigest": prior["manifest_digest"], "unchanged": True}
                 raise ActivationConflict("idempotency_conflict")
             current_root = _root(conn, scope["scopeKey"])
             current_generation = int(current_root["generation"]) if current_root else 0
             if int(expected_generation) != current_generation:
+                raise ActivationConflict("stale_generation")
+            if not isinstance(manifest, dict):
+                raise ActivationConflict("manifest_invalid")
+            if (int(candidate["expected_generation"]) != current_generation
+                    or manifest.get("expectedGeneration") != current_generation):
                 raise ActivationConflict("stale_generation")
             approval = conn.execute(
                 "SELECT * FROM site_activation_approvals WHERE approval_id = ? AND candidate_id = ? AND candidate_digest = ?",
@@ -666,11 +749,19 @@ def activate_candidate(
                 raise ActivationForbidden("self_approval_forbidden")
             if approval["actor"] == candidate["created_by"]:
                 raise ActivationForbidden("self_review_forbidden")
-            if _parse_time(approval["expires_at"]) <= datetime.now(timezone.utc):
+            approval_now = datetime.now(timezone.utc)
+            if _parse_time(approval["expires_at"]) <= approval_now:
                 raise ActivationConflict("approval_expired")
+            active_approvals = conn.execute(
+                "SELECT expires_at FROM site_activation_approvals WHERE candidate_id=? AND candidate_digest=? AND decision='approved'",
+                (candidate_id, digest),
+            ).fetchall()
+            if sum(_parse_time(row["expires_at"]) > approval_now for row in active_approvals) != 1:
+                raise ActivationConflict("approval_conflict")
             if candidate["status"] not in {"prepared", "approved"}:
                 raise ActivationConflict("candidate_state_invalid")
             _validate_activation_manifest(conn, manifest, digest, scope)
+            _validate_fresh_candidate(conn, candidate, manifest, scope)
             now = utcnow()
             generation = current_generation + 1
             _ensure_release_record(conn, manifest, scope, str(approval["actor"]), digest, now, generation)
