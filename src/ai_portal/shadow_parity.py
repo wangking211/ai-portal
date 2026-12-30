@@ -216,6 +216,13 @@ def compare_shadow_showcase(
                     grant_ref=str(row.get("grant_ref") or ""),
                     grant_version=int(row.get("grant_version") or 0),
                 )
+                if (
+                    projection.owner_product != str(row.get("owner_product") or "")
+                    or projection.work_id != str(row.get("work_id") or "")
+                    or projection.revision_id != str(row.get("revision_id") or "")
+                    or projection.tenant_ref != str(row.get("tenant_id") or "")
+                ):
+                    continue
                 payload = adapter_showcase_payload(store.public_dict(row))
             except (SourceDenied, SourceUnavailable, TypeError, ValueError):
                 continue

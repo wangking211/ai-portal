@@ -194,7 +194,7 @@ def _showcase_reason(exc: Exception) -> str:
         return "consent_incomplete"
     if "grant inactive" in message:
         return "grant_inactive"
-    if "stale grant" in message:
+    if "stale grant" in message or "grant version" in message:
         return "grant_stale"
     if "purpose" in message:
         return "purpose_mismatch"
@@ -373,6 +373,7 @@ def _build_showcase_entries(
     site_id: str,
     locale: str,
     owner: str,
+    tenant_id: str,
     showcase_source: Any,
 ) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
@@ -443,6 +444,13 @@ def _build_showcase_entries(
                 grant_ref=str(row.get("grant_ref") or ""),
                 grant_version=int(row.get("grant_version") or 0),
             )
+            if (
+                projection.owner_product != str(row.get("owner_product") or "")
+                or projection.work_id != str(row.get("work_id") or "")
+                or projection.revision_id != revision_id
+                or projection.tenant_ref != tenant_id
+            ):
+                raise SourceDenied("tenant or source identity mismatch")
         except SourceUnavailable:
             entry["visibility"] = "hidden"
             entry["action"] = "blocked"
@@ -518,7 +526,14 @@ def _derive_plan_inner(
             owner=owner,
             showcase_routes_present=showcase_routes,
         )
-        showcase_entries = _build_showcase_entries(data, site_id=site_id, locale=locale, owner=owner, showcase_source=showcase_source)
+        showcase_entries = _build_showcase_entries(
+            data,
+            site_id=site_id,
+            locale=locale,
+            owner=owner,
+            tenant_id=str(site.get("tenant_id") or ""),
+            showcase_source=showcase_source,
+        )
         entries = page_entries + showcase_entries
 
     # Deterministic order and revision simulation per stableKey.

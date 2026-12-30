@@ -65,7 +65,7 @@ def public_showcase_projection(conn, row, *, allowed, source) -> Any:
             grant_ref=row["grant_ref"],
             grant_version=int(row["grant_version"]),
         )
-        if projection.tenant_ref and projection.tenant_ref != row["tenant_id"]:
+        if projection.tenant_ref != row["tenant_id"]:
             raise HTTPException(status_code=404, detail="not found")
         if (
             projection.owner_product != row["owner_product"]
@@ -112,7 +112,7 @@ def guard_showcase_preview_media(conn, settings, binding, asset_id: str, *, sour
                 unavailable = True
     if unavailable:
         raise HTTPException(status_code=503, detail="source unavailable", headers={"Cache-Control": "no-store"})
-    raise HTTPException(status_code=404, detail="media not found")
+    raise HTTPException(status_code=404, detail="media not found", headers={"Cache-Control": "no-store"})
 
 
 def register_showcase_routes(
@@ -397,9 +397,11 @@ def register_showcase_routes(
             raise HTTPException(status_code=503, detail="source unavailable") from exc
         except SourceDenied as exc:
             raise HTTPException(status_code=403, detail="source denied") from exc
+        if (projection.owner_product, projection.work_id, projection.revision_id) != (owner, work_id, revision_id):
+            raise HTTPException(status_code=403, detail="source identity mismatch")
         if user["subjectId"] not in projection.contributor_subject_ids:
             raise HTTPException(status_code=403, detail="not a contributor")
-        if projection.tenant_ref and projection.tenant_ref != user["tenantId"]:
+        if projection.tenant_ref != user["tenantId"]:
             raise HTTPException(status_code=403, detail="tenant mismatch")
         try:
             row = listings.create_draft(

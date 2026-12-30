@@ -84,11 +84,41 @@ def digest_ok(value: str) -> bool:
     return len(hexdigest) == 64 and all(ch in "0123456789abcdef" for ch in hexdigest)
 
 
+def _required_ref(payload: dict[str, Any], key: str) -> str:
+    value = payload.get(key)
+    if type(value) is not str or not value or len(value) > 256 or value != value.strip() or any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise SourceDenied("invalid source reference")
+    return value
+
+
+def _strict_flag(payload: dict[str, Any], key: str) -> bool:
+    value = payload.get(key)
+    if type(value) is not bool:
+        raise SourceDenied("invalid authorization flag")
+    return value
+
+
+def _grant_version(payload: dict[str, Any]) -> int:
+    value = payload.get("grant_version")
+    if type(value) is not int or not 1 <= value <= 2**63 - 1:
+        raise SourceDenied("invalid grant version")
+    return value
+
+
 def projection_from_payload(payload: dict[str, Any], *, owner_product: str, work_id: str, revision_id: str) -> PublishableProjection:
-    digest = str(payload.get("digest") or "")
+    if not isinstance(payload, dict):
+        raise SourceDenied("invalid source payload")
+    # Never synthesize trusted identity from request arguments: require an exact
+    # response echo from the source (no alias, coercion or silent fallback).
+    for key, expected in (("owner_product", owner_product), ("work_id", work_id), ("revision_id", revision_id)):
+        if _required_ref(payload, key) != expected:
+            raise SourceDenied("source identity mismatch")
+    if owner_product not in OWNER_PRODUCTS:
+        raise SourceDenied("unknown owner product")
+    digest = _required_ref(payload, "digest")
     if not digest_ok(digest):
         raise SourceDenied("invalid digest")
-    purpose = str(payload.get("grant_purpose") or "")
+    purpose = _required_ref(payload, "grant_purpose")
     if purpose not in PURPOSES:
         raise SourceDenied("unknown purpose")
     creators_raw = payload.get("creators") or []
@@ -113,38 +143,46 @@ def projection_from_payload(payload: dict[str, Any], *, owner_product: str, work
         work_id=work_id,
         revision_id=revision_id,
         digest=digest,
-        grant_ref=str(payload.get("grant_ref") or ""),
+        grant_ref=_required_ref(payload, "grant_ref"),
         grant_purpose=purpose,
-        grant_state=str(payload.get("grant_state") or ""),
-        grant_version=int(payload.get("grant_version") or 0),
-        tenant_ref=str(payload.get("tenant_ref") or ""),
+        grant_state=_required_ref(payload, "grant_state"),
+        grant_version=_grant_version(payload),
+        tenant_ref=_required_ref(payload, "tenant_ref"),
         title=sanitize_text(str(payload.get("title") or ""), max_length=120),
         summary=sanitize_text(str(payload.get("summary") or ""), max_length=400),
         category=sanitize_text(str(payload.get("category") or "content"), max_length=40),
         creators=creators,
         contributor_subject_ids=tuple(subjects),
-        review_kind=str(payload.get("review_kind") or "teacher_review"),
+        review_kind=_required_ref(payload, "review_kind"),
         institution_display_name=sanitize_text(str(payload.get("institution_display_name") or ""), max_length=80),
         preview_media_id=(str(payload["preview_media_id"]) if payload.get("preview_media_id") else None),
         preview_alt=sanitize_text(str(payload.get("preview_alt") or "作品预览"), max_length=120),
         public_profile_slug=(str(payload["public_profile_slug"]) if payload.get("public_profile_slug") else None),
-        adult=bool(payload.get("adult")),
-        minor=bool(payload.get("minor")),
-        age_verified=bool(payload.get("age_verified")),
-        team_consents_complete=bool(payload.get("team_consents_complete")),
+        adult=_strict_flag(payload, "adult"),
+        minor=_strict_flag(payload, "minor"),
+        age_verified=_strict_flag(payload, "age_verified"),
+        team_consents_complete=_strict_flag(payload, "team_consents_complete"),
         experience_href=(str(payload["experience_href"]) if payload.get("experience_href") else None),
     )
 
 
 def assert_showcase_grant(projection: PublishableProjection, *, purpose: str, digest: str, grant_ref: str, grant_version: int) -> None:
+    if projection.owner_product not in OWNER_PRODUCTS or not projection.work_id or not projection.revision_id:
+        raise SourceDenied("invalid source identity")
     if projection.grant_purpose != purpose or purpose == "commercial":
         raise SourceDenied("purpose mismatch")
     if projection.grant_state != "granted":
         raise SourceDenied("grant inactive")
     if projection.digest != digest or projection.grant_ref != grant_ref:
         raise SourceDenied("source mismatch")
-    if projection.grant_version < grant_version:
-        raise SourceDenied("stale grant")
+    # The listing was reviewed against a pinned authorization version. A newer
+    # grant is not authority to revive or silently widen that old listing.
+    if type(projection.grant_version) is not int or type(grant_version) is not int or grant_version < 1 or projection.grant_version != grant_version:
+        raise SourceDenied("grant version mismatch")
+    if not projection.tenant_ref or not all(type(flag) is bool for flag in (
+        projection.minor, projection.age_verified, projection.adult, projection.team_consents_complete
+    )):
+        raise SourceDenied("invalid authorization scope")
     if projection.minor or not projection.age_verified or not projection.adult:
         raise SourceDenied("age gate")
     if not projection.team_consents_complete:
@@ -211,7 +249,10 @@ class MemoryShowcaseSource:
                 continue
             if subject_id not in projection.contributor_subject_ids:
                 continue
-            if projection.minor or not projection.adult or not projection.age_verified or not projection.team_consents_complete:
+            try:
+                assert_showcase_grant(projection, purpose="public_showcase", digest=projection.digest,
+                                      grant_ref=projection.grant_ref, grant_version=projection.grant_version)
+            except SourceDenied:
                 continue
             items.append(projection)
         return items
@@ -247,7 +288,10 @@ class HttpShowcaseSource:
             },
             audience="ai-course",
         )
-        return projection_from_payload(payload, owner_product=owner_product, work_id=work_id, revision_id=revision_id)
+        projection = projection_from_payload(payload, owner_product=owner_product, work_id=work_id, revision_id=revision_id)
+        if projection.grant_purpose != purpose:
+            raise SourceDenied("purpose mismatch")
+        return projection
 
     def list_eligible(self, *, subject_id: str, tenant_id: str, organization_id: str, issuer: str = "") -> list[PublishableProjection]:
         """Source decides eligibility from issuer+sub and scope; Portal re-applies the same gates locally."""
@@ -255,6 +299,7 @@ class HttpShowcaseSource:
             raise SourceUnavailable("course source unavailable")
         items: list[PublishableProjection] = []
         cursor = ""
+        seen_cursors: set[str] = set()
         for _page in range(ELIGIBLE_MAX_PAGES):
             params = {"issuer": issuer, "sub": subject_id, "tenant_id": tenant_id, "organization_id": organization_id, "limit": str(ELIGIBLE_PAGE_SIZE)}
             if cursor:
@@ -266,27 +311,36 @@ class HttpShowcaseSource:
             for entry in raw:
                 if not isinstance(entry, dict) or entry.get("owner_product") not in OWNER_PRODUCTS:
                     raise SourceUnavailable("eligible payload invalid")
-                projection = projection_from_payload(
-                    entry,
-                    owner_product=str(entry["owner_product"]),
-                    work_id=str(entry.get("work_id") or ""),
-                    revision_id=str(entry.get("revision_id") or ""),
-                )
-                if not projection.work_id or not projection.revision_id:
+                work_id = entry.get("work_id")
+                revision_id = entry.get("revision_id")
+                if type(work_id) is not str or not work_id or type(revision_id) is not str or not revision_id:
                     raise SourceUnavailable("eligible payload invalid")
-                if (
-                    projection.grant_purpose == "public_showcase"
-                    and projection.tenant_ref == tenant_id
-                    and subject_id in projection.contributor_subject_ids
-                    and projection.adult
-                    and projection.age_verified
-                    and not projection.minor
-                    and projection.team_consents_complete
-                ):
-                    items.append(projection)
-            cursor = payload.get("next_cursor") or ""
-            if not isinstance(cursor, str) or not cursor:
+                try:
+                    projection = projection_from_payload(
+                        entry,
+                        owner_product=str(entry["owner_product"]),
+                        work_id=work_id,
+                        revision_id=revision_id,
+                    )
+                except SourceDenied as exc:
+                    raise SourceUnavailable("eligible payload invalid") from exc
+                if projection.tenant_ref != tenant_id or subject_id not in projection.contributor_subject_ids:
+                    continue
+                try:
+                    assert_showcase_grant(projection, purpose="public_showcase", digest=projection.digest,
+                                          grant_ref=projection.grant_ref, grant_version=projection.grant_version)
+                except SourceDenied:
+                    continue
+                items.append(projection)
+            next_cursor = payload.get("next_cursor")
+            if next_cursor is None or next_cursor == "":
                 break
+            if not isinstance(next_cursor, str):
+                raise SourceUnavailable("eligible cursor invalid")
+            if next_cursor in seen_cursors:
+                raise SourceUnavailable("eligible cursor loop")
+            seen_cursors.add(next_cursor)
+            cursor = next_cursor
         return items
 
     def get_public_profile(self, slug: str) -> PublicProfileProjection:
@@ -298,6 +352,8 @@ class HttpShowcaseSource:
             {"slug": slug},
             audience="career-platform",
         )
+        if _required_ref(payload, "slug") != slug:
+            raise SourceDenied("profile identity mismatch")
         work_slugs = payload.get("work_slugs") or []
         if not isinstance(work_slugs, list):
             raise SourceDenied("invalid profile")

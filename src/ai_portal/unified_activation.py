@@ -1214,6 +1214,11 @@ def verify_showcase_refs(conn: sqlite3.Connection, snapshot: dict[str, Any], sho
                 revision_id=str(trusted.get("revision_id") or ""),
                 purpose="public_showcase",
             )
+            if (projection.tenant_ref != snapshot["scope"]["tenantId"]
+                    or projection.owner_product != trusted.get("owner_product")
+                    or projection.work_id != trusted.get("work_id")
+                    or projection.revision_id != trusted.get("revision_id")):
+                continue
             assert_showcase_grant(
                 projection,
                 purpose="public_showcase",

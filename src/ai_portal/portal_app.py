@@ -52,7 +52,7 @@ from .content_routes import register_content_routes
 from .content_store import ContentStore, build_content_sources
 from .consult import recommend as recommend_consultation
 from .lead_handoff import LeadHandoffError, is_withdrawn, manual_takeover, record_withdrawal, requeue_for_retry, retention_deadline
-from .showcase_routes import build_source, guard_showcase_preview_media, register_showcase_routes, showcase_nav
+from .showcase_routes import build_source, guard_showcase_preview_media, public_showcase_projection, register_showcase_routes, showcase_nav
 from .showcase_store import ShowcaseStore
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -1102,34 +1102,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(status_code=exc.status_code, detail=exc.code, headers={"Cache-Control": "no-store"}) from None
             routes.append("/works")
             listing_rows = conn.execute(
-                "SELECT listing_id, slug, owner_product, work_id, revision_id, digest, grant_ref, grant_version, state FROM showcase_listings WHERE site_id = ? AND state = 'published'",
+                "SELECT * FROM showcase_listings WHERE site_id = ? AND state = 'published'",
                 (binding.site_id,),
             ).fetchall()
             source = getattr(app.state, "showcase_source", None) or build_source(settings)
-            from .showcase_source import SourceDenied, SourceUnavailable, assert_showcase_grant
-
             for listing in listing_rows:
-                if allowed_showcase is not None and listing["listing_id"] not in allowed_showcase:
-                    continue
                 try:
-                    projection = source.resolve_publishable(
-                        owner_product=listing["owner_product"],
-                        work_id=listing["work_id"],
-                        revision_id=listing["revision_id"],
-                        purpose="public_showcase",
-                    )
-                    assert_showcase_grant(
-                        projection,
-                        purpose="public_showcase",
-                        digest=listing["digest"],
-                        grant_ref=listing["grant_ref"],
-                        grant_version=int(listing["grant_version"]),
-                    )
-                except (SourceDenied, SourceUnavailable):
-                    continue
-                current_listing = conn.execute("SELECT state FROM showcase_listings WHERE listing_id = ?", (listing["listing_id"],)).fetchone()
-                if current_listing and current_listing["state"] == "published":
-                    routes.append(f"/works/{listing['slug']}")
+                    public_showcase_projection(conn, listing, allowed=allowed_showcase, source=source)
+                except HTTPException as exc:
+                    if exc.status_code in {404, 503}:
+                        continue
+                    raise
+                routes.append(f"/works/{listing['slug']}")
         if settings.typed_overlay_enabled:
             for extra in typed_sitemap_routes(content_store, binding.site_id, chosen):
                 if extra not in routes:
