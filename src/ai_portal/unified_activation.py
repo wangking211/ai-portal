@@ -142,6 +142,21 @@ def _site_scope(conn: sqlite3.Connection, site_id: str, locale: str | None) -> d
     }
 
 
+def _assert_authority(
+    scope: dict[str, Any], expected: tuple[str, str, str] | None, *, candidate: bool = False
+) -> None:
+    """Server-derived authority must match after acquiring the write transaction."""
+    if expected is not None and (scope["siteId"], scope["tenantId"], scope["organizationId"]) != expected:
+        raise ActivationInvalid("candidate_not_found" if candidate else "site_scope_changed", 404)
+
+
+def _assert_candidate_authority(row: sqlite3.Row | None, expected: tuple[str, str, str] | None) -> None:
+    if expected is not None and (
+        row is None or (row["site_id"], row["tenant_id"], row["organization_id"]) != expected
+    ):
+        raise ActivationInvalid("candidate_not_found", 404)
+
+
 def _root(conn: sqlite3.Connection, key: str) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM site_activation_roots WHERE scope_key = ?", (key,)).fetchone()
 
@@ -257,6 +272,7 @@ def prepare_candidate(
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
     app_env: str = "test",
+    expected_authority: tuple[str, str, str] | None = None,
     redirects: Any = None,
 ) -> dict[str, Any]:
     root = _runtime_isolation(app_env, allowed_root, isolation_marker)
@@ -265,6 +281,7 @@ def prepare_candidate(
     try:
         conn.execute("BEGIN IMMEDIATE")
         scope = _site_scope(conn, site_id, locale)
+        _assert_authority(scope, expected_authority)
         current_root = _root(conn, scope["scopeKey"])
         current_generation = int(current_root["generation"]) if current_root else 0
         if int(expected_generation) != current_generation:
@@ -489,6 +506,7 @@ def review_candidate(
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
     app_env: str = "test",
+    expected_authority: tuple[str, str, str] | None = None,
     expires_seconds: int = 3600,
 ) -> dict[str, Any]:
     root = _runtime_isolation(app_env, allowed_root, isolation_marker)
@@ -499,6 +517,7 @@ def review_candidate(
     try:
         conn.execute("BEGIN IMMEDIATE")
         candidate = conn.execute("SELECT * FROM site_activation_candidates WHERE candidate_id = ?", (candidate_id,)).fetchone()
+        _assert_candidate_authority(candidate, expected_authority)
         if not candidate or candidate["candidate_digest"] != digest:
             raise ActivationConflict("candidate_not_found_or_digest_mismatch")
         if candidate["created_by"] == actor:
@@ -508,6 +527,7 @@ def review_candidate(
         if candidate["status"] not in {"prepared", "approved"}:
             raise ActivationConflict("candidate_state_invalid")
         scope = _site_scope(conn, candidate["site_id"], candidate["locale"])
+        _assert_authority(scope, expected_authority, candidate=True)
         current_root = _root(conn, scope["scopeKey"])
         current_generation = int(current_root["generation"]) if current_root else 0
         if candidate["scope_key"] != scope["scopeKey"] or int(candidate["expected_generation"]) != current_generation:
@@ -691,6 +711,7 @@ def activate_candidate(
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
     app_env: str = "test",
+    expected_authority: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     root = _runtime_isolation(app_env, allowed_root, isolation_marker)
     path = _isolated_db_path(target_db, root)
@@ -702,11 +723,13 @@ def activate_candidate(
     try:
         conn.execute("BEGIN IMMEDIATE")
         candidate = conn.execute("SELECT * FROM site_activation_candidates WHERE candidate_id = ?", (candidate_id,)).fetchone()
+        _assert_candidate_authority(candidate, expected_authority)
         if not candidate:
             raise ActivationConflict("candidate_not_found")
         if candidate["candidate_digest"] != digest:
             raise ActivationConflict("candidate_digest_mismatch")
         scope = _site_scope(conn, candidate["site_id"], candidate["locale"])
+        _assert_authority(scope, expected_authority, candidate=True)
         if scope["scopeKey"] != candidate["scope_key"]:
             raise ActivationConflict("scope_mismatch")
         try:
@@ -816,6 +839,7 @@ def rollback_activation(
     allowed_root: str | Path | None = None,
     isolation_marker: str | None = None,
     app_env: str = "test",
+    expected_authority: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     root = _runtime_isolation(app_env, allowed_root, isolation_marker)
     path = _isolated_db_path(target_db, root)
@@ -825,8 +849,9 @@ def rollback_activation(
         raise ActivationInvalid("reason_required")
     conn = _conn(path)
     try:
-        scope = _site_scope(conn, site_id, locale)
         conn.execute("BEGIN IMMEDIATE")
+        scope = _site_scope(conn, site_id, locale)
+        _assert_authority(scope, expected_authority)
         try:
             existing = _existing_idempotent(conn, scope["scopeKey"], idempotency_key)
             if existing:
@@ -941,8 +966,12 @@ def writer_mode_for_site(conn: sqlite3.Connection, site_id: str) -> str:
     return row["writer_mode"] if row else LEGACY
 
 
-def activation_status(conn: sqlite3.Connection, site_id: str, locale: str) -> dict[str, Any]:
+def activation_status(
+    conn: sqlite3.Connection, site_id: str, locale: str, *,
+    expected_authority: tuple[str, str, str] | None = None,
+) -> dict[str, Any]:
     scope = _site_scope(conn, site_id, locale)
+    _assert_authority(scope, expected_authority)
     root = _root(conn, scope["scopeKey"])
     if not root:
         return {"scope": scope, "writerMode": LEGACY, "generation": 0, "activationId": None, "manifestDigest": None}
