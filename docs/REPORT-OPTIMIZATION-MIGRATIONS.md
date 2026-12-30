@@ -30,7 +30,7 @@
 - R3A 定向回归（14 文件，含 R3/B01A/B01B/B02A/B02B1/B02B2A/B02B2B1/hardening/contracts/r2 migration/r2a contracts/r4prep/migration hardening）→ **74 passed, 1 skipped, 61 subtests passed**（119.76s；skip 为 Windows symlink 权限限制）。
 - `python -m compileall -q src tests/test_migration_hardening.py`：通过。
 - 本地 wheel 构建 + 独立 venv `scripts/wheel_smoke.py` → **wheel smoke passed**（23 migrations / 40 tables / 14 triggers，重复迁移保持）。
-- 本地 Windows 未在 300s 内完成完整 pytest，不声称为本地 PASS；由同 SHA CI Linux Python job 执行完整 pytest。
+- 本地 Windows 未在 300s 内完成完整 pytest，不声称为本地 PASS。同一代码提交 `56c9b4e7b4ce8d1fa925eef816831abae3b73873` 的 GitHub Actions run **#51**（`52731208835`）的 `python` / `frontend` / `browser` / `tls` / `staging` 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）；其中 python job 执行全量 pytest、`tests/test_005r4_atomic.py` 与 dist wheel smoke。
 
 ## 注意与后续
 
