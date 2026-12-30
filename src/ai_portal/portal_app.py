@@ -45,13 +45,14 @@ from .unified_activation import (
     ISOLATED_UNIFIED,
     read_public_snapshot,
     resolve_public_page,
+    showcase_listing_allowlist,
     ALLOWED_ENVS,
 )
 from .content_routes import register_content_routes
 from .content_store import ContentStore, build_content_sources
 from .consult import recommend as recommend_consultation
 from .lead_handoff import LeadHandoffError, is_withdrawn, manual_takeover, record_withdrawal, requeue_for_retry, retention_deadline
-from .showcase_routes import build_source, register_showcase_routes, showcase_nav
+from .showcase_routes import build_source, guard_showcase_preview_media, register_showcase_routes, showcase_nav
 from .showcase_store import ShowcaseStore
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -551,17 +552,6 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     if query:
                         location = f"{location}?{query}"
                     return RedirectResponse(location, status_code=308)
-        # Showcase writer authority is a separate site-wide policy (B02B). No silent DB-error bypass.
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and (
-            path.startswith("/api/workspace/works") or path.startswith("/api/admin/works")
-        ):
-            try:
-                if conn.execute(
-                    "SELECT 1 FROM site_activation_roots WHERE writer_mode = ? LIMIT 1", (ISOLATED_UNIFIED,)
-                ).fetchone():
-                    return JSONResponse({"detail": "legacy_writer_disabled_in_unified_mode"}, status_code=409)
-            except sqlite3.Error:
-                return JSONResponse({"detail": "writer_authority_unavailable"}, status_code=503, headers={"Cache-Control": "no-store"})
         response = await call_next(request)
         for key, value in SECURITY_HEADERS.items():
             response.headers.setdefault(key, value)
@@ -1008,6 +998,38 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             require_site_permission(binding.site_id, user, session)
         elif row["approval_state"] != "approved":
             raise HTTPException(status_code=404, detail="media not found")
+        if not preview:
+            showcase_ref = conn.execute(
+                "SELECT 1 FROM showcase_listings WHERE site_id = ? AND preview_media_id = ? LIMIT 1",
+                (binding.site_id, asset_id),
+            ).fetchone()
+            if showcase_ref:
+                try:
+                    snapshot = read_public_snapshot(conn, binding.site_id, binding.locale, app_env=settings.app_env)
+                except ActivationInvalid as exc:
+                    raise HTTPException(status_code=exc.status_code, detail=exc.code, headers={"Cache-Control": "no-store"}) from exc
+                page_media_ids: set[str] = set()
+                if snapshot.get("writerMode") == ISOLATED_UNIFIED:
+                    for entry in snapshot["manifest"].get("activeRoutes") or []:
+                        try:
+                            resolved = resolve_public_page(conn, snapshot, entry["route"])
+                        except (ActivationInvalid, KeyError, TypeError):
+                            continue
+                        if resolved:
+                            page_media_ids |= referenced_media_ids({entry["route"]: resolved["page"]})
+                else:
+                    site = cached_published_site(binding.site_id, binding.locale)
+                    if site:
+                        page_media_ids |= referenced_media_ids(site.get("pages") or {})
+                showcase_source = getattr(app.state, "showcase_source", None) or build_source(settings)
+                guard_showcase_preview_media(
+                    conn,
+                    settings,
+                    binding,
+                    asset_id,
+                    source=showcase_source,
+                    page_media_ids=page_media_ids,
+                )
         base = (settings.data_dir / "media").resolve()
         target = (settings.data_dir / str(row["storage_path"])).resolve()
         mime = row["mime"]
@@ -1074,15 +1096,21 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         urls = []
         routes = list(site["pages"])
         if settings.showcase_enabled:
+            try:
+                allowed_showcase = showcase_listing_allowlist(conn, binding.site_id, chosen, app_env=settings.app_env)
+            except (ActivationInvalid, LegacyWriterError) as exc:
+                raise HTTPException(status_code=exc.status_code, detail=exc.code, headers={"Cache-Control": "no-store"}) from None
             routes.append("/works")
             listing_rows = conn.execute(
-                "SELECT slug, owner_product, work_id, revision_id, digest, grant_ref, grant_version, state FROM showcase_listings WHERE site_id = ? AND state = 'published'",
+                "SELECT listing_id, slug, owner_product, work_id, revision_id, digest, grant_ref, grant_version, state FROM showcase_listings WHERE site_id = ? AND state = 'published'",
                 (binding.site_id,),
             ).fetchall()
             source = getattr(app.state, "showcase_source", None) or build_source(settings)
             from .showcase_source import SourceDenied, SourceUnavailable, assert_showcase_grant
 
             for listing in listing_rows:
+                if allowed_showcase is not None and listing["listing_id"] not in allowed_showcase:
+                    continue
                 try:
                     projection = source.resolve_publishable(
                         owner_product=listing["owner_product"],
@@ -1099,7 +1127,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     )
                 except (SourceDenied, SourceUnavailable):
                     continue
-                routes.append(f"/works/{listing['slug']}")
+                current_listing = conn.execute("SELECT state FROM showcase_listings WHERE listing_id = ?", (listing["listing_id"],)).fetchone()
+                if current_listing and current_listing["state"] == "published":
+                    routes.append(f"/works/{listing['slug']}")
         if settings.typed_overlay_enabled:
             for extra in typed_sitemap_routes(content_store, binding.site_id, chosen):
                 if extra not in routes:

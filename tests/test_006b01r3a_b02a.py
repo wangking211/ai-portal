@@ -68,8 +68,9 @@ def test_trigger_fence_all_dml_modes_scope_isolation_and_unknown_authority(tmp_p
     with closing(connect(path)) as conn:
         apply_migrations(conn, kind="portal")
         apply_migrations(conn, kind="portal")  # idempotent re-apply
-        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 9
+        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 12
         assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '021_portal.sql'").fetchone()
+        assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '022_portal.sql'").fetchone()
         for site_id, locale in (("a", "zh-CN"), ("a", "en-US"), ("b", "zh-CN")):
             _seed_legacy_scope(conn, site_id, locale)
         _insert_root(conn, "a", "zh-CN", "ISOLATED_UNIFIED")

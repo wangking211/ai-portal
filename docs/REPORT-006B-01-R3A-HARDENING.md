@@ -52,7 +52,7 @@
   - 文件 symlink 与目录内 symlink 路径均 `symlink_rejected`（Windows 无创建 symlink 权限时该测试按预期 skip）。
 - `tests/test_006b01r3a_b02a.py` 扩展：21 migrations/9 个 r3a 触发器、重复 migration、18 条受保护 DML（三表 INSERT/UPDATE/DELETE/INSERT OR REPLACE/跨 scope UPDATE）、独立站点/语言可写、未知/缺失 authority fail closed、两连接 writer lock 与提交后 trigger 可见性、LEGACY 恢复。
 - `scripts/wheel_smoke.py` 扩展：wheel 临时库重复 `apply_migrations` 后断言 `021_portal.sql`、21 条 migration、39 张表、9 个 r3a 触发器。
-- `tests/acceptance-006b01-r3a.csv`：48 项独立 R3A 验收清单，当前状态：22 `PASS_FIXTURE`、2 `PASS_CI`、4 `PARTIAL_FIXTURE`、19 `NOT_RUN`、1 `BLOCKED`；不把部分补丁或未跑项目标成 PASS，且 `PASS_CI` 仅指现有 CI 五 job 在同 SHA 通过，不含 R3A 768 专项浏览器证据。
+- `tests/acceptance-006b01-r3a.csv`：48 项独立 R3A 验收清单，hardening 提交时状态：22 `PASS_FIXTURE`、2 `PASS_CI`、4 `PARTIAL_FIXTURE`、19 `NOT_RUN`、1 `BLOCKED`；不把部分补丁或未跑项目标成 PASS，且 `PASS_CI` 仅指现有 CI 五 job 在同 SHA 通过，不含 R3A 768 专项浏览器证据。（后续 B02B1 更新见 `REPORT-006B-01-R3A-B02B1.md`。）
 
 ## 历史 CI 状态更正
 

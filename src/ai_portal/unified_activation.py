@@ -1140,6 +1140,54 @@ def resolve_public_page(conn: sqlite3.Connection, snapshot: dict[str, Any], rout
     }
 
 
+def active_showcase_listing(conn: sqlite3.Connection, snapshot: dict[str, Any], entry: dict[str, Any]) -> sqlite3.Row | None:
+    """Immutable activation selects candidates; live legacy listing is a withdrawal veto.
+    No mutation of pinned historical release/manifest is needed to hide a work.
+    """
+    ledger = conn.execute(
+        """SELECT * FROM shadow_import_items WHERE run_id = ? AND legacy_kind = 'showcase'
+           AND stable_key = ? AND target_entity_id = ? AND target_revision = ?
+           AND status = 'done' AND action = 'import' AND visibility = 'shadow'""",
+        (snapshot["manifest"].get("shadowRunId"), entry["stableKey"], entry["entityId"], entry["revision"]),
+    ).fetchone()
+    if not ledger:
+        return None
+    try:
+        provenance = json.loads(ledger["provenance_json"] or "{}")
+        key = provenance["legacyKey"]
+        trusted = provenance["trustedSource"]
+        scope = snapshot["scope"]
+        if not isinstance(key, list) or len(key) != 4 or key[0] != scope["siteId"]:
+            return None
+        row = conn.execute("SELECT * FROM showcase_listings WHERE listing_id = ? AND site_id = ?", (key[1], scope["siteId"])).fetchone()
+        if (not row or row["state"] != "published" or row["tenant_id"] != scope["tenantId"]
+                or row["organization_id"] != scope["organizationId"] or row["revision_id"] != key[2]
+                or int(row["edit_version"]) != int(key[3])):
+            return None
+        if any(row[k] != trusted.get(k) for k in ("owner_product", "work_id", "revision_id", "digest", "grant_ref", "grant_version")):
+            return None
+        release = conn.execute("SELECT * FROM content_site_releases WHERE release_id = ?", (entry["releaseId"],)).fetchone()
+        if (not release or release["revoked"] or not release["visible"]
+                or release["entity_id"] != entry["entityId"] or int(release["entity_revision"]) != int(entry["revision"])
+                or release["site_id"] != scope["siteId"] or release["locale"] != scope["locale"]):
+            return None
+        return row
+    except (TypeError, ValueError, KeyError, IndexError):
+        return None
+
+
+def showcase_listing_allowlist(conn: sqlite3.Connection, site_id: str, locale: str, *, app_env: str) -> set[str] | None:
+    """None means legacy authority; empty set means no unified showcase entries."""
+    from .legacy_writer_guard import writer_mode_for_scope, LEGACY
+    if writer_mode_for_scope(conn, site_id, locale) == LEGACY:
+        return None
+    snapshot = read_public_snapshot(conn, site_id, locale, app_env=app_env)
+    if snapshot.get("writerMode") != ISOLATED_UNIFIED:
+        raise ActivationInvalid("activation_root_invalid", 503)
+    rows = (active_showcase_listing(conn, snapshot, entry) for entry in snapshot["manifest"].get("showcaseRefs", []))
+    return {row["listing_id"] for row in rows if row is not None}
+
+
 def verify_showcase_refs(conn: sqlite3.Connection, snapshot: dict[str, Any], showcase_source: Any) -> list[dict[str, Any]]:
     """Dynamic showcase authorization recheck for a pinned unified snapshot (never cached static rights)."""
     from .showcase_source import SourceDenied, SourceUnavailable, assert_showcase_grant
@@ -1149,6 +1197,8 @@ def verify_showcase_refs(conn: sqlite3.Connection, snapshot: dict[str, Any], sho
     manifest = snapshot["manifest"]
     items: list[dict[str, Any]] = []
     for entry in manifest.get("showcaseRefs") or []:
+        if active_showcase_listing(conn, snapshot, entry) is None:
+            continue
         ledger = conn.execute(
             """SELECT * FROM shadow_import_items WHERE run_id = ? AND legacy_kind = 'showcase' AND stable_key = ? AND target_entity_id = ? AND target_revision = ?""",
             (manifest.get("shadowRunId"), entry["stableKey"], entry["entityId"], entry["revision"]),
@@ -1184,5 +1234,6 @@ def verify_showcase_refs(conn: sqlite3.Connection, snapshot: dict[str, Any], sho
             continue
         if payload_digest(payload) != entry["payloadDigest"]:
             continue
-        items.append({"payload": payload, "entry": entry})
+        if active_showcase_listing(conn, snapshot, entry) is not None:
+            items.append({"payload": payload, "entry": entry})
     return items

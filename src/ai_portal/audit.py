@@ -14,6 +14,7 @@ def write_audit(
     action: str,
     detail: str | None = None,
     trace_id: str | None = None,
+    commit: bool = True,
 ) -> None:
     conn.execute(
         """
@@ -31,4 +32,5 @@ def write_audit(
             detail,
         ),
     )
-    conn.commit()
+    if commit:
+        conn.commit()

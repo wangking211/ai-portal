@@ -67,11 +67,27 @@ def main() -> int:
         table_count = conn.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
         ).fetchone()[0]
+        showcase_trigger_count = conn.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN "
+            "('r3a_showcase_insert_fence', 'r3a_showcase_update_fence', 'r3a_showcase_delete_fence')"
+        ).fetchone()[0]
         conn.close()
-        if "021_portal.sql" not in applied or migration_count != 21 or trigger_count != 9 or table_count != 39:
+        if (
+            "021_portal.sql" not in applied
+            or "022_portal.sql" not in applied
+            or migration_count != 22
+            or trigger_count != 12
+            or showcase_trigger_count != 3
+            or table_count != 39
+        ):
             print(
                 "migration/table/trigger fence mismatch:",
-                "021_portal.sql" in applied, migration_count, table_count, trigger_count,
+                "021_portal.sql" in applied,
+                "022_portal.sql" in applied,
+                migration_count,
+                table_count,
+                trigger_count,
+                showcase_trigger_count,
             )
             return 1
         seed = ContentStore(thread_connection(path))

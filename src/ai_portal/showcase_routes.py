@@ -19,6 +19,8 @@ from .showcase_source import (
     assert_showcase_grant,
 )
 from .showcase_store import CATEGORIES, ShowcaseConflict, ShowcaseStore
+from .legacy_writer_guard import LegacyWriterError
+from .unified_activation import ActivationInvalid, showcase_listing_allowlist
 
 SHOWCASE_NAV = {"label": "作品", "path": "/works"}
 
@@ -44,6 +46,73 @@ def build_source(settings) -> Any:
             allowed_hosts=settings.showcase_allowed_hosts,
         )
     return UnavailableShowcaseSource()
+
+
+def public_showcase_projection(conn, row, *, allowed, source) -> Any:
+    if allowed is not None and row["listing_id"] not in allowed:
+        raise HTTPException(status_code=404, detail="not found")
+    try:
+        projection = source.resolve_publishable(
+            owner_product=row["owner_product"],
+            work_id=row["work_id"],
+            revision_id=row["revision_id"],
+            purpose="public_showcase",
+        )
+        assert_showcase_grant(
+            projection,
+            purpose="public_showcase",
+            digest=row["digest"],
+            grant_ref=row["grant_ref"],
+            grant_version=int(row["grant_version"]),
+        )
+        if projection.tenant_ref and projection.tenant_ref != row["tenant_id"]:
+            raise HTTPException(status_code=404, detail="not found")
+        if (
+            projection.owner_product != row["owner_product"]
+            or projection.work_id != row["work_id"]
+            or projection.revision_id != row["revision_id"]
+        ):
+            raise HTTPException(status_code=404, detail="not found")
+        current = conn.execute(
+            "SELECT state, edit_version FROM showcase_listings WHERE listing_id = ?",
+            (row["listing_id"],),
+        ).fetchone()
+        if not current or current["state"] != row["state"] or current["edit_version"] != row["edit_version"]:
+            raise HTTPException(status_code=404, detail="not found")
+        return projection
+    except SourceUnavailable as exc:
+        raise HTTPException(status_code=503, detail="source unavailable") from exc
+    except SourceDenied as exc:
+        raise HTTPException(status_code=404, detail="not found") from exc
+
+
+def guard_showcase_preview_media(conn, settings, binding, asset_id: str, *, source, page_media_ids: set[str]) -> None:
+    """A work preview must not stay reachable when its only public listing is hidden or withdrawn."""
+    rows = conn.execute(
+        "SELECT * FROM showcase_listings WHERE site_id = ? AND preview_media_id = ?",
+        (binding.site_id, asset_id),
+    ).fetchall()
+    if not rows or asset_id in page_media_ids:
+        return
+    try:
+        allowed = showcase_listing_allowlist(conn, binding.site_id, binding.locale, app_env=settings.app_env)
+    except (ActivationInvalid, LegacyWriterError) as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code, headers={"Cache-Control": "no-store"}) from None
+    unavailable = False
+    for row in rows:
+        if row["state"] != "published":
+            continue
+        if allowed is not None and row["listing_id"] not in allowed:
+            continue
+        try:
+            public_showcase_projection(conn, row, allowed=allowed, source=source)
+            return
+        except HTTPException as exc:
+            if exc.status_code == 503:
+                unavailable = True
+    if unavailable:
+        raise HTTPException(status_code=503, detail="source unavailable", headers={"Cache-Control": "no-store"})
+    raise HTTPException(status_code=404, detail="media not found")
 
 
 def register_showcase_routes(
@@ -77,28 +146,14 @@ def register_showcase_routes(
         binding = binding_or_404(request)
         if binding.surface != "public" and not (settings.dev_single_host and binding.host in {"127.0.0.1", "localhost", "testserver"}):
             raise HTTPException(status_code=404, detail="unknown host")
+        try:
+            request.state.showcase_allowed = showcase_listing_allowlist(conn, binding.site_id, binding.locale, app_env=settings.app_env)
+        except (ActivationInvalid, LegacyWriterError) as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code, headers={"Cache-Control": "no-store"}) from None
         return binding
 
-    def recheck(row) -> Any:
-        try:
-            projection = source().resolve_publishable(
-                owner_product=row["owner_product"],
-                work_id=row["work_id"],
-                revision_id=row["revision_id"],
-                purpose="public_showcase",
-            )
-            assert_showcase_grant(
-                projection,
-                purpose="public_showcase",
-                digest=row["digest"],
-                grant_ref=row["grant_ref"],
-                grant_version=int(row["grant_version"]),
-            )
-            return projection
-        except SourceUnavailable as exc:
-            raise HTTPException(status_code=503, detail="source unavailable") from exc
-        except SourceDenied as exc:
-            raise HTTPException(status_code=404, detail="not found") from exc
+    def recheck(row, *, allowed=None) -> Any:
+        return public_showcase_projection(conn, row, allowed=allowed, source=source())
 
     def matching_published(site_id: str, *, category: str | None, query: str | None, org_only: bool, organization_id: str | None = None) -> list[Any]:
         rows = listings.list_for_site(site_id, states=("published",))
@@ -116,7 +171,7 @@ def register_showcase_routes(
             matched.append(row)
         return matched
 
-    def visible_page(rows: list[Any], *, cursor: int, limit: int, budget: int = 48) -> tuple[list[dict[str, Any]], int | None]:
+    def visible_page(rows: list[Any], *, cursor: int, limit: int, budget: int = 48, allowed=None) -> tuple[list[dict[str, Any]], int | None]:
         items: list[dict[str, Any]] = []
         checked = 0
         index = cursor
@@ -125,7 +180,7 @@ def register_showcase_routes(
             index += 1
             checked += 1
             try:
-                recheck(row)
+                recheck(row, allowed=allowed)
             except HTTPException as exc:
                 if exc.status_code == 503:
                     raise
@@ -150,7 +205,7 @@ def register_showcase_routes(
         limit = min(max(limit, 1), 24)
         cursor = max(cursor, 0)
         rows = matching_published(binding.site_id, category=category, query=sanitize_text(q or "", max_length=80) or None, org_only=False)
-        page, next_cursor = visible_page(rows, cursor=cursor, limit=limit)
+        page, next_cursor = visible_page(rows, cursor=cursor, limit=limit, allowed=request.state.showcase_allowed)
         if request.method == "HEAD":
             return JSONResponse({}, headers={"Cache-Control": "no-store"})
         return no_store({"items": page, "nextCursor": next_cursor})
@@ -163,7 +218,7 @@ def register_showcase_routes(
         row = listings.get_by_slug(binding.site_id, slug)
         if not row or row["state"] != "published":
             raise HTTPException(status_code=404, detail="not found")
-        projection = recheck(row)
+        projection = recheck(row, allowed=request.state.showcase_allowed)
         payload = listings.public_dict(row)
         href = None
         if projection.experience_href:
@@ -191,7 +246,7 @@ def register_showcase_routes(
         )
         limit = min(max(limit, 1), 24)
         cursor = max(cursor, 0)
-        items, next_cursor = visible_page(rows, cursor=cursor, limit=limit, budget=48)
+        items, next_cursor = visible_page(rows, cursor=cursor, limit=limit, budget=48, allowed=request.state.showcase_allowed)
         return no_store({"siteId": binding.site_id, "items": items, "nextCursor": next_cursor, "featured": [item for item in items if item.get("slug")][:3]})
 
     @app.api_route("/api/public/profiles/{slug}", methods=["GET", "HEAD"])
@@ -211,7 +266,7 @@ def register_showcase_routes(
             if not row or row["state"] != "published":
                 continue
             try:
-                recheck(row)
+                recheck(row, allowed=request.state.showcase_allowed)
             except HTTPException as exc:
                 if exc.status_code == 503:
                     raise
@@ -226,7 +281,7 @@ def register_showcase_routes(
             if not row or row["state"] != "published":
                 continue
             try:
-                recheck(row)
+                recheck(row, allowed=request.state.showcase_allowed)
             except HTTPException as exc:
                 if exc.status_code == 503:
                     raise
@@ -240,6 +295,8 @@ def register_showcase_routes(
                     "slug": work_slug,
                 }
             )
+        if request.state.showcase_allowed is not None and not (works or career_works):
+            raise HTTPException(status_code=404, detail="not found")
         return no_store(
             {
                 "slug": profile.slug,
@@ -316,7 +373,7 @@ def register_showcase_routes(
         payload = await request.json()
         site_id = str(payload.get("siteId") or "")
         site = conn.execute("SELECT * FROM sites WHERE site_id = ?", (site_id,)).fetchone()
-        if not site or site["tenant_id"] != user["tenantId"]:
+        if not site or site["tenant_id"] != user["tenantId"] or (site["organization_id"] and site["organization_id"] != session["organization_id"]):
             raise HTTPException(status_code=403, detail="site permission denied")
         owner = str(payload.get("ownerProduct") or "ai-course")
         work_id = str(payload.get("workId") or "")
@@ -358,6 +415,8 @@ def register_showcase_routes(
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except ShowcaseConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=row["listing_id"], action="showcase_draft")
@@ -379,15 +438,21 @@ def register_showcase_routes(
                 expected_version=int(payload.get("expectedEditVersion") or 0),
                 from_states={"draft", "rejected"},
                 to_state="in_review",
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": listing_id,
+                    "action": "showcase_submit",
+                },
             )
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except ShowcaseConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=listing_id, action="showcase_submit")
         return listings.admin_dict(updated)
 
     @app.post("/api/workspace/works/{listing_id}/withdraw")
     async def withdraw_workspace_listing(request: Request, listing_id: str):
-        enabled_or_404()
         session, user = require_session(request)
         require_csrf(request, session)
         payload = await request.json()
@@ -400,10 +465,17 @@ def register_showcase_routes(
                 expected_version=int(payload.get("expectedEditVersion") or 0),
                 from_states={"draft", "in_review", "approved", "published", "rejected"},
                 to_state="withdrawn",
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": listing_id,
+                    "action": "showcase_withdraw",
+                },
             )
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except ShowcaseConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=listing_id, action="showcase_withdraw")
         return listings.admin_dict(updated)
 
     @app.get("/api/admin/works")
@@ -438,7 +510,8 @@ def register_showcase_routes(
         return no_store({"items": items})
 
     def _admin_transition(request: Request, listing_id: str, payload: dict[str, Any], *, perm: str, from_states: set[str], to_state: str, published: bool = False, recheck_source: bool = False):
-        enabled_or_404()
+        if to_state != "withdrawn":
+            enabled_or_404()
         session, user = require_perm(request, perm)
         require_csrf(request, session)
         row = listing_or_404(listing_id)
@@ -453,10 +526,17 @@ def register_showcase_routes(
                 to_state=to_state,
                 review_note=sanitize_text(str(payload.get("reason") or ""), max_length=400) or None,
                 published=published,
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": listing_id,
+                    "action": f"showcase_{to_state}",
+                },
             )
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except ShowcaseConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=listing_id, action=f"showcase_{to_state}")
         return listings.admin_dict(updated)
 
     @app.post("/api/admin/works/{listing_id}/approve")

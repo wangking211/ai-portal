@@ -7,8 +7,10 @@ import sqlite3
 import uuid
 from typing import Any
 
+from .audit import write_audit
 from .content_schema import ID_RE
 from .portal_store import utcnow
+from .legacy_writer_guard import LegacyWriterError, writer_mode_for_scope, LEGACY
 from .sanitize import sanitize_text
 from .showcase_source import PublishableProjection
 
@@ -23,6 +25,12 @@ class ShowcaseConflict(RuntimeError):
 class ShowcaseStore:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
+
+    def _assert_writer(self, site_id: str) -> None:
+        # Showcase listings have no locale: any non-legacy locale freezes normal
+        # mutations for this site only. Safety withdrawals are separate.
+        if writer_mode_for_scope(self.conn, site_id) != LEGACY:
+            raise LegacyWriterError("legacy_writer_disabled_in_unified_mode", 409)
 
     def get(self, listing_id: str) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM showcase_listings WHERE listing_id = ?", (listing_id,)).fetchone()
@@ -75,7 +83,9 @@ class ShowcaseStore:
         category = projection.category if projection.category in CATEGORIES else "content"
         now = utcnow()
         listing_id = str(uuid.uuid4())
+        self.conn.execute("BEGIN IMMEDIATE")
         try:
+            self._assert_writer(site_id)
             self.conn.execute(
                 """
                 INSERT INTO showcase_listings (
@@ -124,8 +134,13 @@ class ShowcaseStore:
                 (site_id, projection.owner_product, projection.work_id, projection.revision_id),
             ).fetchone()
             if existing:
+                if existing["state"] == "withdrawn":
+                    raise ShowcaseConflict("withdrawn listing cannot be recreated") from exc
                 return existing
             raise ShowcaseConflict("slug already used") from exc
+        except Exception:
+            self.conn.rollback()
+            raise
         row = self.get(listing_id)
         assert row is not None
         return row
@@ -139,35 +154,49 @@ class ShowcaseStore:
         to_state: str,
         review_note: str | None = None,
         published: bool = False,
+        audit: dict[str, Any] | None = None,
     ) -> sqlite3.Row:
         if to_state not in LISTING_STATES:
             raise ValueError("invalid state")
-        row = self.get(listing_id)
-        if not row:
-            raise KeyError("listing not found")
-        if int(row["edit_version"]) != expected_version:
-            raise ShowcaseConflict("stale listing")
-        if row["state"] not in from_states:
-            raise ShowcaseConflict("invalid transition")
-        now = utcnow()
-        published_at = now if published else row["published_at"]
-        if to_state == "withdrawn":
-            published_at = None
-        cursor = self.conn.execute(
-            """
-            UPDATE showcase_listings
-            SET state = ?, review_note = ?, edit_version = edit_version + 1, updated_at = ?, published_at = ?
-            WHERE listing_id = ? AND edit_version = ?
-            """,
-            (to_state, review_note, now, published_at, listing_id, expected_version),
-        )
-        if cursor.rowcount != 1:
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.get(listing_id)
+            if not row:
+                raise KeyError("listing not found")
+            if to_state == "withdrawn" and row["state"] == "withdrawn":
+                if audit:
+                    write_audit(self.conn, commit=False, **audit)
+                self.conn.commit()
+                return row
+            if to_state != "withdrawn":
+                self._assert_writer(row["site_id"])
+            if int(row["edit_version"]) != expected_version:
+                raise ShowcaseConflict("stale listing")
+            if row["state"] not in from_states:
+                raise ShowcaseConflict("invalid transition")
+            now = utcnow()
+            published_at = now if published else row["published_at"]
+            if to_state == "withdrawn":
+                published_at = None
+            cursor = self.conn.execute(
+                """
+                UPDATE showcase_listings
+                SET state = ?, review_note = ?, edit_version = edit_version + 1, updated_at = ?, published_at = ?
+                WHERE listing_id = ? AND edit_version = ?
+                """,
+                (to_state, review_note, now, published_at, listing_id, expected_version),
+            )
+            if cursor.rowcount != 1:
+                raise ShowcaseConflict("stale listing")
+            updated = self.get(listing_id)
+            assert updated is not None
+            if audit:
+                write_audit(self.conn, commit=False, **audit)
+            self.conn.commit()
+            return updated
+        except Exception:
             self.conn.rollback()
-            raise ShowcaseConflict("stale listing")
-        self.conn.commit()
-        updated = self.get(listing_id)
-        assert updated is not None
-        return updated
+            raise
 
     def public_dict(self, row: sqlite3.Row) -> dict[str, Any]:
         creators = json.loads(row["creators_json"] or "[]")
