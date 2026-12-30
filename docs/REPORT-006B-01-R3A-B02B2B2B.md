@@ -27,7 +27,7 @@
 | G07 | PASS_FIXTURE | 旧版本撤销事件不影响新版本 listing（version5 保持 published）；撤回后直接 UPDATE 恢复被 022 terminal 拒绝；直接写入 revoked exact scope 被 023 `showcase_source_grant_revoked` 拒绝；旧 B02A/B02B1/B02B2A 回归通过；无 writer fallback |
 | G08 | PARTIAL_FIXTURE | 历史 B02B1/B02B2B1/B02B2B2A 产品回归覆盖 public works/详情/profile/机构/sitemap/预览媒体隐藏或 no-store、source unavailable fail-closed、旧 pinned snapshot/rollback LEGACY 不复活；本轮未做真实网络断路、CDN/搜索索引与真实页面/浏览器覆盖 |
 | G09 | NOT_RUN | 无真实 staging 环境、真实源投递、真实 Foundation 凭据与双视口浏览器证据；现有 CI browser 仅 003/005R3/005R5A |
-| G10 | NOT_RUN | 本提交 Portal 同 SHA CI 待推送后观察；AICourse/ai-platform 同 SHA 完整 CI、真实联调与部署/回滚演练未执行；无依赖时 Foundation 测试 skip 已如实记录；历史 #53/#55 不作为本次通过 |
+| G10 | PARTIAL_FIXTURE | Portal 同 SHA CI run #56（`bc25b4c`，`52758161370`）观测 5 job 全部 success；但 CI 无 Foundation 依赖导致 3 tests skip，不视作 G04 完整通过；AICourse/ai-platform 同 SHA 完整 CI、真实联调与部署/回滚演练未执行；历史 #53/#55 不作为本次通过 |
 
 矩阵文件：`tests/acceptance-006b01-r3a-b02b2b2b.csv`（10 行 G01–G10）。
 
@@ -38,7 +38,7 @@
 - `pytest tests/test_006b01r3a_b02b2b2b.py -q` 带本地 Foundation PYTHONPATH → **4 passed**（3.59s / 3.74s）。
 - 同测试在未设置 Foundation 包路径的裸环境（模拟 Portal CI 无该依赖）→ **1 passed, 3 skipped**，候选对缺失依赖 fail-closed；不把 skipped 当 G04 通过。
 - 相关回归 `pytest tests/test_006b01r3a_b02b2b2b.py tests/test_006b01r3a_b02b2b2a.py tests/test_006b01r3a_b02b2b1.py tests/test_006b01r3a_b02b2a.py tests/test_006b01r3a_b02b1.py tests/test_006b01r3_contracts.py tests/test_migration_hardening.py tests/test_audit_transaction_boundaries.py -q`（带 Foundation PYTHONPATH）→ **40 passed, 61 subtests passed**（82.90s）。
-- 本地 Windows 未在 300s 内完成完整 pytest，不声称为本地 PASS；待同 SHA CI Linux Python job 执行完整 pytest 后如实回填。
+- 本地 Windows 未在 300s 内完成完整 pytest，不声称为本地 PASS；Portal 同 SHA CI run #56（`bc25b4c`，`52758161370`）5 job 全部 success（含 Linux python 完整 pytest、frontend、staging、browser、tls）；无 Foundation 依赖时 3 个测试 skip 的限制仍在，不据此声称 G04/G10 全部通过。
 
 ## 上游与安全边界
 
