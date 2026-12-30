@@ -38,3 +38,12 @@
 ## 隔离环境真实请求
 - 未执行真实上游 HTTP 联调（本机无 AICourse handler、无已配置服务凭据，且禁止用伪造成功冒充真实源）。
 - 本轮仅使用合成 fixture 的 `MemoryShowcaseSource` 与 mocked `_get`/httpx 单测验证 Portal 严格解析、拒绝与门槛；不代表真实上游在线或兼容。
+
+## B02B2B2A 补充盘点（2026-12-30，只读）
+
+- 在本地 `ai-platform` 工作树只读检索 `outbox|inbox|event_bus|service_identity|service_token|hmac.compare_digest`（排除 node_modules/.git/构建目录，限制文档/源码层级）：
+  - `docs/architecture/audit/AP-AUDIT-2026-12_EXECUTION_REPORT.md`：现有审计记录明确“No shared durable event bus, webhook runtime, audit writer or metering service was found”。
+  - `docs/architecture/ECOSYSTEM_CURRENT_STATE.md` / `docs/architecture/IDENTITY_KNOWLEDGE_CONTRACT.md`：`platform/packages/foundation-auth/` 提供 JWT/password/revocation/scoped service-token primitives，但服务身份注册、issuer/audience/key-rotation 与跨产品事件接入仍需真实所有者契约审批。
+  - 各产品 outbox（Portal `lead_outbox`、Reading book outbox 等）均为产品业务专用，不是可复用的通用事件 inbox；Portal B02B2B1 的 `showcase_revocation_receipts` 是 exact-scope 技术收据表，不是通用事件总线。
+- 结论：B02B2B2A 的 `INGRESS_V1` HMAC 仅作为隔离 test adapter 的可执行 fixture 协议，不代表 AICourse 已实现该签名协议或 ai-platform 已有生产 ingress；真实服务身份/事件框架接入需安全评审、真实 provider 契约与双站隔离真实源验证，当前保持 `BLOCKED_REAL_SOURCE`。
+- 未修改任何上游仓库或部署配置，未使用真实凭据/真实个人信息。
