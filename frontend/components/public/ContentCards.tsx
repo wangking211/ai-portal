@@ -1,6 +1,7 @@
 import type { Block, BlockItem, MediaAsset } from "@/lib/api";
 import { CatalogDirectory } from "./CatalogDirectory";
 import { ResponsiveMedia } from "./ResponsiveMedia";
+import { PublicLink } from "./PublicLink";
 
 function initials(title: string): string {
   const words = title.trim().split(/\s+/).filter(Boolean);
@@ -22,14 +23,19 @@ function CardItem({
   item,
   variant,
   media,
+  locale,
+  previewMode,
 }: {
   item: BlockItem;
   variant?: string;
   media?: Record<string, MediaAsset>;
+  locale: string;
+  previewMode: boolean;
 }) {
   const title = item.title || item.name || "";
   const body = item.body || item.summary || "";
-  const image = item.assetId ? media?.[item.assetId] : undefined;
+  const rawImage = item.assetId ? media?.[item.assetId] : undefined;
+  const image = rawImage && (!rawImage.approvalState || rawImage.approvalState === "approved") ? rawImage : undefined;
   const className = cardClass(variant, Boolean(image));
   const tag = item.status || item.category || "";
   const content = image ? (
@@ -53,9 +59,9 @@ function CardItem({
   );
   if (item.href) {
     return (
-      <a className={className} href={item.href} data-category={item.category || ""}>
+      <PublicLink className={className} href={item.href} locale={locale} previewMode={previewMode} dataCategory={item.category || ""}>
         {content}
-      </a>
+      </PublicLink>
     );
   }
   return <article className={className} data-category={item.category || ""}>{content}</article>;
@@ -64,9 +70,13 @@ function CardItem({
 export function ContentCards({
   block,
   media,
+  locale = "zh-CN",
+  previewMode = false,
 }: {
   block: Block;
   media?: Record<string, MediaAsset>;
+  locale?: string;
+  previewMode?: boolean;
 }) {
   const items = block.items || [];
   const variant = block.variant || "grid";
@@ -77,7 +87,7 @@ export function ContentCards({
           <div className="site-section-head">
             <h2>{block.title}</h2>
           </div>
-          <CatalogDirectory items={items} media={media || {}} />
+          <CatalogDirectory items={items} media={media || {}} locale={locale} previewMode={previewMode} />
         </div>
       </section>
     );
@@ -87,11 +97,22 @@ export function ContentCards({
       <div className="site-wrap">
         <div className="site-section-head">
           <h2>{block.title}</h2>
-          {block.type === "product_matrix" && variant === "featured" ? <a className="site-more" href="/products">全部产品 →</a> : null}
+          {block.type === "product_matrix" && variant === "featured" ? (
+            <PublicLink className="site-more" href="/products" locale={locale} previewMode={previewMode}>
+              全部产品 →
+            </PublicLink>
+          ) : null}
         </div>
         <div className={`site-cards variant-${variant}`}>
           {items.map((item, index) => (
-            <CardItem key={`${item.href || item.title || index}-${index}`} item={item} variant={variant} media={media} />
+            <CardItem
+              key={`${item.href || item.title || index}-${index}`}
+              item={item}
+              variant={variant}
+              media={media}
+              locale={locale}
+              previewMode={previewMode}
+            />
           ))}
         </div>
       </div>

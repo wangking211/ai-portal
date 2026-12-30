@@ -5,6 +5,7 @@ import { PublicConsult } from "@/components/PublicConsult";
 import { TypedContent } from "@/components/public/TypedContent";
 import { SiteChrome } from "@/components/SiteChrome";
 import { fetchPublicPage } from "@/lib/api";
+import { localeHref } from "@/lib/localeHref";
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next", "works", "u", "org", "market"]);
@@ -66,7 +67,7 @@ export default async function PublicRoute({
   const crumbs = path === "/" ? null : (
     <nav className="site-crumbs" aria-label="面包屑">
       <div className="site-wrap">
-        <a href="/">首页</a>
+        <a href={localeHref("/", payload.locale)}>首页</a>
         <span aria-hidden="true"> / </span>
         <span>{page.seo.title.split("｜")[0]}</span>
       </div>
@@ -75,11 +76,11 @@ export default async function PublicRoute({
   return (
     <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath={path}>
       {crumbs}
-      {path === "/contact" ? <PublicConsult /> : null}
+      {path === "/contact" ? <PublicConsult locale={payload.locale} /> : null}
       {payload.typed || page.typed ? (
         <TypedContent typed={(payload.typed || page.typed)!} locale={payload.locale} youthGate={payload.site.youthGate} />
       ) : (
-        <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} />
+        <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} />
       )}
     </SiteChrome>
   );

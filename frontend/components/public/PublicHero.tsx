@@ -1,19 +1,44 @@
 import type { Block, MediaAsset } from "@/lib/api";
 import { ResponsiveMedia } from "./ResponsiveMedia";
+import { PublicLink } from "./PublicLink";
 
-export function PublicHero({ block, media }: { block: Block; media?: Record<string, MediaAsset> }) {
-  const image = block.assetId ? media?.[block.assetId] : undefined;
+function approvedImage(image: MediaAsset | undefined): MediaAsset | undefined {
+  if (!image) return undefined;
+  if (image.approvalState && image.approvalState !== "approved") return undefined;
+  return image;
+}
+
+export function PublicHero({
+  block,
+  media,
+  locale = "zh-CN",
+  previewMode = false,
+}: {
+  block: Block;
+  media?: Record<string, MediaAsset>;
+  locale?: string;
+  previewMode?: boolean;
+}) {
+  const image = approvedImage(block.assetId ? media?.[block.assetId] : undefined);
   const [primary, secondary] = block.actions || [];
   return (
-    <section className={`site-hero${image ? "" : " no-image"}`}>
+    <section className={`site-hero${image ? "" : " no-image"}`} data-preview-inert={previewMode ? "true" : undefined}>
       <div className="site-hero-text">
         {block.kicker ? <span className="site-eyebrow">{block.kicker}</span> : null}
         <h1>{block.title}</h1>
         {block.body ? <p>{block.body}</p> : null}
         {primary || secondary ? (
           <div className="site-actions-row">
-            {primary ? <a className="site-btn" href={primary.href}>{primary.label} <span aria-hidden="true">→</span></a> : null}
-            {secondary ? <a className="site-btn site-btn-secondary" href={secondary.href}>{secondary.label} <span aria-hidden="true">→</span></a> : null}
+            {primary ? (
+              <PublicLink className="site-btn" href={primary.href} locale={locale} previewMode={previewMode}>
+                {primary.label} <span aria-hidden="true">→</span>
+              </PublicLink>
+            ) : null}
+            {secondary ? (
+              <PublicLink className="site-btn site-btn-secondary" href={secondary.href} locale={locale} previewMode={previewMode}>
+                {secondary.label} <span aria-hidden="true">→</span>
+              </PublicLink>
+            ) : null}
           </div>
         ) : null}
       </div>

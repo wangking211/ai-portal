@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { TypedPayload } from "@/lib/api";
 import { localeHref } from "@/lib/localeHref";
 
@@ -62,11 +62,43 @@ function TypedBody({ typed, locale, youthGate }: { typed: TypedPayload; locale: 
   return <FacultyDetail typed={typed} locale={locale} />;
 }
 
+const CATALOG_FILTER_PREFIX = "ai-portal:catalog:";
+
 function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string }) {
   const [query, setQuery] = useState("");
   const [direction, setDirection] = useState("");
   const [hours, setHours] = useState("");
+  const [restored, setRestored] = useState(false);
   const items = typed.items || [];
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(`${CATALOG_FILTER_PREFIX}typed:${typed.kind}:${window.location.pathname}`);
+      if (raw) {
+        const saved = JSON.parse(raw) as { query?: string; direction?: string; hours?: string };
+        if (typeof saved.query === "string") setQuery(saved.query.slice(0, 80));
+        if (typeof saved.direction === "string") setDirection(saved.direction.slice(0, 80));
+        if (saved.hours === "short" || saved.hours === "long") setHours(saved.hours);
+      }
+    } catch {
+      // sessionStorage may be unavailable; filtering still works without persistence.
+    }
+    setRestored(true);
+  }, [typed.kind]);
+
+  useEffect(() => {
+    if (!restored || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(
+        `${CATALOG_FILTER_PREFIX}typed:${typed.kind}:${window.location.pathname}`,
+        JSON.stringify({ query: query.slice(0, 80), direction: direction.slice(0, 80), hours }),
+      );
+    } catch {
+      // ignore storage failures
+    }
+  }, [query, direction, hours, restored, typed.kind]);
+
   const directions = Array.from(new Set(items.map((item) => item.category).filter(Boolean))) as string[];
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -81,6 +113,12 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
   const faculty = typed.kind === "faculty_list";
   const humans = filtered.filter((item) => !item.aiLabeled);
   const ais = filtered.filter((item) => item.aiLabeled);
+  const filtersActive = Boolean(query.trim() || direction || hours);
+  const clearFilters = () => {
+    setQuery("");
+    setDirection("");
+    setHours("");
+  };
   return (
     <section className="site-section typed-directory">
       <div className="site-wrap">
@@ -97,15 +135,22 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
                   : "课程目录"}
         </h1>
         {faculty ? <p className="typed-pending">师资安排待确认。当前仅展示角色职责，不展示未经授权的姓名、头像或资历。</p> : null}
-        <form className="typed-filters" onSubmit={(event) => event.preventDefault()}>
+        <form className="typed-filters" onSubmit={(event) => event.preventDefault()} role="search" aria-label="目录筛选">
           <label>
             搜索
-            <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={80} />
+            <input
+              type="search"
+              name="catalog-query"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              maxLength={80}
+              placeholder="搜索课程、项目或角色"
+            />
           </label>
           {directions.length ? (
             <label>
               分类
-              <select value={direction} onChange={(event) => setDirection(event.target.value)}>
+              <select name="catalog-category" value={direction} onChange={(event) => setDirection(event.target.value)}>
                 <option value="">全部</option>
                 {directions.map((item) => (
                   <option key={item} value={item}>
@@ -118,16 +163,31 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
           {typed.kind === "course_list" ? (
             <label>
               学时
-              <select value={hours} onChange={(event) => setHours(event.target.value)}>
+              <select name="catalog-hours" value={hours} onChange={(event) => setHours(event.target.value)}>
                 <option value="">全部</option>
                 <option value="short">8 学时及以内</option>
                 <option value="long">8 学时以上</option>
               </select>
             </label>
           ) : null}
+          {filtersActive ? (
+            <button type="button" className="site-btn site-btn-secondary typed-filter-clear" onClick={clearFilters}>
+              清除筛选
+            </button>
+          ) : null}
         </form>
+        <p className="typed-result-count" role="status" aria-live="polite">
+          显示 {filtered.length} / {items.length} 条
+        </p>
         {filtered.length === 0 ? (
-          <p role="status">没有符合筛选的条目</p>
+          <div className="typed-empty" role="status">
+            <p>没有符合筛选的条目</p>
+            {filtersActive ? (
+              <button type="button" className="site-btn site-btn-secondary" onClick={clearFilters}>
+                查看全部条目
+              </button>
+            ) : null}
+          </div>
         ) : faculty ? (
           <>
             <h2>教学角色与真人档案</h2>
@@ -205,6 +265,7 @@ function CourseDetail({ typed, locale, youthGate }: { typed: TypedPayload; local
   const payload = item.payload;
   const modules = (payload.modules as CourseModule[]) || [];
   const objectives = textList(payload.objectives);
+  const plannedHours = modules.reduce((sum, module) => sum + (Number(module.hours) || 0), 0);
   const [expandAll, setExpandAll] = useState(false);
   return (
     <article className="typed-detail">
@@ -244,6 +305,9 @@ function CourseDetail({ typed, locale, youthGate }: { typed: TypedPayload; local
                 {expandAll ? "全部折叠" : "全部展开"}
               </button>
             </div>
+            <p className="typed-outline-meta">
+              共 {modules.length} 个模块 · 计划 {plannedHours} 学时（未映射真实课程源时不开放报名）
+            </p>
             <div className="typed-modules">
               {modules.map((module) => (
                 <details key={module.id} open={expandAll}>
@@ -313,7 +377,10 @@ function ProgramDetail({ typed, locale }: { typed: TypedPayload; locale: string 
                       {stage.courseRefs?.length ? (
                         <p>
                           {stage.courseRefs
-                            .map((ref) => courseById.get(ref)?.title || ref)
+                            .map((ref) => {
+                              const course = courseById.get(ref);
+                              return course && !course.unpublished && course.slug ? course.title : "待发布课程";
+                            })
                             .join("、")}
                         </p>
                       ) : null}
@@ -326,15 +393,15 @@ function ProgramDetail({ typed, locale }: { typed: TypedPayload; locale: string 
             <ol className="typed-timeline">
               {courses.map((course) => (
                 <li key={course.id}>
-                  {course.slug ? (
+                  {course.unpublished || !course.slug ? (
+                    <span>待发布课程</span>
+                  ) : (
                     <OutLink href={`/courses/${course.slug}`} locale={locale}>
                       {course.title}
                     </OutLink>
-                  ) : (
-                    <span>{course.title}</span>
                   )}
-                  {course.hours ? <span> · {course.hours} 学时</span> : null}
-                  {course.unpublished ? <span> · 课程详情待发布</span> : null}
+                  {!course.unpublished && course.hours ? <span> · {course.hours} 学时</span> : null}
+                  {course.unpublished || !course.slug ? <span> · 课程详情待发布</span> : null}
                 </li>
               ))}
             </ol>

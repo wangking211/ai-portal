@@ -7,6 +7,7 @@ import { SolutionEditorial } from "./public/SolutionEditorial";
 import { FeatureSplit } from "./public/FeatureSplit";
 import { Timeline } from "./public/Timeline";
 import { ContactCTA } from "./public/ContactCTA";
+import { PublicLink } from "./public/PublicLink";
 
 const CARD_TYPES = ["cards", "product_matrix", "solutions", "course_catalog"];
 
@@ -14,22 +15,27 @@ export function Blocks({
   blocks,
   media,
   youthGate = false,
+  locale = "zh-CN",
+  previewMode = false,
 }: {
   blocks: Block[];
   media?: Record<string, MediaAsset>;
   youthGate?: boolean;
+  locale?: string;
+  previewMode?: boolean;
 }) {
+  const linkProps = { locale, previewMode };
   return (
     <div className="site-blocks">
       {blocks.map((block, index) => {
         const key = block.id || `${block.type}-${index}`;
         if (block.type === "hero") {
-          return <PublicHero key={key} block={block} media={media} />;
+          return <PublicHero key={key} block={block} media={media} locale={locale} previewMode={previewMode} />;
         }
         if (CARD_TYPES.includes(block.type)) {
-          if (block.type === "product_matrix") return <ProductGrid key={key} block={block} media={media} />;
-          if (block.type === "solutions") return <SolutionEditorial key={key} block={block} media={media} />;
-          return <ContentCards key={key} block={block} media={media} />;
+          if (block.type === "product_matrix") return <ProductGrid key={key} block={block} media={media} locale={locale} previewMode={previewMode} />;
+          if (block.type === "solutions") return <SolutionEditorial key={key} block={block} media={media} locale={locale} previewMode={previewMode} />;
+          return <ContentCards key={key} block={block} media={media} locale={locale} previewMode={previewMode} />;
         }
         if (block.type === "feature_split") {
           return <FeatureSplit key={key} block={block} media={media} />;
@@ -38,14 +44,20 @@ export function Blocks({
           return <Timeline key={key} block={{ ...block, type: block.type === "program_path" ? "timeline" : block.type }} />;
         }
         if (block.type === "cta") {
-          return <ContactCTA key={key} block={block} />;
+          return <ContactCTA key={key} block={block} locale={locale} previewMode={previewMode} />;
         }
         if (block.type === "lead_form") {
           return (
             <section className="site-section" key={key}>
               <div className="site-wrap site-lead-wrap">
                 <h2>需求咨询</h2>
-                <LeadForm youthGate={youthGate} />
+                {previewMode ? (
+                  <p className="typed-pending" data-preview-inert="true">
+                    草稿预览模式不提供咨询提交；正式咨询入口需在发布并通过联调后开放。
+                  </p>
+                ) : (
+                  <LeadForm youthGate={youthGate} />
+                )}
               </div>
             </section>
           );
@@ -59,9 +71,9 @@ export function Blocks({
                 <p className="typed-kicker">固定版本 r{block.revision}</p>
                 <h2>{block.title || resolved.title}</h2>
                 <p>{resolved.summary}</p>
-                <a className="site-btn" href={resolved.href}>
+                <PublicLink className="site-btn" href={resolved.href} {...linkProps}>
                   查看详情
-                </a>
+                </PublicLink>
               </div>
             </section>
           );

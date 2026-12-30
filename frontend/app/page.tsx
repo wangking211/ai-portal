@@ -41,7 +41,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const talentItems = payload.siteId === "education" ? await fetchTalentDirectory() : [];
   return (
     <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath="/">
-      <Blocks blocks={payload.page.blocks} media={payload.media} youthGate={payload.site.youthGate} />
+      <Blocks blocks={payload.page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} />
       {payload.siteId === "education" ? <TalentDirectory items={talentItems} /> : null}
     </SiteChrome>
   );

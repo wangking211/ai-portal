@@ -25,6 +25,7 @@ SCRIPTS = {
     DEFAULT_SCRIPT: ("003-", "http"),
     "e2e_005r3.mjs": ("005r3-", "005r3"),
     "e2e_005r5a.mjs": ("005r5a-", "005r5a"),
+    "e2e_r402.mjs": ("r402-", "r402"),
 }
 R5A_SITE_IDS = (
     "education",
@@ -147,7 +148,9 @@ def main() -> None:
         if not _port_free(port):
             raise SystemExit(f"port {port} is already in use")
     prefix, profile = SCRIPTS[script]
-    is_r5a = script == "e2e_005r5a.mjs"
+    is_r5a = script in {"e2e_005r5a.mjs", "e2e_r402.mjs"}
+    is_r402 = script == "e2e_r402.mjs"
+    manifest_name = "r402-fixture-manifest.json" if is_r402 else "005r5a-fixture-manifest.json"
     data_dir = Path(tempfile.mkdtemp(prefix="portal-e2e-"))
     evidence_dir = ROOT / "evidence"
     evidence_dir.mkdir(parents=True, exist_ok=True)
@@ -212,7 +215,7 @@ def main() -> None:
         if os.environ.get("AI_PORTAL_E2E_SKIP_BUILD") != "1":
             subprocess.run([npm, "run", "build"], cwd=FRONTEND, check=True)
         if is_r5a:
-            manifest_path = evidence_dir / "005r5a-fixture-manifest.json"
+            manifest_path = evidence_dir / manifest_name
             bootstrap = subprocess.run(
                 [
                     sys.executable,
@@ -269,7 +272,7 @@ def main() -> None:
         e2e_env["AI_PORTAL_BUILD_ID"] = (FRONTEND / ".next" / "BUILD_ID").read_text(encoding="utf-8").strip()
         e2e_env["AI_PORTAL_E2E_RUN_ID"] = run_id
         e2e_env["AI_PORTAL_TESTED_SHA"] = os.environ.get("AI_PORTAL_TESTED_SHA") or _git_sha()
-        e2e_env["AI_PORTAL_R5A_MANIFEST"] = str(evidence_dir / "005r5a-fixture-manifest.json")
+        e2e_env["AI_PORTAL_R5A_MANIFEST"] = str(evidence_dir / manifest_name)
         e2e_env["AI_PORTAL_R5A_SHOWCASE_URL"] = "http://127.0.0.1:8201"
         e2e_env["AI_PORTAL_NO_PROXY"] = env["NO_PROXY"]
         fail_check = subprocess.run([node, str(ROOT / "scripts" / script), "--self-check-fail"], cwd=ROOT, env=e2e_env)
@@ -291,14 +294,23 @@ def main() -> None:
                     "testedSha": e2e_env["AI_PORTAL_TESTED_SHA"],
                     "runId": run_id,
                     "mode": "TEST_FIXTURE_ONLY",
-                    "evidenceProfile": "005r5a",
+                    "evidenceProfile": "r402" if is_r402 else "005r5a",
                     "realTlsClaimed": False,
                     "productionActivation": False,
                     "showcaseFixtureEnabled": True,
-                    "expectedRouteRows": 128,
+                    "expectedRouteRows": 128 if not is_r402 else 0,
                     "isolatedHostSuffix": ".r5.portal.test",
                 }
             )
+            if is_r402:
+                meta.update(
+                    {
+                        "expectedSites": 8,
+                        "expectedViewportCells": 48,
+                        "expectedMinViewportRows": 240,
+                        "expectedMinScreenshots": 150,
+                    }
+                )
         (evidence_dir / f"{prefix}run-meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
         if result.returncode != 0:
             raise SystemExit(result.returncode)

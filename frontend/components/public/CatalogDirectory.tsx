@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BlockItem, MediaAsset } from "@/lib/api";
 import { ResponsiveMedia } from "./ResponsiveMedia";
+import { PublicLink } from "./PublicLink";
 
 function initials(title: string): string {
   const words = title.trim().split(/\s+/).filter(Boolean);
@@ -10,9 +11,50 @@ function initials(title: string): string {
   return Array.from(title.trim()).slice(0, 2).join("").toUpperCase();
 }
 
-export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: Record<string, MediaAsset> }) {
+const STORAGE_PREFIX = "ai-portal:catalog:";
+
+export function CatalogDirectory({
+  items,
+  media,
+  locale = "zh-CN",
+  previewMode = false,
+}: {
+  items: BlockItem[];
+  media: Record<string, MediaAsset>;
+  locale?: string;
+  previewMode?: boolean;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    if (previewMode || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(`${STORAGE_PREFIX}block:${window.location.pathname}`);
+      if (raw) {
+        const saved = JSON.parse(raw) as { query?: string; category?: string };
+        if (typeof saved.query === "string") setQuery(saved.query.slice(0, 80));
+        if (typeof saved.category === "string") setCategory(saved.category.slice(0, 80));
+      }
+    } catch {
+      // sessionStorage can be unavailable in hardened browser privacy modes.
+    }
+    setRestored(true);
+  }, [previewMode]);
+
+  useEffect(() => {
+    if (previewMode || !restored || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(
+        `${STORAGE_PREFIX}block:${window.location.pathname}`,
+        JSON.stringify({ query: query.slice(0, 80), category: category.slice(0, 80) }),
+      );
+    } catch {
+      // ignore storage failures; filters still work for the current view
+    }
+  }, [query, category, restored, previewMode]);
+
   const categories = useMemo(
     () => Array.from(new Set(items.map((item) => item.category || "").filter(Boolean))),
     [items],
@@ -23,9 +65,10 @@ export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: 
     const matchesCategory = !category || item.category === category;
     return matchesQuery && matchesCategory;
   });
+  const filtered = Boolean(query.trim() || category);
   return (
     <>
-      <div className="site-filters" role="search">
+      <div className="site-filters" role="search" aria-label="目录筛选">
         <label className="site-filter-field">
           <span className="site-visually-hidden">搜索名称、能力或场景</span>
           <input
@@ -33,6 +76,7 @@ export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: 
             type="search"
             placeholder="搜索名称、能力或场景"
             aria-label="搜索名称、能力或场景"
+            maxLength={80}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -46,12 +90,28 @@ export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: 
             ))}
           </select>
         </label>
+        {filtered ? (
+          <button
+            type="button"
+            className="site-btn site-btn-secondary site-filter-clear"
+            onClick={() => {
+              setQuery("");
+              setCategory("");
+            }}
+          >
+            清除筛选
+          </button>
+        ) : null}
       </div>
+      <p className="site-result-count" role="status" aria-live="polite">
+        显示 {visible.length} / {items.length} 项{query.trim() ? ` · 搜索「${query.trim().slice(0, 40)}」` : ""}
+      </p>
       <div className="site-cards variant-directory" id="catalog-results">
         {visible.map((item, index) => {
           const title = item.title || item.name || "";
           const body = item.body || item.summary || "";
-          const image = item.assetId ? media[item.assetId] : undefined;
+          const rawImage = item.assetId ? media[item.assetId] : undefined;
+          const image = rawImage && (!rawImage.approvalState || rawImage.approvalState === "approved") ? rawImage : undefined;
           const tag = item.status || item.category || "";
           const className = image ? "site-card site-photo-card" : "site-card site-product-card";
           const inner = image ? (
@@ -74,9 +134,16 @@ export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: 
             </>
           );
           return item.href ? (
-            <a className={className} href={item.href} data-category={item.category || ""} key={`${item.href}-${index}`}>
+            <PublicLink
+              className={className}
+              href={item.href}
+              locale={locale}
+              previewMode={previewMode}
+              dataCategory={item.category || ""}
+              key={`${item.href}-${index}`}
+            >
               {inner}
-            </a>
+            </PublicLink>
           ) : (
             <article className={className} data-category={item.category || ""} key={`${title}-${index}`}>
               {inner}
@@ -84,7 +151,23 @@ export function CatalogDirectory({ items, media }: { items: BlockItem[]; media: 
           );
         })}
       </div>
-      {visible.length === 0 ? <p className="site-empty" id="empty-filter">没有匹配的内容。</p> : null}
+      {visible.length === 0 ? (
+        <div className="site-empty" id="empty-filter" role="status">
+          <p>没有匹配的内容。</p>
+          {filtered ? (
+            <button
+              type="button"
+              className="site-btn site-btn-secondary"
+              onClick={() => {
+                setQuery("");
+                setCategory("");
+              }}
+            >
+              查看全部条目
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </>
   );
 }

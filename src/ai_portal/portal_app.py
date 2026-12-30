@@ -449,13 +449,30 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             return None
         return f"{candidate}/workspace"
 
-    def site_payload(site: dict[str, Any], *, preview: bool = False) -> dict[str, Any]:
+    def site_chrome_profile(site_id: str, theme: str | None) -> dict[str, Any]:
+        profile = profile_for_site(site_id) or profile_for_theme(str(theme or "")) or {}
+        return {
+            "layout": profile.get("layout") or "institutional",
+            "mobileNav": profile.get("mobileNav")
+            or [
+                {"label": "首页", "path": "/"},
+                {"label": "培养", "path": "/programs"},
+                {"label": "课程", "path": "/courses"},
+                {"label": "咨询", "path": "/contact"},
+            ],
+        }
+
+    def site_payload(site: dict[str, Any], site_id: str, *, preview: bool = False) -> dict[str, Any]:
         pages = site.get("pages") or {}
+        chrome = site_chrome_profile(site_id, site.get("theme"))
         payload = {
             **site,
-            "media": media_map_for(site.get("siteId") or "", pages, preview=preview),
+            "media": media_map_for(site.get("siteId") or site_id, pages, preview=preview),
             "workspaceUrl": None if preview else approved_workspace_url(site),
             "navigation": showcase_nav(site.get("navigation") or [], settings.showcase_enabled),
+            "layout": chrome["layout"],
+            "mobileNav": chrome["mobileNav"],
+            "youthGate": site_id == "youth-ai",
         }
         if preview:
             payload["preview"] = True
@@ -662,6 +679,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "availableLocales": [chosen],
                 "canonical": canonical_for(binding, "/"),
                 "generation": snapshot["generation"],
+                **site_chrome_profile(binding.site_id, cfg.get("theme")),
+                "youthGate": binding.site_id == "youth-ai",
+                "workspaceUrl": approved_workspace_url(snapshot["manifest"].get("siteConfig") or {}),
             }
             headers = {"Cache-Control": "no-store", "ETag": f'"portal-{binding.site_id}-{chosen}-g{snapshot["generation"]}-{snapshot["manifestDigest"][:16]}"'}
             if request.method == "HEAD":
@@ -675,7 +695,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             for item in ("zh-CN", "en-US")
             if cached_published_site(binding.site_id, item)
         ]
-        payload = site_payload(site)
+        payload = site_payload(site, binding.site_id)
         payload.update({"availableLocales": locales, "canonical": canonical_for(binding, "/")})
         cache = "public, max-age=60" if settings.app_env == "production" else "no-store"
         site_digest = hashlib.sha256(

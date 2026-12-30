@@ -65,6 +65,48 @@ R5A_ALLOWED_HOSTS = {
         "youth-ai",
     )
 }
+R402_REQUIRED = [
+    "r402-e2e-results.json",
+    "r402-e2e-self-check.json",
+    "r402-viewport-results.json",
+    "r402-run-meta.json",
+    "r402-fixture-manifest.json",
+    "r402-perf-results.json",
+]
+R402_VIEWPORT_FIELDS = (
+    "siteId",
+    "host",
+    "width",
+    "route",
+    "pageKind",
+    "status",
+    "actualStatus",
+    "buildId",
+    "testedSha",
+    "screenshotPath",
+    "overflow",
+    "tapViolations",
+    "contrastMin",
+    "mainCount",
+    "h1Count",
+    "errorCode",
+)
+R402_WIDTHS = {360, 390, 430, 768, 1280, 1440}
+R402_REQUIRED_RESULT_IDS = {
+    "R402-V01-theme-layout-matrix",
+    "R402-V02-viewport-screenshot-matrix",
+    "R402-V03-solution-blocks",
+    "R402-V04-course-directory-detail",
+    "R402-V04-catalog-filter-empty-return",
+    "R402-V04-program-elective-and-stage",
+    "R402-V04-program-product-faculty-project-contact",
+    "R402-V05-catalog-236-modules",
+    "R402-V07-mobile-menu-keyboard-touch",
+    "R402-V08-preview-inert-and-public-isolation",
+    "R402-V09-negative-isolation",
+    "R402-V11-special-suite-matrix",
+    "R402-V12-performance-a11y-evidence",
+}
 TLS_REQUIRED = [
     "003b-tls-results.json",
     "003b-tls-cookies.json",
@@ -78,6 +120,107 @@ TLS_SCENARIOS = {
     "tls-old-sid-relogin", "tls-freeze-revoke", "tls-entitlement-revoke",
     "tls-revoke-timing",
 }
+def validate_r402_evidence(results: object, self_check: object, meta: dict, manifest: dict, viewport_rows: object, perf: object) -> tuple[bool, str]:
+    if not isinstance(results, list) or len(results) < 12:
+        return False, "R4-02 results must contain at least 12 records"
+    if any(not isinstance(item, dict) or item.get("status") != "PASS_FIXTURE" for item in results):
+        return False, "R4-02 results are not all PASS_FIXTURE"
+    ids = {item.get("id") for item in results}
+    if not R402_REQUIRED_RESULT_IDS.issubset(ids):
+        return False, "R4-02 required result IDs missing"
+    if not isinstance(self_check, list) or not any(isinstance(item, dict) and item.get("status") == "FAIL" for item in self_check):
+        return False, "R4-02 intentional self-check failure missing"
+    if (
+        meta.get("script") != "e2e_r402.mjs"
+        or meta.get("exit") != 0
+        or meta.get("intentionalFailExit") in (0, None)
+        or not meta.get("buildId")
+        or not meta.get("testedSha")
+        or not meta.get("runId")
+        or meta.get("mode") != "TEST_FIXTURE_ONLY"
+        or meta.get("realTlsClaimed") is not False
+        or meta.get("productionActivation") is not False
+        or meta.get("evidenceProfile") != "r402"
+        or meta.get("expectedSites") != 8
+        or meta.get("expectedViewportCells") != 48
+        or meta.get("expectedMinViewportRows") != 240
+        or meta.get("expectedMinScreenshots") != 150
+    ):
+        return False, "R4-02 run metadata invalid"
+    if not isinstance(manifest, dict) or manifest.get("mode") != "TEST_FIXTURE_ONLY":
+        return False, "R4-02 fixture manifest mode invalid"
+    manifest_sites = {entry.get("siteId"): entry for entry in manifest.get("sites") or [] if isinstance(entry, dict)}
+    expected_sites = {host.removesuffix(".r5.portal.test") for host in R5A_ALLOWED_HOSTS}
+    if set(manifest_sites) != expected_sites:
+        return False, "R4-02 fixture manifest site allowlist invalid"
+    if not isinstance(viewport_rows, list) or len(viewport_rows) < meta["expectedMinViewportRows"]:
+        return False, "R4-02 viewport rows incomplete"
+    seen_cells = set()
+    screenshot_names: set[str] = set()
+    for row in viewport_rows:
+        if not isinstance(row, dict) or any(field not in row for field in R402_VIEWPORT_FIELDS):
+            return False, "R4-02 viewport row missing required field"
+        if row.get("status") != "PASS_FIXTURE" or row.get("actualStatus") != 200:
+            return False, "R4-02 viewport row is not PASS_FIXTURE/200"
+        site_id = row.get("siteId")
+        host = row.get("host")
+        if site_id not in manifest_sites or host != f"{site_id}.r5.portal.test" or host not in R5A_ALLOWED_HOSTS:
+            return False, "R4-02 viewport row host/site outside allowlist"
+        if row.get("host") != (manifest_sites.get(site_id) or {}).get("host"):
+            return False, "R4-02 viewport row host differs from manifest"
+        width = row.get("width")
+        if type(width) is not int or width not in R402_WIDTHS:
+            return False, "R4-02 viewport width invalid"
+        route = row.get("route")
+        if not isinstance(route, str) or not route.startswith("/"):
+            return False, "R4-02 viewport route invalid"
+        if row.get("buildId") != meta.get("buildId") or row.get("testedSha") != meta.get("testedSha"):
+            return False, "R4-02 viewport build/sha mismatch"
+        if row.get("errorCode"):
+            return False, "R4-02 viewport row carries an error code"
+        if not isinstance(row.get("overflow"), (int, float)) or row["overflow"] > 1:
+            return False, "R4-02 viewport horizontal overflow"
+        if row.get("tapViolations") != 0:
+            return False, "R4-02 viewport touch target violation"
+        if not isinstance(row.get("contrastMin"), (int, float)) or row["contrastMin"] < 4.5:
+            return False, "R4-02 viewport contrast below 4.5"
+        if row.get("mainCount") != 1 or row.get("h1Count") != 1:
+            return False, "R4-02 viewport landmark count invalid"
+        shot = str(row.get("screenshotPath") or "")
+        if shot:
+            if not shot.startswith("r402-") or not shot.endswith(".png") or Path(shot).name != shot:
+                return False, "R4-02 screenshot path invalid"
+            shot_path = EVIDENCE / shot
+            if not shot_path.is_file() or shot_path.stat().st_size < 4096 or not _png_ok(shot_path):
+                return False, f"R4-02 screenshot missing/non-PNG/too small: {shot}"
+            screenshot_names.add(shot)
+        if row.get("pageKind") in {"home", "courses-list"}:
+            seen_cells.add((site_id, width, row["pageKind"]))
+    expected_cells = {
+        (site_id, width, kind)
+        for site_id in expected_sites
+        for width in R402_WIDTHS
+        for kind in ("home", "courses-list")
+    }
+    if not expected_cells.issubset(seen_cells):
+        return False, f"R4-02 viewport coverage incomplete missing={len(expected_cells - seen_cells)}"
+    if len(screenshot_names) < meta["expectedMinScreenshots"]:
+        return False, "R4-02 screenshot count below minimum"
+    hashes = {hashlib.sha256((EVIDENCE / name).read_bytes()).hexdigest() for name in screenshot_names}
+    if len(hashes) != len(screenshot_names):
+        return False, "R4-02 screenshots duplicated"
+    if not isinstance(perf, dict) or not str(perf.get("conditions") or "").strip():
+        return False, "R4-02 perf conditions missing"
+    if perf.get("testedSha") != meta.get("testedSha") or not isinstance(perf.get("rows"), list) or len(perf["rows"]) < 48:
+        return False, "R4-02 perf rows incomplete"
+    for entry in perf["rows"]:
+        if not isinstance(entry, dict) or type(entry.get("width")) is not int or entry["width"] not in R402_WIDTHS:
+            return False, "R4-02 perf row invalid"
+        if not isinstance(entry.get("lcpMs"), (int, float)) or entry["lcpMs"] < 0 or not isinstance(entry.get("cls"), (int, float)) or entry["cls"] < 0 or not isinstance(entry.get("transferBytes"), (int, float)) or entry["transferBytes"] < 0:
+            return False, "R4-02 perf values invalid"
+    return True, "ok"
+
+
 SAFE_UPLOAD = {
     "http": [
         "003-e2e-results.json",
@@ -108,13 +251,22 @@ SAFE_UPLOAD = {
         "005r5a-fixture-manifest.json",
         "scan-summary-005r5a.json",
     ],
+    "r402": [
+        "r402-e2e-results.json",
+        "r402-e2e-self-check.json",
+        "r402-viewport-results.json",
+        "r402-run-meta.json",
+        "r402-fixture-manifest.json",
+        "r402-perf-results.json",
+        "scan-summary-r402.json",
+    ],
 }
-REQUIRED = {"http": HTTP_REQUIRED, "tls": TLS_REQUIRED, "005r3": R3_REQUIRED, "005r5a": R5A_REQUIRED}
-RESULTS = {"http": "003-e2e-results.json", "tls": "003b-tls-results.json", "005r3": "005r3-e2e-results.json", "005r5a": "005r5a-e2e-results.json"}
+REQUIRED = {"http": HTTP_REQUIRED, "tls": TLS_REQUIRED, "005r3": R3_REQUIRED, "005r5a": R5A_REQUIRED, "r402": R402_REQUIRED}
+RESULTS = {"http": "003-e2e-results.json", "tls": "003b-tls-results.json", "005r3": "005r3-e2e-results.json", "005r5a": "005r5a-e2e-results.json", "r402": "r402-e2e-results.json"}
 # Fixture suites may only claim PASS_FIXTURE; a bare PASS there would overstate the evidence level.
-PASS_STATUS = {"http": "PASS", "tls": "PASS", "005r3": "PASS_FIXTURE", "005r5a": "PASS_FIXTURE"}
-SCREENSHOTS = {"http": "003-*.png", "tls": None, "005r3": "005r3-*.png", "005r5a": "005r5a-*.png"}
-MIN_RESULTS = {"http": 1, "tls": 1, "005r3": 10, "005r5a": 10}
+PASS_STATUS = {"http": "PASS", "tls": "PASS", "005r3": "PASS_FIXTURE", "005r5a": "PASS_FIXTURE", "r402": "PASS_FIXTURE"}
+SCREENSHOTS = {"http": "003-*.png", "tls": None, "005r3": "005r3-*.png", "005r5a": "005r5a-*.png", "r402": "r402-*.png"}
+MIN_RESULTS = {"http": 1, "tls": 1, "005r3": 10, "005r5a": 10, "r402": 12}
 
 
 def _png_ok(path: Path) -> bool:
@@ -307,6 +459,20 @@ def main() -> int:
         if not meta_valid or not routes_valid:
             write_summary(False, reason if not routes_valid else "005R5A self-check or run metadata invalid", scanned)
             print(reason if not routes_valid else "005R5A self-check or run metadata invalid")
+            return 1
+    if profile == "r402":
+        try:
+            self_check = json.loads((EVIDENCE / "r402-e2e-self-check.json").read_text(encoding="utf-8"))
+            meta = json.loads((EVIDENCE / "r402-run-meta.json").read_text(encoding="utf-8"))
+            manifest = json.loads((EVIDENCE / "r402-fixture-manifest.json").read_text(encoding="utf-8"))
+            viewport_rows = json.loads((EVIDENCE / "r402-viewport-results.json").read_text(encoding="utf-8"))
+            perf = json.loads((EVIDENCE / "r402-perf-results.json").read_text(encoding="utf-8"))
+            valid, reason = validate_r402_evidence(results, self_check, meta, manifest, viewport_rows, perf)
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            valid, reason = False, f"R4-02 evidence unreadable: {type(exc).__name__}"
+        if not valid:
+            write_summary(False, reason, scanned)
+            print(reason)
             return 1
     if profile == "tls":
         ids = [item.get("id") for item in results]

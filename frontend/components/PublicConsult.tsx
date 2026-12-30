@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { localeHref } from "@/lib/localeHref";
 
 type ConsultCandidate = {
   entityId: string;
@@ -21,7 +22,7 @@ type ConsultResult = {
   degraded?: boolean;
 };
 
-export function PublicConsult() {
+export function PublicConsult({ locale = "zh-CN" }: { locale?: string }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<ConsultResult | null>(null);
   const [error, setError] = useState("");
@@ -97,7 +98,7 @@ export function PublicConsult() {
               <ul>
                 {result.candidates.map((candidate) => (
                   <li key={`${candidate.entityId}-${candidate.revision}`}>
-                    <a href={candidate.publicPath}>{candidate.title}</a>
+                    <a href={localeHref(candidate.publicPath, locale)}>{candidate.title}</a>
                     <span className="muted">
                       {" "}
                       · 版本 {candidate.revision} · 来源 {candidate.sourceRef} · {candidate.reason}

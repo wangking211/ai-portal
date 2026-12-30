@@ -1,4 +1,5 @@
 import { localeHref } from "@/lib/localeHref";
+import { PublicLink } from "./public/PublicLink";
 import { SiteMobileNav } from "./SiteMobileNav";
 
 type ChromeSite = {
@@ -14,14 +15,21 @@ type ChromeSite = {
   youthGate?: boolean;
 };
 
+function isActive(path: string, currentPath: string): boolean {
+  if (path === "/") return currentPath === "/";
+  return currentPath === path || currentPath.startsWith(`${path.replace(/\/$/, "")}/`);
+}
+
 export function SiteChrome({
   site,
   currentPath = "/",
   children,
+  previewMode = false,
 }: {
   site: ChromeSite;
   currentPath?: string;
   children: React.ReactNode;
+  previewMode?: boolean;
 }) {
   const locale = site.locale || "zh-CN";
   const mobileNav =
@@ -34,36 +42,56 @@ export function SiteChrome({
           { label: "咨询", path: "/contact" },
         ];
   return (
-    <div className={`site-shell theme-${site.theme} layout-${site.layout || "institutional"}`} lang={locale}>
-      <a className="skip-link" href="#content">跳到内容</a>
+    <div
+      className={`site-shell theme-${site.theme} layout-${site.layout || "institutional"}`}
+      lang={locale}
+      data-preview-mode={previewMode ? "true" : undefined}
+    >
+      {previewMode ? null : <a className="skip-link" href="#content">跳到内容</a>}
       <header className="site-header">
         <div className="site-header-inner">
-          <a className="site-brand" href={localeHref("/", locale)} aria-label={`${site.brand} 首页`}>
+          <PublicLink
+            className="site-brand"
+            href="/"
+            locale={locale}
+            previewMode={previewMode}
+            ariaLabel={`${site.brand} 首页`}
+          >
             <span className="site-logo" aria-hidden="true">知</span>
             <span>{site.brand}</span>
-          </a>
+          </PublicLink>
           <nav className="site-nav" aria-label="站点导航">
             {site.navigation.map((item) => (
-              <a
+              <PublicLink
                 key={item.path}
-                href={localeHref(item.path, locale)}
-                className={item.path === currentPath ? "active" : undefined}
-                aria-current={item.path === currentPath ? "page" : undefined}
+                href={item.path}
+                locale={locale}
+                previewMode={previewMode}
+                className={isActive(item.path, currentPath) ? "active" : undefined}
+                ariaCurrent={isActive(item.path, currentPath) ? "page" : undefined}
               >
                 {item.label}
-              </a>
+              </PublicLink>
             ))}
           </nav>
           <div className="site-header-actions">
-            {site.workspaceUrl ? <a className="site-utility" href={site.workspaceUrl}>工作台</a> : null}
-            <a className="site-btn site-btn-small" href={localeHref("/contact", locale)}>咨询</a>
-            <SiteMobileNav
-              brand={site.brand}
-              locale={locale}
-              navigation={site.navigation}
-              mobileNav={mobileNav}
-              currentPath={currentPath}
-            />
+            {site.workspaceUrl ? (
+              <PublicLink className="site-utility" href={site.workspaceUrl} locale={locale} previewMode={previewMode}>
+                工作台
+              </PublicLink>
+            ) : null}
+            <PublicLink className="site-btn site-btn-small" href="/contact" locale={locale} previewMode={previewMode}>
+              咨询
+            </PublicLink>
+            {previewMode ? null : (
+              <SiteMobileNav
+                brand={site.brand}
+                locale={locale}
+                navigation={site.navigation}
+                mobileNav={mobileNav}
+                currentPath={currentPath}
+              />
+            )}
           </div>
         </div>
       </header>
@@ -77,7 +105,9 @@ export function SiteChrome({
           </div>
           <div className="site-footer-links">
             {site.navigation.map((item) => (
-              <a key={item.path} href={localeHref(item.path, locale)}>{item.label}</a>
+              <PublicLink key={item.path} href={item.path} locale={locale} previewMode={previewMode}>
+                {item.label}
+              </PublicLink>
             ))}
             <p>{site.icp || "备案信息待配置"} · {site.copyright || `© ${new Date().getFullYear()} ${site.brand}`}</p>
           </div>

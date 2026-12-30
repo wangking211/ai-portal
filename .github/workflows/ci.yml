@@ -94,6 +94,15 @@ jobs:
           AI_PORTAL_E2E_SCRIPT: e2e_005r5a.mjs
           AI_PORTAL_E2E_SKIP_BUILD: "1"
         run: python scripts/run_e2e.py
+      - name: Browser E2E (R4-02 multisite visual/mobile, fresh state, same build)
+        id: e2er402
+        if: always()
+        continue-on-error: true
+        env:
+          APP_ENV: test
+          AI_PORTAL_E2E_SCRIPT: e2e_r402.mjs
+          AI_PORTAL_E2E_SKIP_BUILD: "1"
+        run: python scripts/run_e2e.py
       - name: Scan redacted evidence (003)
         id: scan
         if: always()
@@ -109,8 +118,13 @@ jobs:
         if: always()
         continue-on-error: true
         run: python scripts/scan_evidence.py --profile 005r5a
+      - name: Scan redacted evidence (R4-02)
+        id: scanr402
+        if: always()
+        continue-on-error: true
+        run: python scripts/scan_evidence.py --profile r402
       - name: Upload redacted evidence
-        if: steps.scan.outcome == 'success' && steps.scan005r3.outcome == 'success' && steps.scan005r5a.outcome == 'success'
+        if: steps.scan.outcome == 'success' && steps.scan005r3.outcome == 'success' && steps.scan005r5a.outcome == 'success' && steps.scanr402.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: portal-browser-e2e
@@ -130,13 +144,21 @@ jobs:
             evidence/005r5a-run-meta.json
             evidence/005r5a-fixture-manifest.json
             evidence/005r5a-*.png
+            evidence/r402-e2e-results.json
+            evidence/r402-e2e-self-check.json
+            evidence/r402-viewport-results.json
+            evidence/r402-run-meta.json
+            evidence/r402-fixture-manifest.json
+            evidence/r402-perf-results.json
+            evidence/r402-*.png
             evidence/scan-summary.json
             evidence/scan-summary-005r3.json
             evidence/scan-summary-005r5a.json
+            evidence/scan-summary-r402.json
             frontend/.next/BUILD_ID
           if-no-files-found: error
       - name: Upload scan summaries only
-        if: always() && (steps.scan.outcome != 'success' || steps.scan005r3.outcome != 'success' || steps.scan005r5a.outcome != 'success')
+        if: always() && (steps.scan.outcome != 'success' || steps.scan005r3.outcome != 'success' || steps.scan005r5a.outcome != 'success' || steps.scanr402.outcome != 'success')
         uses: actions/upload-artifact@v4
         with:
           name: portal-browser-scan-summary
@@ -144,17 +166,20 @@ jobs:
             evidence/scan-summary.json
             evidence/scan-summary-005r3.json
             evidence/scan-summary-005r5a.json
+            evidence/scan-summary-r402.json
           if-no-files-found: warn
       - name: Fail if any suite or evidence scan failed
         if: always()
         run: |
-          echo "003=${{ steps.e2e003.outcome }} 005r3=${{ steps.e2e005r3.outcome }} 005r5a=${{ steps.e2e005r5a.outcome }} scan003=${{ steps.scan.outcome }} scan005r3=${{ steps.scan005r3.outcome }} scan005r5a=${{ steps.scan005r5a.outcome }}"
+          echo "003=${{ steps.e2e003.outcome }} 005r3=${{ steps.e2e005r3.outcome }} 005r5a=${{ steps.e2e005r5a.outcome }} r402=${{ steps.e2er402.outcome }} scan003=${{ steps.scan.outcome }} scan005r3=${{ steps.scan005r3.outcome }} scan005r5a=${{ steps.scan005r5a.outcome }} scanr402=${{ steps.scanr402.outcome }}"
           test "${{ steps.e2e003.outcome }}" = success
           test "${{ steps.e2e005r3.outcome }}" = success
           test "${{ steps.e2e005r5a.outcome }}" = success
+          test "${{ steps.e2er402.outcome }}" = success
           test "${{ steps.scan.outcome }}" = success
           test "${{ steps.scan005r3.outcome }}" = success
           test "${{ steps.scan005r5a.outcome }}" = success
+          test "${{ steps.scanr402.outcome }}" = success
 
   tls:
     runs-on: ubuntu-latest

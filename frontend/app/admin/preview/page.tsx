@@ -71,15 +71,17 @@ export default async function AdminPreviewPage({
         icp: payload.icp,
         copyright: payload.copyright,
         workspaceUrl: null,
+        layout: payload.layout,
       }}
       currentPath={route}
+      previewMode
     >
       <div className="site-wrap" style={{ paddingTop: 16 }}>
-        <p className="banner">
-          鉴权预览 · {payload.siteId} r{payload.revision} · {payload.state} · 草稿不会进入公开缓存或搜索引擎。
+        <p className="banner" data-preview-inert="true">
+          鉴权预览 · {payload.siteId} r{payload.revision} · {payload.state} · 草稿不会进入公开缓存或搜索引擎；预览中的 CTA、导航与表单均不可交互。
         </p>
       </div>
-      <Blocks blocks={payload.page.blocks} media={payload.media} />
+      <Blocks blocks={payload.page.blocks} media={payload.media} locale={payload.locale} previewMode />
     </SiteChrome>
   );
 }

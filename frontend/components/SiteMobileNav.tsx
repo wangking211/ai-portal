@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { localeHref } from "@/lib/localeHref";
 
 type NavItem = { label: string; path: string };
+
+function isActive(path: string, currentPath: string): boolean {
+  if (path === "/") return currentPath === "/";
+  return currentPath === path || currentPath.startsWith(`${path.replace(/\/$/, "")}/`);
+}
 
 export function SiteMobileNav({
   brand,
@@ -23,15 +28,22 @@ export function SiteMobileNav({
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
 
+  const closeAndReturnFocus = useCallback(() => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const drawer = drawerRef.current;
     const focusable = drawer?.querySelectorAll<HTMLElement>("a, button");
     focusable?.[0]?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
+        event.preventDefault();
+        closeAndReturnFocus();
         return;
       }
       if (event.key !== "Tab" || !focusable || focusable.length === 0) return;
@@ -46,8 +58,11 @@ export function SiteMobileNav({
       }
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, closeAndReturnFocus]);
 
   return (
     <>
@@ -57,12 +72,13 @@ export function SiteMobileNav({
         type="button"
         aria-expanded={open}
         aria-controls={drawerId}
+        aria-label={open ? "关闭菜单" : "打开菜单"}
         onClick={() => setOpen((value) => !value)}
       >
         {open ? "关闭菜单" : "打开菜单"}
       </button>
       {open ? (
-        <div className="site-drawer-backdrop" onClick={() => setOpen(false)}>
+        <div className="site-drawer-backdrop" onClick={closeAndReturnFocus}>
           <div
             ref={drawerRef}
             id={drawerId}
@@ -72,18 +88,38 @@ export function SiteMobileNav({
             aria-label={`${brand} 导航`}
             onClick={(event) => event.stopPropagation()}
           >
+            <div className="site-drawer-head">
+              <strong>{brand}</strong>
+              <button type="button" className="site-drawer-close" aria-label="收起导航" onClick={closeAndReturnFocus}>
+                收起
+              </button>
+            </div>
             <nav aria-label="移动站点导航">
               {navigation.map((item) => (
                 <a
                   key={item.path}
                   href={localeHref(item.path, locale)}
-                  aria-current={item.path === currentPath ? "page" : undefined}
+                  aria-current={isActive(item.path, currentPath) ? "page" : undefined}
                   onClick={() => setOpen(false)}
                 >
                   {item.label}
                 </a>
               ))}
             </nav>
+            {mobileNav.length ? (
+              <nav className="site-drawer-quick" aria-label="移动快捷入口">
+                {mobileNav.slice(0, 4).map((item) => (
+                  <a
+                    key={item.path}
+                    href={localeHref(item.path, locale)}
+                    aria-current={isActive(item.path, currentPath) ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -92,7 +128,7 @@ export function SiteMobileNav({
           <a
             key={item.path}
             href={localeHref(item.path, locale)}
-            aria-current={item.path === currentPath || (item.path !== "/" && currentPath.startsWith(item.path)) ? "page" : undefined}
+            aria-current={isActive(item.path, currentPath) ? "page" : undefined}
           >
             {item.label}
           </a>
