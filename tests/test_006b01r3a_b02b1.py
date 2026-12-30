@@ -151,30 +151,32 @@ def test_b02b1_01_migration_upgrade_fresh_repeat_and_trigger_fence(tmp_path):
 
         apply_migrations(conn, kind="portal")
         assert "022_portal.sql" in {row[0] for row in conn.execute("SELECT filename FROM schema_migrations")}
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 22
-        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 12
-        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 39
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 14
+        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
+        assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '023_portal.sql'").fetchone()
         assert [row[1] for row in conn.execute("PRAGMA table_info(showcase_listings)")] == before_columns
         assert [tuple(row) for row in conn.execute("SELECT * FROM showcase_listings ORDER BY listing_id")] == before_rows
         migrations_once = [tuple(row) for row in conn.execute("SELECT filename, applied_at FROM schema_migrations ORDER BY filename")]
         apply_migrations(conn, kind="portal")
         assert [tuple(row) for row in conn.execute("SELECT filename, applied_at FROM schema_migrations ORDER BY filename")] == migrations_once
         assert [tuple(row) for row in conn.execute("SELECT * FROM showcase_listings ORDER BY listing_id")] == before_rows
-        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 12
+        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 14
 
     fresh = tmp_path / "fresh.sqlite"
     with closing(connect(fresh)) as conn:
         apply_migrations(conn, kind="portal")
         apply_migrations(conn, kind="portal")
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 22
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
         triggers = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
         assert {
             "r3a_showcase_insert_fence",
             "r3a_showcase_update_fence",
             "r3a_showcase_delete_fence",
         } <= triggers
-        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 12
-        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 39
+        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 14
+        assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
+        assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '023_portal.sql'").fetchone()
         _insert_listing(conn, listing_id="list-1", slug="work-one", state="published", title="作品一", summary="摘要", digest=_digest("a"), grant_ref="grant-l1", edit_version=3, revision_id="rev-1", work_id="work-1", published_at="2026-02-02T00:00:00Z")
         _insert_listing(conn, listing_id="list-2", slug="work-two", state="published", title="作品二", summary="摘要", digest=_digest("b"), grant_ref="grant-l2", edit_version=2, revision_id="rev-2", work_id="work-2", published_at="2026-02-03T00:00:00Z")
         conn.commit()

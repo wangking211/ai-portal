@@ -126,6 +126,8 @@ class ShowcaseStore:
         except sqlite3.IntegrityError as exc:
             # A failed INSERT must release its implicit transaction before lookups/other writers.
             self.conn.rollback()
+            if "showcase_source_grant_revoked" in str(exc):
+                raise ShowcaseConflict("source grant revoked") from exc
             existing = self.conn.execute(
                 """
                 SELECT * FROM showcase_listings
@@ -194,6 +196,11 @@ class ShowcaseStore:
                 write_audit(self.conn, commit=False, **audit)
             self.conn.commit()
             return updated
+        except sqlite3.IntegrityError as exc:
+            self.conn.rollback()
+            if "showcase_source_grant_revoked" in str(exc):
+                raise ShowcaseConflict("source grant revoked") from exc
+            raise
         except Exception:
             self.conn.rollback()
             raise

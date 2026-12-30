@@ -71,23 +71,36 @@ def main() -> int:
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN "
             "('r3a_showcase_insert_fence', 'r3a_showcase_update_fence', 'r3a_showcase_delete_fence')"
         ).fetchone()[0]
+        revocation_trigger_count = conn.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN "
+            "('r3a_showcase_revoked_grant_insert', 'r3a_showcase_revoked_grant_update')"
+        ).fetchone()[0]
+        receipt_table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'showcase_revocation_receipts'"
+        ).fetchone()
         conn.close()
         if (
             "021_portal.sql" not in applied
             or "022_portal.sql" not in applied
-            or migration_count != 22
-            or trigger_count != 12
+            or "023_portal.sql" not in applied
+            or migration_count != 23
+            or trigger_count != 14
             or showcase_trigger_count != 3
-            or table_count != 39
+            or revocation_trigger_count != 2
+            or not receipt_table
+            or table_count != 40
         ):
             print(
                 "migration/table/trigger fence mismatch:",
                 "021_portal.sql" in applied,
                 "022_portal.sql" in applied,
+                "023_portal.sql" in applied,
                 migration_count,
                 table_count,
                 trigger_count,
                 showcase_trigger_count,
+                revocation_trigger_count,
+                bool(receipt_table),
             )
             return 1
         seed = ContentStore(thread_connection(path))
