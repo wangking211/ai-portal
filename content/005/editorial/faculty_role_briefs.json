@@ -1,0 +1,66 @@
+[
+  {
+    "roleRef": "engineering-mentor",
+    "responsibilities": "评审需求、代码、测试、部署和答辩；确认个人贡献",
+    "verificationChecklist": "工程演示、可复现仓库、试讲",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  },
+  {
+    "roleRef": "industry-mentor",
+    "responsibilities": "定义专业业务任务、规范和验收；核实实践范围",
+    "verificationChecklist": "项目职责、行业实践证据、教学演示",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  },
+  {
+    "roleRef": "school-teacher",
+    "responsibilities": "确认适龄目标、教材范围、监督与评价；监护沟通",
+    "verificationChecklist": "学校授权、教学资格及试讲审核",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  },
+  {
+    "roleRef": "career-coach",
+    "responsibilities": "帮助设定职业目标、技能证据、作品集和面试复盘",
+    "verificationChecklist": "真实实践、职业辅导试讲和边界审核",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  },
+  {
+    "roleRef": "academic-mentor",
+    "responsibilities": "指导学术阅读、引用、跨文化学习与发展计划",
+    "verificationChecklist": "真实教育经历和教研工作证明、试讲",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  },
+  {
+    "roleRef": "enterprise-trainer",
+    "responsibilities": "明确岗位任务、训练基线、成效指标和审批风险",
+    "verificationChecklist": "真实岗位培训或业务改造证据",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  },
+  {
+    "roleRef": "faculty-coach",
+    "responsibilities": "指导课程设计、AI 教师配置、课堂安全和教研复盘",
+    "verificationChecklist": "课程设计案例和教师培训审核",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  },
+  {
+    "roleRef": "ai-course-tutor",
+    "responsibilities": "按已授权课程和知识版本引导学习、过程反馈、识别异常并转人工",
+    "verificationChecklist": "课程绑定、知识版本、负例测试、人工接管记录",
+    "isRealProfile": false,
+    "publicProfileAllowed": false,
+    "requiresOwnerReview": true
+  }
+]

@@ -14,7 +14,24 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-01-S01",
+        "title": "通识体验",
+        "goal": "一份 AI 辅助任务成果及核验、隐私检查表。",
+        "courseRefs": [
+          "GEN-101"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "ai-course-tutor",
+      "industry-mentor",
+      "career-coach"
+    ]
   },
   {
     "id": "PR-02",
@@ -36,7 +53,35 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-02-S01",
+        "title": "创意表达与素材",
+        "goal": "带资料出处的文章/方案与编辑记录。；三张统一视觉素材及来源记录。；30–60 秒原创或授权短视频及素材清单。；一套会议行动清单、报告和演示页。",
+        "courseRefs": [
+          "AIG-101",
+          "AIG-102",
+          "AIG-103",
+          "AIG-104"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-02-S02",
+        "title": "授权审核与综合创作",
+        "goal": "三件素材审核与改稿报告。；品牌内容包和真实制作过程。",
+        "courseRefs": [
+          "AIG-105",
+          "AIG-106"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "career-coach",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-03",
@@ -58,7 +103,45 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-03-S01",
+        "title": "基础与需求",
+        "goal": "一份 AI 辅助任务成果及核验、隐私检查表。；业务流程及试点设计。",
+        "courseRefs": [
+          "GEN-101",
+          "APP-101"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-03-S02",
+        "title": "助手构建与质量",
+        "goal": "可演示知识助手及题集。；可运行的业务工作流。；助手评估报告。",
+        "courseRefs": [
+          "APP-102",
+          "APP-103",
+          "APP-104"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-03-S03",
+        "title": "综合业务实训",
+        "goal": "知识助手或流程助手、测试、演示。",
+        "courseRefs": [
+          "APP-105"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "industry-mentor",
+      "ai-course-tutor",
+      "career-coach",
+      "enterprise-trainer"
+    ]
   },
   {
     "id": "PR-04",
@@ -82,7 +165,53 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-04-S01",
+        "title": "需求与模型开发",
+        "goal": "需求文档、流程图及验收清单。；可运行小工具与测试记录。",
+        "courseRefs": [
+          "FDE-201",
+          "FDE-202"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-04-S02",
+        "title": "知识工程与 Agent",
+        "goal": "授权知识问答服务、评测集及报告。；可运行工作流、失败测试和日志。",
+        "courseRefs": [
+          "FDE-203",
+          "FDE-204"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-04-S03",
+        "title": "集成、安全与评估",
+        "goal": "端到端应用、契约和演示。；测试报告、责任清单及回归套件。",
+        "courseRefs": [
+          "FDE-205",
+          "FDE-206"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-04-S04",
+        "title": "部署与交付",
+        "goal": "部署证据、回滚记录及运维手册。；可运行应用、测试、部署、项目验收、个人答辩。",
+        "courseRefs": [
+          "FDE-207",
+          "FDE-208"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-05",
@@ -108,7 +237,63 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-05-S01",
+        "title": "通识与编程预备",
+        "goal": "一份 AI 辅助任务成果及核验、隐私检查表。；可运行小程序、README、测试及 Git 提交。",
+        "courseRefs": [
+          "GEN-101",
+          "GEN-104"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-05-S02",
+        "title": "需求与模型开发",
+        "goal": "需求文档、流程图及验收清单。；可运行小工具与测试记录。",
+        "courseRefs": [
+          "FDE-201",
+          "FDE-202"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-05-S03",
+        "title": "知识工程与 Agent",
+        "goal": "授权知识问答服务、评测集及报告。；可运行工作流、失败测试和日志。",
+        "courseRefs": [
+          "FDE-203",
+          "FDE-204"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-05-S04",
+        "title": "集成、安全与评估",
+        "goal": "端到端应用、契约和演示。；测试报告、责任清单及回归套件。",
+        "courseRefs": [
+          "FDE-205",
+          "FDE-206"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-05-S05",
+        "title": "部署与交付",
+        "goal": "部署证据、回滚记录及运维手册。；可运行应用、测试、部署、项目验收、个人答辩。",
+        "courseRefs": [
+          "FDE-207",
+          "FDE-208"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-06",
@@ -125,7 +310,22 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-06-S01",
+        "title": "产品设计与运营实训",
+        "goal": "产品需求文档、原型、实验报告。",
+        "courseRefs": [
+          "APP-106"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "career-coach",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-07",
@@ -142,7 +342,22 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-07-S01",
+        "title": "小学安全启蒙",
+        "goal": "小组创意展与个人口头解释。",
+        "courseRefs": [
+          "SCH-101"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "school-teacher",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-08",
@@ -159,7 +374,22 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-08-S01",
+        "title": "初中科学探究",
+        "goal": "科学探究记录或模拟智能体及说明。",
+        "courseRefs": [
+          "SCH-102"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "school-teacher",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-09",
@@ -176,7 +406,22 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-09-S01",
+        "title": "高中研究性学习",
+        "goal": "研究报告、数据实验及展示。",
+        "courseRefs": [
+          "SCH-103"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "school-teacher",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-10",
@@ -197,7 +442,34 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-10-S01",
+        "title": "数字素养与内容表达",
+        "goal": "一份 AI 辅助任务成果及核验、隐私检查表。；带资料出处的文章/方案与编辑记录。；一套会议行动清单、报告和演示页。",
+        "courseRefs": [
+          "GEN-101",
+          "AIG-101",
+          "AIG-104"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-10-S02",
+        "title": "业务需求与电商实训",
+        "goal": "业务流程及试点设计。；商品内容包及客服助手原型。",
+        "courseRefs": [
+          "APP-101",
+          "VOC-101"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "industry-mentor",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-11",
@@ -220,7 +492,44 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-11-S01",
+        "title": "通识与业务需求",
+        "goal": "一份 AI 辅助任务成果及核验、隐私检查表。；业务流程及试点设计。",
+        "courseRefs": [
+          "GEN-101",
+          "APP-101"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-11-S02",
+        "title": "知识及智能体应用",
+        "goal": "可演示知识助手及题集。；可运行的业务工作流。；助手评估报告。",
+        "courseRefs": [
+          "APP-102",
+          "APP-103",
+          "APP-104"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-11-S03",
+        "title": "制造场景与综合交付",
+        "goal": "设备知识助手及模拟工单流程。；知识助手或流程助手、测试、演示。",
+        "courseRefs": [
+          "VOC-102",
+          "APP-105"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "industry-mentor",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-12",
@@ -238,7 +547,23 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-12-S01",
+        "title": "通识与科研实践",
+        "goal": "一份 AI 辅助任务成果及核验、隐私检查表。；研究计划、可复现记录及论文式报告。",
+        "courseRefs": [
+          "GEN-101",
+          "VOC-106"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "industry-mentor",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-13",
@@ -257,7 +582,40 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-13-S01",
+        "title": "学情诊断",
+        "goal": "诊断报告及学习计划。",
+        "courseRefs": [
+          "EXM-101"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-13-S02",
+        "title": "专题强化",
+        "goal": "错题档案、专题训练及复测。",
+        "courseRefs": [
+          "EXM-102"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-13-S03",
+        "title": "模拟与复盘",
+        "goal": "模拟报告、改进计划与复测。",
+        "courseRefs": [
+          "EXM-103"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "school-teacher",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-14",
@@ -278,7 +636,34 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-14-S01",
+        "title": "语言与学术阅读",
+        "goal": "本人语言样本、个人提升计划。；英文文献卡、阅读报告。",
+        "courseRefs": [
+          "INT-101",
+          "INT-102"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-14-S02",
+        "title": "表达、适应及项目",
+        "goal": "本人英文短论文、引用和修订记录。；角色扮演记录及适应计划。；自有项目作品、英文报告与答辩。",
+        "courseRefs": [
+          "INT-103",
+          "INT-104",
+          "INT-105"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "academic-mentor",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-15",
@@ -300,7 +685,43 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-15-S01",
+        "title": "语言与学术阅读",
+        "goal": "本人语言样本、个人提升计划。；英文文献卡、阅读报告。",
+        "courseRefs": [
+          "INT-101",
+          "INT-102"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-15-S02",
+        "title": "表达、适应及项目",
+        "goal": "本人英文短论文、引用和修订记录。；角色扮演记录及适应计划。；自有项目作品、英文报告与答辩。",
+        "courseRefs": [
+          "INT-103",
+          "INT-104",
+          "INT-105"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-15-S03",
+        "title": "留学规划与材料核验",
+        "goal": "院校比较草案、真实档案及申请计划。",
+        "courseRefs": [
+          "INT-106"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "academic-mentor",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-16",
@@ -317,7 +738,22 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-16-S01",
+        "title": "教学安全与 AI 研修",
+        "goal": "备课包、示范课、量规、安全检查。",
+        "courseRefs": [
+          "TCH-101"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "faculty-coach",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-17",
@@ -337,7 +773,33 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-17-S01",
+        "title": "素养与课程开发",
+        "goal": "备课包、示范课、量规、安全检查。；完整单元教学包、老师配置、测试集。",
+        "courseRefs": [
+          "TCH-101",
+          "TCH-102"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-17-S02",
+        "title": "督学与讲师共创",
+        "goal": "助教督学规则、模拟班级报告和接管记录。；课程提案、试讲、资源授权与审核记录。",
+        "courseRefs": [
+          "TCH-103",
+          "TCH-104"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "faculty-coach",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-18",
@@ -354,7 +816,22 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-18-S01",
+        "title": "岗位实践与成效复盘",
+        "goal": "岗位应用原型、试点报告与操作规范。",
+        "courseRefs": [
+          "ENT-101"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "enterprise-trainer",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-19",
@@ -372,7 +849,31 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-19-S01",
+        "title": "岗位实践",
+        "goal": "岗位应用原型、试点报告与操作规范。",
+        "courseRefs": [
+          "ENT-101"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-19-S02",
+        "title": "场景战略与治理",
+        "goal": "AI 试点路线图及评审记录。",
+        "courseRefs": [
+          "ENT-102"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "enterprise-trainer",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-20",
@@ -392,7 +893,33 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-20-S01",
+        "title": "岗位实践与治理",
+        "goal": "岗位应用原型、试点报告与操作规范。；AI 试点路线图及评审记录。",
+        "courseRefs": [
+          "ENT-101",
+          "ENT-102"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-20-S02",
+        "title": "数字员工与人才运营",
+        "goal": "数字员工运行包、操作权限及试点报告。；岗位培养方案、评价量规、试点报表。",
+        "courseRefs": [
+          "ENT-103",
+          "ENT-104"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "enterprise-trainer",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-21",
@@ -410,7 +937,32 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-21-S01",
+        "title": "通识准备",
+        "goal": "一份 AI 辅助任务成果及核验、隐私检查表。",
+        "courseRefs": [
+          "GEN-101"
+        ],
+        "required": true
+      },
+      {
+        "id": "PR-21-S02",
+        "title": "职业作品集与面试",
+        "goal": "真实作品集、岗位地图和模拟面试记录。",
+        "courseRefs": [
+          "CAR-101"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "industry-mentor",
+      "ai-course-tutor",
+      "career-coach"
+    ]
   },
   {
     "id": "PR-22",
@@ -430,7 +982,49 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-22-S01",
+        "title": "数学选修",
+        "goal": "前后测、解题过程及错因档案。",
+        "courseRefs": [
+          "SCH-201"
+        ],
+        "required": false
+      },
+      {
+        "id": "PR-22-S02",
+        "title": "语文选修",
+        "goal": "阅读笔记、自写文本、修订说明。",
+        "courseRefs": [
+          "SCH-202"
+        ],
+        "required": false
+      },
+      {
+        "id": "PR-22-S03",
+        "title": "英语选修",
+        "goal": "听说记录、短文及前后测。",
+        "courseRefs": [
+          "SCH-203"
+        ],
+        "required": false
+      },
+      {
+        "id": "PR-22-S04",
+        "title": "科学选修",
+        "goal": "观察表、图表、实验报告。",
+        "courseRefs": [
+          "SCH-204"
+        ],
+        "required": false
+      }
+    ],
+    "facultyRoleRefs": [
+      "school-teacher",
+      "ai-course-tutor"
+    ]
   },
   {
     "id": "PR-23",
@@ -447,6 +1041,21 @@
     "sourceProgramId": null,
     "sourceRevision": null,
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "stages": [
+      {
+        "id": "PR-23-S01",
+        "title": "多 Agent 高级实训",
+        "goal": "多 Agent 工作包和运行证据。",
+        "courseRefs": [
+          "FDE-209"
+        ],
+        "required": true
+      }
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "ai-course-tutor"
+    ]
   }
 ]

@@ -1,0 +1,913 @@
+[
+  {
+    "siteId": "education",
+    "proposedHost": "mizhike.com",
+    "brand": "Mizhike 知习行人才发展",
+    "status": "draft_only",
+    "solutionKey": "solution-education",
+    "heroTitle": "从 AI 学习到人才发展，让能力转化为真实成果",
+    "heroLead": "面向学校、教育机构、企业与个人，探索 AI 课程、实践培养、成长规划和智能运营的组合方案。",
+    "audience": "高校与职校、中小学与家长、企业与培训机构、个人学习者",
+    "challenges": [
+      "课程与实际应用脱节",
+      "学习成果缺乏持续证据",
+      "分散的教学和运营工具重复建设"
+    ],
+    "journey": [
+      {
+        "title": "确定培养目标",
+        "description": "按人群、行业、学习阶段选择适合的培养方向"
+      },
+      {
+        "title": "组合课程与服务",
+        "description": "按阶段安排通识、实训、测评和 AI 辅导"
+      },
+      {
+        "title": "形成项目与能力证据",
+        "description": "通过可核验的实践作品和评价量规记录成长"
+      },
+      {
+        "title": "持续优化",
+        "description": "依据学习反馈调整下一阶段目标，机构复盘运营指标"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-01",
+      "PR-04",
+      "PR-18"
+    ],
+    "programRefs": [
+      "PR-01",
+      "PR-02",
+      "PR-03",
+      "PR-04",
+      "PR-05",
+      "PR-06",
+      "PR-07",
+      "PR-08",
+      "PR-09",
+      "PR-10",
+      "PR-11",
+      "PR-12",
+      "PR-13",
+      "PR-14",
+      "PR-15",
+      "PR-16",
+      "PR-17",
+      "PR-18",
+      "PR-19",
+      "PR-20",
+      "PR-21",
+      "PR-22",
+      "PR-23"
+    ],
+    "productRefs": [
+      "ai-platform",
+      "mind-os",
+      "reading-intelligence",
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "career-platform",
+      "ai-talent",
+      "content-intelligence",
+      "skillseekers",
+      "device-control",
+      "robot"
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "industry-mentor",
+      "school-teacher",
+      "career-coach",
+      "academic-mentor",
+      "enterprise-trainer",
+      "faculty-coach",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "培养路线图",
+      "课程与项目规划",
+      "阶段学习评价",
+      "机构试点方案"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#123665",
+        "#2563EB",
+        "#F5F8FC"
+      ],
+      "imagery": "真实学习空间、企业协作与项目研讨，采用已授权摄影或明确标记为场景示意的原创视觉",
+      "layout": "首页以人群入口为主，产品矩阵放在方案之后"
+    },
+    "faq": [
+      {
+        "question": "不同业务官网如何选择？",
+        "answer": "按学习者身份及目标选择入口；共享课程按权威目录展示，服务内容以核验后的方案为准。"
+      },
+      {
+        "question": "是否可以直接报名？",
+        "answer": "待真实班期、价格、权益和入口确认后开放；此前可使用已审批的咨询方式。"
+      }
+    ],
+    "seo": {
+      "title": "从 AI 学习到人才发展，让能力转化为真实成果 | Mizhike 知习行人才发展",
+      "description": "面向学校、教育机构、企业与个人，探索 AI 课程、实践培养、成长规划和智能运营的组合方案。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "咨询培养方案",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  },
+  {
+    "siteId": "ai-engineer",
+    "proposedHost": "engineer.mizhike.com",
+    "brand": "知习行 AI 工程师学院",
+    "status": "draft_only",
+    "solutionKey": "solution-ai-engineer",
+    "heroTitle": "从 AI 应用开发到工程交付",
+    "heroLead": "围绕需求、LLM、RAG、Agent、安全评估与部署开展分阶段工程实训，以可运行项目验证能力。",
+    "audience": "软件工程学生、开发人员、技术转型者",
+    "challenges": [
+      "会调用模型但缺少工程完整性",
+      "知识检索与智能体缺少评估",
+      "项目难以交付和复现"
+    ],
+    "journey": [
+      {
+        "title": "需求与架构",
+        "description": "定义角色、业务流程、接口、许可和验收"
+      },
+      {
+        "title": "实现与集成",
+        "description": "完成模型、RAG、工具调用及应用 UI"
+      },
+      {
+        "title": "安全评估",
+        "description": "验证权限、异常、成本及回答依据"
+      },
+      {
+        "title": "部署与答辩",
+        "description": "交付代码、测试、部署文档及个人贡献证据"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-04",
+      "PR-05",
+      "PR-23"
+    ],
+    "programRefs": [
+      "PR-01",
+      "PR-04",
+      "PR-05",
+      "PR-23"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "career-platform",
+      "mind-os",
+      "reading-intelligence"
+    ],
+    "facultyRoleRefs": [
+      "engineering-mentor",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "可运行工程",
+      "接口合同及测试报告",
+      "部署与恢复说明",
+      "个人项目答辩材料"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#102843",
+        "#0A8795",
+        "#EFF5F8"
+      ],
+      "imagery": "真实开发工作站、工程图和授权代码界面；不虚构认证",
+      "layout": "能力路线图、工程项目、逐阶段课程大纲"
+    },
+    "faq": [
+      {
+        "question": "零基础可以参加吗？",
+        "answer": "先评估电脑操作及编程基础，可参考 PR-05 衔接路线；实际班型待审核。"
+      },
+      {
+        "question": "能获得就业保证吗？",
+        "answer": "不承诺就业；以完成实践、技能评估和职业发展建议为目标。"
+      }
+    ],
+    "seo": {
+      "title": "从 AI 应用开发到工程交付 | 知习行 AI 工程师学院",
+      "description": "围绕需求、LLM、RAG、Agent、安全评估与部署开展分阶段工程实训，以可运行项目验证能力。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "咨询培养方案",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  },
+  {
+    "siteId": "college-talent",
+    "proposedHost": "college.mizhike.com",
+    "brand": "知习行高校与职教人才学院",
+    "status": "draft_only",
+    "solutionKey": "solution-college-talent",
+    "heroTitle": "让 AI 进入专业课程、实训项目和人才培养全过程",
+    "heroLead": "面向大中专院校，按制造、电商、软件、科研等专业方向组织课程、企业场景项目与评价。",
+    "audience": "高校、职业院校、中职学校、专业负责人及校企合作团队",
+    "challenges": [
+      "通识与专业课程缺乏衔接",
+      "实训缺少产业任务和交付标准",
+      "师资与教学评价难规模化"
+    ],
+    "journey": [
+      {
+        "title": "专业需求调研",
+        "description": "选择现有专业和典型岗位任务"
+      },
+      {
+        "title": "课程与项目共建",
+        "description": "组合通识、专业融合课和实训项目"
+      },
+      {
+        "title": "AI 教学协作",
+        "description": "教师主导教学，AI 辅助备课、问答和学习反馈"
+      },
+      {
+        "title": "成果验收",
+        "description": "按量规评价知识、技能、项目、个人贡献"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-10",
+      "PR-11",
+      "PR-12"
+    ],
+    "programRefs": [
+      "PR-01",
+      "PR-03",
+      "PR-10",
+      "PR-11",
+      "PR-12",
+      "PR-21"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "assessment",
+      "career-platform",
+      "mind-os"
+    ],
+    "facultyRoleRefs": [
+      "industry-mentor",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "专业培养方案",
+      "课程大纲与实训任务",
+      "教师研修安排建议",
+      "专业成果评价方案"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#154F5B",
+        "#0D9488",
+        "#F0F8F6"
+      ],
+      "imagery": "实验室、专业实训、校园研讨真实授权图片",
+      "layout": "专业场景入口和校企共建流程优先"
+    },
+    "faq": [
+      {
+        "question": "是否要另建学习平台？",
+        "answer": "优先接入 AICourse、DeepTutor、RI 等现有能力，按院校系统与授权范围明确接口。"
+      },
+      {
+        "question": "教师是否需要改造全部课程？",
+        "answer": "先选一门试点课程与典型项目，验收后逐步扩展。"
+      }
+    ],
+    "seo": {
+      "title": "让 AI 进入专业课程、实训项目和人才培养全过程 | 知习行高校与职教人才学院",
+      "description": "面向大中专院校，按制造、电商、软件、科研等专业方向组织课程、企业场景项目与评价。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "咨询培养方案",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  },
+  {
+    "siteId": "youth-ai",
+    "proposedHost": "youth.mizhike.com",
+    "brand": "知习行青少年 AI 学院",
+    "status": "draft_only",
+    "solutionKey": "solution-youth-ai",
+    "heroTitle": "在老师与家长的陪伴下，安全探索 AI 与科学",
+    "heroLead": "按小学、初中、高中规划 AI 素养、科学探究和学科学练；强调独立思考、证据、监护及适龄保护。",
+    "audience": "中小学、教师、监护人",
+    "challenges": [
+      "工具使用与适龄规范缺乏衔接",
+      "学生可能过度依赖生成答案",
+      "家庭与学校需要可解释的反馈"
+    ],
+    "journey": [
+      {
+        "title": "确定适龄目标",
+        "description": "教师或监护人确认学段、材料和学习规则"
+      },
+      {
+        "title": "探索与自主完成",
+        "description": "教师提供任务，学生先尝试，AI 按阶梯提示"
+      },
+      {
+        "title": "作品与过程评价",
+        "description": "教师核验独立贡献、隐私、安全和学习证据"
+      },
+      {
+        "title": "反馈与调整",
+        "description": "提供面向监护人的必要学习反馈，不公开未成年资料"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-07",
+      "PR-08",
+      "PR-09",
+      "PR-22"
+    ],
+    "programRefs": [
+      "PR-07",
+      "PR-08",
+      "PR-09",
+      "PR-13",
+      "PR-22"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "reading-intelligence"
+    ],
+    "facultyRoleRefs": [
+      "school-teacher",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "适龄课程设计",
+      "教师监督实践任务",
+      "分步学习反馈",
+      "监护人沟通机制"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#185D59",
+        "#EAA54C",
+        "#FFF8EE"
+      ],
+      "imagery": "教师指导下的课堂和科创实验，避免可识别真实未成年人肖像；使用自制场景图示",
+      "layout": "按学段组织入口，监护人咨询贯穿而非刺激学生注册"
+    },
+    "faq": [
+      {
+        "question": "AI 会代写作业吗？",
+        "answer": "方案要求学生先独立完成，AI 仅提示、解释和复盘，教师保留评价权。"
+      },
+      {
+        "question": "学生作品会自动公开吗？",
+        "answer": "不会；本轮明确关闭未成年人作品公开展示。"
+      }
+    ],
+    "seo": {
+      "title": "在老师与家长的陪伴下，安全探索 AI 与科学 | 知习行青少年 AI 学院",
+      "description": "按小学、初中、高中规划 AI 素养、科学探究和学科学练；强调独立思考、证据、监护及适龄保护。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "监护人咨询",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  },
+  {
+    "siteId": "career-skills",
+    "proposedHost": "skills.mizhike.com",
+    "brand": "知习行职业技能学院",
+    "status": "draft_only",
+    "solutionKey": "solution-career-skills",
+    "heroTitle": "用真实能力、项目证据和持续学习规划职业发展",
+    "heroLead": "从岗位探索、AI 工具技能到项目作品集、面试练习，构建有证据的个人成长路径。",
+    "audience": "高校学生、求职者、职场能力提升者",
+    "challenges": [
+      "学习内容与岗位需求脱节",
+      "作品集难证明个人贡献",
+      "缺少持续的成长反馈"
+    ],
+    "journey": [
+      {
+        "title": "发现目标",
+        "description": "结合真实岗位要求和兴趣整理能力目标"
+      },
+      {
+        "title": "能力补强",
+        "description": "选择通识、应用与职业课程"
+      },
+      {
+        "title": "作品证据",
+        "description": "按真实贡献、权限和验收整理项目材料"
+      },
+      {
+        "title": "面试与复盘",
+        "description": "模拟面试并形成后续学习计划"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-21",
+      "PR-02",
+      "PR-03"
+    ],
+    "programRefs": [
+      "PR-01",
+      "PR-02",
+      "PR-03",
+      "PR-06",
+      "PR-21"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "assessment",
+      "career-platform"
+    ],
+    "facultyRoleRefs": [
+      "career-coach",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "岗位能力差距清单",
+      "学习计划",
+      "个人作品集规划",
+      "面试复盘"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#293262",
+        "#6366F1",
+        "#F6F5FF"
+      ],
+      "imagery": "真实青年学习及项目展示场景，作品仅用匿名合成样例作内部预览",
+      "layout": "职业目标、技能路径、项目实践、成长服务"
+    },
+    "faq": [
+      {
+        "question": "是否保证找到工作？",
+        "answer": "不保证就业或收入，重点为职业探索、能力训练及作品证据。"
+      },
+      {
+        "question": "项目成果如何展示？",
+        "answer": "仅在真实权利人授权及平台安全门禁通过后公开。"
+      }
+    ],
+    "seo": {
+      "title": "用真实能力、项目证据和持续学习规划职业发展 | 知习行职业技能学院",
+      "description": "从岗位探索、AI 工具技能到项目作品集、面试练习，构建有证据的个人成长路径。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "咨询培养方案",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  },
+  {
+    "siteId": "global-education",
+    "proposedHost": "global.mizhike.com",
+    "brand": "知习行国际教育学院",
+    "status": "draft_only",
+    "solutionKey": "solution-global-education",
+    "heroTitle": "从留学准备到海外学习适应，持续培养学术与独立学习能力",
+    "heroLead": "围绕语言沟通、学术阅读、研究写作、跨文化协作、项目实践和长期成长规划提供服务设计。",
+    "audience": "计划出国留学的学生及家长、国际教育机构、大学新生",
+    "challenges": [
+      "申请准备与实际学术能力脱节",
+      "国际学习缺少长期适应支持",
+      "信息更新与学术诚信难核验"
+    ],
+    "journey": [
+      {
+        "title": "规划与诊断",
+        "description": "梳理兴趣、语言、学业和预算；核验院校官方信息"
+      },
+      {
+        "title": "语言与学术衔接",
+        "description": "训练阅读、表达、引用及独立写作"
+      },
+      {
+        "title": "跨文化与项目实践",
+        "description": "通过团队与个人研究任务练习沟通和证据表达"
+      },
+      {
+        "title": "持续成长",
+        "description": "结合实际学校要求制定阶段计划、学习支持及复盘"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-14",
+      "PR-15"
+    ],
+    "programRefs": [
+      "PR-14",
+      "PR-15"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "assessment",
+      "career-platform"
+    ],
+    "facultyRoleRefs": [
+      "academic-mentor",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "个性化准备路线",
+      "学术阅读写作练习",
+      "跨文化任务与学习档案",
+      "阶段成长计划"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#24366D",
+        "#5468B1",
+        "#F7F6F2"
+      ],
+      "imagery": "校园公共学习空间、研究交流与书籍；不使用未经许可的院校标识或录取证明",
+      "layout": "成长时间线而非录取营销；可链接详细培养项目"
+    },
+    "faq": [
+      {
+        "question": "是否保证录取或签证？",
+        "answer": "不保证；院校、申请和签证要求须核验官方最新信息，最终决定由相关机构作出。"
+      },
+      {
+        "question": "AI 可以代写申请或学术作品吗？",
+        "answer": "不代写；以规划、核验、反馈和本人独立完成为原则。"
+      }
+    ],
+    "seo": {
+      "title": "从留学准备到海外学习适应，持续培养学术与独立学习能力 | 知习行国际教育学院",
+      "description": "围绕语言沟通、学术阅读、研究写作、跨文化协作、项目实践和长期成长规划提供服务设计。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "咨询培养方案",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  },
+  {
+    "siteId": "enterprise-ai",
+    "proposedHost": "enterprise.mizhike.com",
+    "brand": "知习行企业 AI 人才学院",
+    "status": "draft_only",
+    "solutionKey": "solution-enterprise-ai",
+    "heroTitle": "以岗位任务为起点，推动企业 AI 能力建设与组织效率提升",
+    "heroLead": "从场景诊断、岗位赋能、数字员工到人才培养运营，按可核验成效和风险控制开展试点。",
+    "audience": "企业管理者、人力资源、业务部门及培训负责人",
+    "challenges": [
+      "培训与岗位任务脱节",
+      "数字员工缺少权限及审批治理",
+      "价值难量化"
+    ],
+    "journey": [
+      {
+        "title": "诊断与目标",
+        "description": "确定岗位、任务基线、数据权限和试点目标"
+      },
+      {
+        "title": "培训与流程试点",
+        "description": "设计岗位任务与可控的 AI 应用原型"
+      },
+      {
+        "title": "数字员工与评价",
+        "description": "定义人机边界、人工接管及质量成本指标"
+      },
+      {
+        "title": "持续运营",
+        "description": "以真实过程证据和指标复盘，决定下一阶段范围"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-18",
+      "PR-19",
+      "PR-20"
+    ],
+    "programRefs": [
+      "PR-03",
+      "PR-18",
+      "PR-19",
+      "PR-20"
+    ],
+    "productRefs": [
+      "ai-talent",
+      "assessment",
+      "ai-course",
+      "mind-os",
+      "career-platform"
+    ],
+    "facultyRoleRefs": [
+      "enterprise-trainer",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "场景价值矩阵",
+      "岗位赋能方案",
+      "数字员工试点设计",
+      "效果与风险复盘"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#152F48",
+        "#1685B1",
+        "#EFF4F7"
+      ],
+      "imagery": "商务会议、真实工作场景和中性业务流程图，避免虚构业绩数据",
+      "layout": "按客户场景、方案交付和实施方法阅读"
+    },
+    "faq": [
+      {
+        "question": "可以完全代替员工吗？",
+        "answer": "以减少重复工作为目标，风险高、重要或不确定的决策需要人工审批。"
+      },
+      {
+        "question": "如何评估价值？",
+        "answer": "先记录任务质量、人工工时、成本和异常，再以同口径对照试点结果。"
+      }
+    ],
+    "seo": {
+      "title": "以岗位任务为起点，推动企业 AI 能力建设与组织效率提升 | 知习行企业 AI 人才学院",
+      "description": "从场景诊断、岗位赋能、数字员工到人才培养运营，按可核验成效和风险控制开展试点。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "咨询培养方案",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  },
+  {
+    "siteId": "educator-ai",
+    "proposedHost": "educator.mizhike.com",
+    "brand": "知习行 AI 教师发展中心",
+    "status": "draft_only",
+    "solutionKey": "solution-educator-ai",
+    "heroTitle": "让教师将 AI 转化为可验证的教学能力",
+    "heroLead": "围绕备课、课程开发、AI 教师、助教督学和教学运营，培养能设计、使用和评价 AI 的教师。",
+    "audience": "学校教师、培训讲师、教研人员及教育机构负责人",
+    "challenges": [
+      "工具使用缺少教学设计",
+      "AI 答疑缺乏知识版本和接管",
+      "教学运营需要更高效率"
+    ],
+    "journey": [
+      {
+        "title": "理解与安全",
+        "description": "学习模型能力边界、教学伦理和数据授权"
+      },
+      {
+        "title": "课程开发",
+        "description": "设计目标、知识、互动任务和评价量规"
+      },
+      {
+        "title": "教学试点",
+        "description": "设置 AI 教师角色、助教提示、教师接管和过程记录"
+      },
+      {
+        "title": "教研复盘",
+        "description": "基于课堂过程与学习证据开展共同改进"
+      }
+    ],
+    "featuredProgramRefs": [
+      "PR-16",
+      "PR-17"
+    ],
+    "programRefs": [
+      "PR-16",
+      "PR-17"
+    ],
+    "productRefs": [
+      "ai-course",
+      "deeptutor-platform",
+      "reading-intelligence",
+      "mind-os",
+      "assessment"
+    ],
+    "facultyRoleRefs": [
+      "faculty-coach",
+      "ai-course-tutor"
+    ],
+    "deliverables": [
+      "教学设计与课程草稿",
+      "AI 教师知识绑定方案",
+      "AI 课堂试点与复盘",
+      "共创与持续教研机制"
+    ],
+    "visualDirection": {
+      "palette": [
+        "#1C5A51",
+        "#0F9B84",
+        "#F2FAF6"
+      ],
+      "imagery": "教师研讨、课程设计和课堂教学素材，采用获准照片或示意图",
+      "layout": "课程研修、教学工作流、教研成果、机构合作"
+    },
+    "faq": [
+      {
+        "question": "是否需要老师具备编程能力？",
+        "answer": "根据所选研修路径安排，基础研修侧重教学目标与工具规范。"
+      },
+      {
+        "question": "AI 的反馈能否替代正式评分？",
+        "answer": "不能直接替代教师或机构的正式决定，评分需按量规和权限复核。"
+      }
+    ],
+    "seo": {
+      "title": "让教师将 AI 转化为可验证的教学能力 | 知习行 AI 教师发展中心",
+      "description": "围绕备课、课程开发、AI 教师、助教督学和教学运营，培养能设计、使用和评价 AI 的教师。"
+    },
+    "blocks": [
+      "hero",
+      "audience",
+      "challenges",
+      "journey",
+      "program_cards",
+      "product_cards",
+      "faculty_role_cards",
+      "deliverables",
+      "faq",
+      "consult_cta"
+    ],
+    "cta": {
+      "label": "咨询培养方案",
+      "action": "existing_approved_consult_route",
+      "enabled": false
+    },
+    "publicWorksEnabled": false,
+    "mediaApprovalRefs": [],
+    "requiresApproval": [
+      "content_owner",
+      "product_fact_owner",
+      "site_owner",
+      "media_rights",
+      "route_and_release_gate"
+    ]
+  }
+]

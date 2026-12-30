@@ -14,25 +14,45 @@
         "id": "GEN-101-M01",
         "title": "AI 概念与典型应用",
         "hours": 2.0,
-        "summary": "区分规则系统、机器学习、生成式 AI；完成应用分类卡"
+        "summary": "区分规则系统、机器学习、生成式 AI；完成应用分类卡",
+        "objectives": [
+          "区分规则系统、机器学习、生成式 AI",
+          "完成应用分类卡"
+        ],
+        "practice": "完成并记录：完成应用分类卡；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-101-M02",
         "title": "提示与迭代",
         "hours": 2.0,
-        "summary": "设计角色、任务、上下文、格式和评价条件；对比三版回答"
+        "summary": "设计角色、任务、上下文、格式和评价条件；对比三版回答",
+        "objectives": [
+          "设计角色、任务、上下文、格式和评价条件",
+          "对比三版回答"
+        ],
+        "practice": "完成并记录：对比三版回答；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-101-M03",
         "title": "事实核验与工具选择",
         "hours": 2.0,
-        "summary": "核对引用、交叉验证及模型局限；制作核验记录"
+        "summary": "核对引用、交叉验证及模型局限；制作核验记录",
+        "objectives": [
+          "核对引用、交叉验证及模型局限",
+          "制作核验记录"
+        ],
+        "practice": "完成并记录：制作核验记录；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-101-M04",
         "title": "隐私版权与应用挑战",
         "hours": 2.0,
-        "summary": "识别敏感信息和授权风险；完成个人应用任务"
+        "summary": "识别敏感信息和授权风险；完成个人应用任务",
+        "objectives": [
+          "识别敏感信息和授权风险",
+          "完成个人应用任务"
+        ],
+        "practice": "完成并记录：完成个人应用任务；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "一份 AI 辅助任务成果及核验、隐私检查表。",
@@ -48,7 +68,22 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础",
+    "stage": "通用素养",
+    "objectives": [
+      "一份 AI 辅助任务成果及核验、隐私检查表。",
+      "能解释两项限制；提供可查依据；无敏感信息泄漏。"
+    ],
+    "relatedProgramRefs": [
+      "PR-01",
+      "PR-03",
+      "PR-05",
+      "PR-10",
+      "PR-11",
+      "PR-12",
+      "PR-21"
+    ]
   },
   {
     "id": "GEN-102",
@@ -65,25 +100,41 @@
         "id": "GEN-102-M01",
         "title": "学习目标与诊断",
         "hours": 2.0,
-        "summary": "建立可衡量目标与一周学习计划"
+        "summary": "建立可衡量目标与一周学习计划",
+        "objectives": [
+          "建立可衡量目标与一周学习计划"
+        ],
+        "practice": "完成并记录：建立可衡量目标与一周学习计划；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-102-M02",
         "title": "知识整理与阅读",
         "hours": 2.0,
-        "summary": "使用授权文本创建知识卡和关联图"
+        "summary": "使用授权文本创建知识卡和关联图",
+        "objectives": [
+          "使用授权文本创建知识卡和关联图"
+        ],
+        "practice": "完成并记录：使用授权文本创建知识卡和关联图；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-102-M03",
         "title": "主动回忆与错题",
         "hours": 2.0,
-        "summary": "设计检索练习及错因记录"
+        "summary": "设计检索练习及错因记录",
+        "objectives": [
+          "设计检索练习及错因记录"
+        ],
+        "practice": "完成并记录：设计检索练习及错因记录；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-102-M04",
         "title": "复盘与调整",
         "hours": 2.0,
-        "summary": "比较计划完成证据并调整下一周计划"
+        "summary": "比较计划完成证据并调整下一周计划",
+        "objectives": [
+          "比较计划完成证据并调整下一周计划"
+        ],
+        "practice": "完成并记录：比较计划完成证据并调整下一周计划；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "一周学习计划、知识卡、练习记录及复盘。",
@@ -99,7 +150,14 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础",
+    "stage": "通用素养",
+    "objectives": [
+      "一周学习计划、知识卡、练习记录及复盘。",
+      "目标具体；卡片引用可查；能脱离 AI 解释知识。"
+    ],
+    "relatedProgramRefs": []
   },
   {
     "id": "GEN-103",
@@ -116,25 +174,41 @@
         "id": "GEN-103-M01",
         "title": "数据类型及质量",
         "hours": 3.0,
-        "summary": "识别缺失、重复、异常并保留清洗规则"
+        "summary": "识别缺失、重复、异常并保留清洗规则",
+        "objectives": [
+          "识别缺失、重复、异常并保留清洗规则"
+        ],
+        "practice": "完成并记录：识别缺失、重复、异常并保留清洗规则；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-103-M02",
         "title": "描述统计与图表",
         "hours": 3.0,
-        "summary": "计算汇总并选合适图表"
+        "summary": "计算汇总并选合适图表",
+        "objectives": [
+          "计算汇总并选合适图表"
+        ],
+        "practice": "完成并记录：计算汇总并选合适图表；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-103-M03",
         "title": "AI 分析与验证",
         "hours": 3.0,
-        "summary": "对比公式与模型输出，识别关联非因果"
+        "summary": "对比公式与模型输出，识别关联非因果",
+        "objectives": [
+          "对比公式与模型输出，识别关联非因果"
+        ],
+        "practice": "完成并记录：对比公式与模型输出，识别关联非因果；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-103-M04",
         "title": "分析叙事与展示",
         "hours": 3.0,
-        "summary": "写带限制条件的数据简报"
+        "summary": "写带限制条件的数据简报",
+        "objectives": [
+          "写带限制条件的数据简报"
+        ],
+        "practice": "完成并记录：写带限制条件的数据简报；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "一份可复算数据报告。",
@@ -150,7 +224,14 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础",
+    "stage": "通用素养",
+    "objectives": [
+      "一份可复算数据报告。",
+      "清洗步骤可复现；图表单位明确；结论不夸大。"
+    ],
+    "relatedProgramRefs": []
   },
   {
     "id": "GEN-104",
@@ -167,25 +248,44 @@
         "id": "GEN-104-M01",
         "title": "Python 基础",
         "hours": 4.0,
-        "summary": "变量、集合、函数、错误处理；完成数据处理脚本"
+        "summary": "变量、集合、函数、错误处理；完成数据处理脚本",
+        "objectives": [
+          "变量、集合、函数、错误处理",
+          "完成数据处理脚本"
+        ],
+        "practice": "完成并记录：完成数据处理脚本；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-104-M02",
         "title": "文件与数据格式",
         "hours": 4.0,
-        "summary": "JSON/CSV 读写、校验及测试"
+        "summary": "JSON/CSV 读写、校验及测试",
+        "objectives": [
+          "JSON/CSV 读写、校验及测试"
+        ],
+        "practice": "完成并记录：JSON/CSV 读写、校验及测试；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-104-M03",
         "title": "HTTP 与 API",
         "hours": 4.0,
-        "summary": "请求、状态码、超时、密钥环境变量；调用测试接口"
+        "summary": "请求、状态码、超时、密钥环境变量；调用测试接口",
+        "objectives": [
+          "请求、状态码、超时、密钥环境变量",
+          "调用测试接口"
+        ],
+        "practice": "完成并记录：调用测试接口；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "GEN-104-M04",
         "title": "Git 与调试",
         "hours": 4.0,
-        "summary": "分支、提交、日志与最小测试；提交可运行仓库"
+        "summary": "分支、提交、日志与最小测试；提交可运行仓库",
+        "objectives": [
+          "分支、提交、日志与最小测试",
+          "提交可运行仓库"
+        ],
+        "practice": "完成并记录：提交可运行仓库；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可运行小程序、README、测试及 Git 提交。",
@@ -201,7 +301,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础",
+    "stage": "通用素养",
+    "objectives": [
+      "可运行小程序、README、测试及 Git 提交。",
+      "能独立运行、修改和定位错误；不提交密钥。"
+    ],
+    "relatedProgramRefs": [
+      "PR-05"
+    ]
   },
   {
     "id": "AIG-101",
@@ -218,25 +327,41 @@
         "id": "AIG-101-M01",
         "title": "选题和受众",
         "hours": 1.0,
-        "summary": "明确读者、意图与交付格式"
+        "summary": "明确读者、意图与交付格式",
+        "objectives": [
+          "明确读者、意图与交付格式"
+        ],
+        "practice": "完成并记录：明确读者、意图与交付格式；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-101-M02",
         "title": "资料研究",
         "hours": 1.0,
-        "summary": "构建证据清单并核验出处"
+        "summary": "构建证据清单并核验出处",
+        "objectives": [
+          "构建证据清单并核验出处"
+        ],
+        "practice": "完成并记录：构建证据清单并核验出处；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-101-M03",
         "title": "草稿与结构",
         "hours": 1.0,
-        "summary": "生成、比较、改写并标出 AI 辅助"
+        "summary": "生成、比较、改写并标出 AI 辅助",
+        "objectives": [
+          "生成、比较、改写并标出 AI 辅助"
+        ],
+        "practice": "完成并记录：生成、比较、改写并标出 AI 辅助；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-101-M04",
         "title": "编辑与质检",
         "hours": 1.0,
-        "summary": "执行事实、语气和授权检查"
+        "summary": "执行事实、语气和授权检查",
+        "objectives": [
+          "执行事实、语气和授权检查"
+        ],
+        "practice": "完成并记录：执行事实、语气和授权检查；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "带资料出处的文章/方案与编辑记录。",
@@ -252,7 +377,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础与实践",
+    "stage": "创作与发布",
+    "objectives": [
+      "带资料出处的文章/方案与编辑记录。",
+      "信息真实、叙事清楚、引用完整。"
+    ],
+    "relatedProgramRefs": [
+      "PR-02",
+      "PR-10"
+    ]
   },
   {
     "id": "AIG-102",
@@ -269,25 +404,41 @@
         "id": "AIG-102-M01",
         "title": "视觉 brief",
         "hours": 1.0,
-        "summary": "明确受众、尺寸和风格参考"
+        "summary": "明确受众、尺寸和风格参考",
+        "objectives": [
+          "明确受众、尺寸和风格参考"
+        ],
+        "practice": "完成并记录：明确受众、尺寸和风格参考；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-102-M02",
         "title": "构图及生成",
         "hours": 1.5,
-        "summary": "生成多个构图并说明取舍"
+        "summary": "生成多个构图并说明取舍",
+        "objectives": [
+          "生成多个构图并说明取舍"
+        ],
+        "practice": "完成并记录：生成多个构图并说明取舍；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-102-M03",
         "title": "编辑一致性",
         "hours": 1.0,
-        "summary": "调整色彩、排版和品牌规则"
+        "summary": "调整色彩、排版和品牌规则",
+        "objectives": [
+          "调整色彩、排版和品牌规则"
+        ],
+        "practice": "完成并记录：调整色彩、排版和品牌规则；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-102-M04",
         "title": "版权与发布",
         "hours": 0.5,
-        "summary": "核对肖像、商标及生成素材使用权限"
+        "summary": "核对肖像、商标及生成素材使用权限",
+        "objectives": [
+          "核对肖像、商标及生成素材使用权限"
+        ],
+        "practice": "完成并记录：核对肖像、商标及生成素材使用权限；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "三张统一视觉素材及来源记录。",
@@ -303,7 +454,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础与实践",
+    "stage": "创作与发布",
+    "objectives": [
+      "三张统一视觉素材及来源记录。",
+      "尺寸可用；视觉一致；授权未核实不发布。"
+    ],
+    "relatedProgramRefs": [
+      "PR-02"
+    ]
   },
   {
     "id": "AIG-103",
@@ -320,25 +480,41 @@
         "id": "AIG-103-M01",
         "title": "选题与脚本",
         "hours": 1.0,
-        "summary": "写目标、分镜及旁白文案"
+        "summary": "写目标、分镜及旁白文案",
+        "objectives": [
+          "写目标、分镜及旁白文案"
+        ],
+        "practice": "完成并记录：写目标、分镜及旁白文案；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-103-M02",
         "title": "素材生成与组织",
         "hours": 1.0,
-        "summary": "使用授权素材，建立镜头清单"
+        "summary": "使用授权素材，建立镜头清单",
+        "objectives": [
+          "使用授权素材，建立镜头清单"
+        ],
+        "practice": "完成并记录：使用授权素材，建立镜头清单；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-103-M03",
         "title": "剪辑与字幕",
         "hours": 1.5,
-        "summary": "剪接、字幕校验、画面可读性"
+        "summary": "剪接、字幕校验、画面可读性",
+        "objectives": [
+          "剪接、字幕校验、画面可读性"
+        ],
+        "practice": "完成并记录：剪接、字幕校验、画面可读性；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-103-M04",
         "title": "发布检查",
         "hours": 0.5,
-        "summary": "核验真实性、肖像、素材许可及字幕"
+        "summary": "核验真实性、肖像、素材许可及字幕",
+        "objectives": [
+          "核验真实性、肖像、素材许可及字幕"
+        ],
+        "practice": "完成并记录：核验真实性、肖像、素材许可及字幕；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "30–60 秒原创或授权短视频及素材清单。",
@@ -354,7 +530,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础与实践",
+    "stage": "创作与发布",
+    "objectives": [
+      "30–60 秒原创或授权短视频及素材清单。",
+      "脚本与画面一致；字幕准确；版权核验。"
+    ],
+    "relatedProgramRefs": [
+      "PR-02"
+    ]
   },
   {
     "id": "AIG-104",
@@ -371,25 +556,42 @@
         "id": "AIG-104-M01",
         "title": "商务邮件及文档",
         "hours": 1.0,
-        "summary": "按受众和目标拟稿；检查承诺"
+        "summary": "按受众和目标拟稿；检查承诺",
+        "objectives": [
+          "按受众和目标拟稿",
+          "检查承诺"
+        ],
+        "practice": "完成并记录：检查承诺；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-104-M02",
         "title": "会议整理",
         "hours": 1.0,
-        "summary": "从授权记录提炼行动项、负责人及待确认"
+        "summary": "从授权记录提炼行动项、负责人及待确认",
+        "objectives": [
+          "从授权记录提炼行动项、负责人及待确认"
+        ],
+        "practice": "完成并记录：从授权记录提炼行动项、负责人及待确认；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-104-M03",
         "title": "表格辅助",
         "hours": 1.0,
-        "summary": "生成可验证公式和摘要"
+        "summary": "生成可验证公式和摘要",
+        "objectives": [
+          "生成可验证公式和摘要"
+        ],
+        "practice": "完成并记录：生成可验证公式和摘要；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-104-M04",
         "title": "演示稿",
         "hours": 1.0,
-        "summary": "以证据构建结构、对照数字和结论"
+        "summary": "以证据构建结构、对照数字和结论",
+        "objectives": [
+          "以证据构建结构、对照数字和结论"
+        ],
+        "practice": "完成并记录：以证据构建结构、对照数字和结论；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "一套会议行动清单、报告和演示页。",
@@ -405,7 +607,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础与实践",
+    "stage": "创作与发布",
+    "objectives": [
+      "一套会议行动清单、报告和演示页。",
+      "任务负责人准确；数字一致；敏感信息脱敏。"
+    ],
+    "relatedProgramRefs": [
+      "PR-02",
+      "PR-10"
+    ]
   },
   {
     "id": "AIG-105",
@@ -422,25 +634,41 @@
         "id": "AIG-105-M01",
         "title": "来源与授权",
         "hours": 0.5,
-        "summary": "记录素材出处和许可"
+        "summary": "记录素材出处和许可",
+        "objectives": [
+          "记录素材出处和许可"
+        ],
+        "practice": "完成并记录：记录素材出处和许可；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-105-M02",
         "title": "真实性与隐私",
         "hours": 0.5,
-        "summary": "识别不实画面、个人信息"
+        "summary": "识别不实画面、个人信息",
+        "objectives": [
+          "识别不实画面、个人信息"
+        ],
+        "practice": "完成并记录：识别不实画面、个人信息；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-105-M03",
         "title": "审核与改稿",
         "hours": 0.5,
-        "summary": "执行检查表并说明拒发原因"
+        "summary": "执行检查表并说明拒发原因",
+        "objectives": [
+          "执行检查表并说明拒发原因"
+        ],
+        "practice": "完成并记录：执行检查表并说明拒发原因；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-105-M04",
         "title": "复核与归档",
         "hours": 0.5,
-        "summary": "提交审核记录和修订版本"
+        "summary": "提交审核记录和修订版本",
+        "objectives": [
+          "提交审核记录和修订版本"
+        ],
+        "practice": "完成并记录：提交审核记录和修订版本；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "三件素材审核与改稿报告。",
@@ -456,7 +684,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础与实践",
+    "stage": "创作与发布",
+    "objectives": [
+      "三件素材审核与改稿报告。",
+      "能拦截高风险素材；可追溯。"
+    ],
+    "relatedProgramRefs": [
+      "PR-02"
+    ]
   },
   {
     "id": "AIG-106",
@@ -473,25 +710,41 @@
         "id": "AIG-106-M01",
         "title": "项目需求与策划",
         "hours": 1.0,
-        "summary": "提交 brief、受众及发布计划"
+        "summary": "提交 brief、受众及发布计划",
+        "objectives": [
+          "提交 brief、受众及发布计划"
+        ],
+        "practice": "完成并记录：提交 brief、受众及发布计划；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-106-M02",
         "title": "内容生产",
         "hours": 2.0,
-        "summary": "产出文案、视觉和剪辑素材"
+        "summary": "产出文案、视觉和剪辑素材",
+        "objectives": [
+          "产出文案、视觉和剪辑素材"
+        ],
+        "practice": "完成并记录：产出文案、视觉和剪辑素材；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-106-M03",
         "title": "渠道适配",
         "hours": 1.0,
-        "summary": "调整不同页面比例、标题及表达"
+        "summary": "调整不同页面比例、标题及表达",
+        "objectives": [
+          "调整不同页面比例、标题及表达"
+        ],
+        "practice": "完成并记录：调整不同页面比例、标题及表达；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "AIG-106-M04",
         "title": "审核与展示",
         "hours": 2.0,
-        "summary": "核验来源、复盘并答辩"
+        "summary": "核验来源、复盘并答辩",
+        "objectives": [
+          "核验来源、复盘并答辩"
+        ],
+        "practice": "完成并记录：核验来源、复盘并答辩；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "品牌内容包和真实制作过程。",
@@ -507,7 +760,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "基础与实践",
+    "stage": "创作与发布",
+    "objectives": [
+      "品牌内容包和真实制作过程。",
+      "内容符合 brief；来源完整；能解释个人贡献。"
+    ],
+    "relatedProgramRefs": [
+      "PR-02"
+    ]
   },
   {
     "id": "APP-101",
@@ -524,25 +786,41 @@
         "id": "APP-101-M01",
         "title": "岗位任务盘点",
         "hours": 1.0,
-        "summary": "画出现状工作流和耗时"
+        "summary": "画出现状工作流和耗时",
+        "objectives": [
+          "画出现状工作流和耗时"
+        ],
+        "practice": "完成并记录：画出现状工作流和耗时；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-101-M02",
         "title": "流程与数据",
         "hours": 1.0,
-        "summary": "标记输入、输出、权限和异常"
+        "summary": "标记输入、输出、权限和异常",
+        "objectives": [
+          "标记输入、输出、权限和异常"
+        ],
+        "practice": "完成并记录：标记输入、输出、权限和异常；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-101-M03",
         "title": "价值及风险",
         "hours": 1.0,
-        "summary": "定义基线、效果、人工审批点"
+        "summary": "定义基线、效果、人工审批点",
+        "objectives": [
+          "定义基线、效果、人工审批点"
+        ],
+        "practice": "完成并记录：定义基线、效果、人工审批点；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-101-M04",
         "title": "方案画布",
         "hours": 1.0,
-        "summary": "提交流程原型和验收标准"
+        "summary": "提交流程原型和验收标准",
+        "objectives": [
+          "提交流程原型和验收标准"
+        ],
+        "practice": "完成并记录：提交流程原型和验收标准；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "业务流程及试点设计。",
@@ -558,7 +836,18 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "应用",
+    "stage": "业务应用",
+    "objectives": [
+      "业务流程及试点设计。",
+      "真实问题明确；不自动化高风险决策。"
+    ],
+    "relatedProgramRefs": [
+      "PR-03",
+      "PR-10",
+      "PR-11"
+    ]
   },
   {
     "id": "APP-102",
@@ -575,25 +864,41 @@
         "id": "APP-102-M01",
         "title": "资料准备",
         "hours": 1.0,
-        "summary": "整理许可、文档版本及权限"
+        "summary": "整理许可、文档版本及权限",
+        "objectives": [
+          "整理许可、文档版本及权限"
+        ],
+        "practice": "完成并记录：整理许可、文档版本及权限；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-102-M02",
         "title": "知识结构和检索",
         "hours": 2.0,
-        "summary": "分块、标签、检索试验"
+        "summary": "分块、标签、检索试验",
+        "objectives": [
+          "分块、标签、检索试验"
+        ],
+        "practice": "完成并记录：分块、标签、检索试验；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-102-M03",
         "title": "助手配置",
         "hours": 2.0,
-        "summary": "绑定知识、回答策略及拒答"
+        "summary": "绑定知识、回答策略及拒答",
+        "objectives": [
+          "绑定知识、回答策略及拒答"
+        ],
+        "practice": "完成并记录：绑定知识、回答策略及拒答；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-102-M04",
         "title": "测试复盘",
         "hours": 1.0,
-        "summary": "测试正常、无答案及越权问题"
+        "summary": "测试正常、无答案及越权问题",
+        "objectives": [
+          "测试正常、无答案及越权问题"
+        ],
+        "practice": "完成并记录：测试正常、无答案及越权问题；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可演示知识助手及题集。",
@@ -609,7 +914,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "应用",
+    "stage": "业务应用",
+    "objectives": [
+      "可演示知识助手及题集。",
+      "有引用、无资料不编造、无权不泄漏。"
+    ],
+    "relatedProgramRefs": [
+      "PR-03",
+      "PR-11"
+    ]
   },
   {
     "id": "APP-103",
@@ -626,25 +941,41 @@
         "id": "APP-103-M01",
         "title": "工作流基础",
         "hours": 1.0,
-        "summary": "用输入、节点、输出描述任务"
+        "summary": "用输入、节点、输出描述任务",
+        "objectives": [
+          "用输入、节点、输出描述任务"
+        ],
+        "practice": "完成并记录：用输入、节点、输出描述任务；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-103-M02",
         "title": "工具和分支",
         "hours": 2.0,
-        "summary": "配置模拟工具及条件分支"
+        "summary": "配置模拟工具及条件分支",
+        "objectives": [
+          "配置模拟工具及条件分支"
+        ],
+        "practice": "完成并记录：配置模拟工具及条件分支；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-103-M03",
         "title": "异常和审批",
         "hours": 2.0,
-        "summary": "模拟超时、错误、重复请求和人工审批"
+        "summary": "模拟超时、错误、重复请求和人工审批",
+        "objectives": [
+          "模拟超时、错误、重复请求和人工审批"
+        ],
+        "practice": "完成并记录：模拟超时、错误、重复请求和人工审批；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-103-M04",
         "title": "运行与复盘",
         "hours": 1.0,
-        "summary": "保留运行记录、费用和异常"
+        "summary": "保留运行记录、费用和异常",
+        "objectives": [
+          "保留运行记录、费用和异常"
+        ],
+        "practice": "完成并记录：保留运行记录、费用和异常；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可运行的业务工作流。",
@@ -660,7 +991,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "应用",
+    "stage": "业务应用",
+    "objectives": [
+      "可运行的业务工作流。",
+      "正常与异常路径通过；授权和审批有效。"
+    ],
+    "relatedProgramRefs": [
+      "PR-03",
+      "PR-11"
+    ]
   },
   {
     "id": "APP-104",
@@ -677,25 +1018,41 @@
         "id": "APP-104-M01",
         "title": "指标与样本",
         "hours": 1.0,
-        "summary": "构造正负样例和基准"
+        "summary": "构造正负样例和基准",
+        "objectives": [
+          "构造正负样例和基准"
+        ],
+        "practice": "完成并记录：构造正负样例和基准；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-104-M02",
         "title": "人工对照",
         "hours": 1.0,
-        "summary": "记录准确率、耗时及成本"
+        "summary": "记录准确率、耗时及成本",
+        "objectives": [
+          "记录准确率、耗时及成本"
+        ],
+        "practice": "完成并记录：记录准确率、耗时及成本；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-104-M03",
         "title": "安全测试",
         "hours": 1.0,
-        "summary": "测试拒答、越权与错误内容"
+        "summary": "测试拒答、越权与错误内容",
+        "objectives": [
+          "测试拒答、越权与错误内容"
+        ],
+        "practice": "完成并记录：测试拒答、越权与错误内容；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-104-M04",
         "title": "复盘与改进",
         "hours": 1.0,
-        "summary": "写缺陷清单与复测"
+        "summary": "写缺陷清单与复测",
+        "objectives": [
+          "写缺陷清单与复测"
+        ],
+        "practice": "完成并记录：写缺陷清单与复测；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "助手评估报告。",
@@ -711,7 +1068,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "应用",
+    "stage": "业务应用",
+    "objectives": [
+      "助手评估报告。",
+      "记录样本和分母；关键安全项通过。"
+    ],
+    "relatedProgramRefs": [
+      "PR-03",
+      "PR-11"
+    ]
   },
   {
     "id": "APP-105",
@@ -728,25 +1095,41 @@
         "id": "APP-105-M01",
         "title": "需求和验收",
         "hours": 0.5,
-        "summary": "确认业务目标与范围"
+        "summary": "确认业务目标与范围",
+        "objectives": [
+          "确认业务目标与范围"
+        ],
+        "practice": "完成并记录：确认业务目标与范围；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-105-M02",
         "title": "搭建与集成",
         "hours": 1.5,
-        "summary": "完成助手及必要工具"
+        "summary": "完成助手及必要工具",
+        "objectives": [
+          "完成助手及必要工具"
+        ],
+        "practice": "完成并记录：完成助手及必要工具；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-105-M03",
         "title": "测试与修改",
         "hours": 1.0,
-        "summary": "验证失败路径和反馈"
+        "summary": "验证失败路径和反馈",
+        "objectives": [
+          "验证失败路径和反馈"
+        ],
+        "practice": "完成并记录：验证失败路径和反馈；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-105-M04",
         "title": "交付与答辩",
         "hours": 1.0,
-        "summary": "呈现证据、成本和操作说明"
+        "summary": "呈现证据、成本和操作说明",
+        "objectives": [
+          "呈现证据、成本和操作说明"
+        ],
+        "practice": "完成并记录：呈现证据、成本和操作说明；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "知识助手或流程助手、测试、演示。",
@@ -762,7 +1145,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "应用",
+    "stage": "业务应用",
+    "objectives": [
+      "知识助手或流程助手、测试、演示。",
+      "关键任务通过；异常可停；个人答辩。"
+    ],
+    "relatedProgramRefs": [
+      "PR-03",
+      "PR-11"
+    ]
   },
   {
     "id": "APP-106",
@@ -779,37 +1172,61 @@
         "id": "APP-106-M01",
         "title": "用户研究",
         "hours": 4.0,
-        "summary": "访谈、需求与风险"
+        "summary": "访谈、需求与风险",
+        "objectives": [
+          "访谈、需求与风险"
+        ],
+        "practice": "完成并记录：访谈、需求与风险；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-106-M02",
         "title": "产品原型",
         "hours": 6.0,
-        "summary": "构建关键页面和交互，标记人工接管"
+        "summary": "构建关键页面和交互，标记人工接管",
+        "objectives": [
+          "构建关键页面和交互，标记人工接管"
+        ],
+        "practice": "完成并记录：构建关键页面和交互，标记人工接管；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-106-M03",
         "title": "数据与指标",
         "hours": 4.0,
-        "summary": "定义漏斗、质量、安全及成本"
+        "summary": "定义漏斗、质量、安全及成本",
+        "objectives": [
+          "定义漏斗、质量、安全及成本"
+        ],
+        "practice": "完成并记录：定义漏斗、质量、安全及成本；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-106-M04",
         "title": "工具测评",
         "hours": 4.0,
-        "summary": "对照方案和模型表现"
+        "summary": "对照方案和模型表现",
+        "objectives": [
+          "对照方案和模型表现"
+        ],
+        "practice": "完成并记录：对照方案和模型表现；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-106-M05",
         "title": "运营实验",
         "hours": 6.0,
-        "summary": "设计合法获客及反馈实验"
+        "summary": "设计合法获客及反馈实验",
+        "objectives": [
+          "设计合法获客及反馈实验"
+        ],
+        "practice": "完成并记录：设计合法获客及反馈实验；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-106-M06",
         "title": "综合项目",
         "hours": 8.0,
-        "summary": "完成方案、测试与迭代展示"
+        "summary": "完成方案、测试与迭代展示",
+        "objectives": [
+          "完成方案、测试与迭代展示"
+        ],
+        "practice": "完成并记录：完成方案、测试与迭代展示；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "产品需求文档、原型、实验报告。",
@@ -825,7 +1242,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "应用",
+    "stage": "业务应用",
+    "objectives": [
+      "产品需求文档、原型、实验报告。",
+      "目标与验收一致；不虚构用户数据；实验可复现。"
+    ],
+    "relatedProgramRefs": [
+      "PR-06"
+    ]
   },
   {
     "id": "APP-107",
@@ -842,25 +1268,41 @@
         "id": "APP-107-M01",
         "title": "受众与内容策略",
         "hours": 3.0,
-        "summary": "定义目标、主题及渠道规范"
+        "summary": "定义目标、主题及渠道规范",
+        "objectives": [
+          "定义目标、主题及渠道规范"
+        ],
+        "practice": "完成并记录：定义目标、主题及渠道规范；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-107-M02",
         "title": "内容流水线",
         "hours": 3.0,
-        "summary": "设计制作、协作与人审"
+        "summary": "设计制作、协作与人审",
+        "objectives": [
+          "设计制作、协作与人审"
+        ],
+        "practice": "完成并记录：设计制作、协作与人审；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-107-M03",
         "title": "渠道与合规",
         "hours": 3.0,
-        "summary": "配置授权发布、退订及平台规则"
+        "summary": "配置授权发布、退订及平台规则",
+        "objectives": [
+          "配置授权发布、退订及平台规则"
+        ],
+        "practice": "完成并记录：配置授权发布、退订及平台规则；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "APP-107-M04",
         "title": "数据复盘",
         "hours": 3.0,
-        "summary": "用模拟漏斗分析真实效果"
+        "summary": "用模拟漏斗分析真实效果",
+        "objectives": [
+          "用模拟漏斗分析真实效果"
+        ],
+        "practice": "完成并记录：用模拟漏斗分析真实效果；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "内容日历及受控工作流。",
@@ -876,7 +1318,14 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "应用",
+    "stage": "业务应用",
+    "objectives": [
+      "内容日历及受控工作流。",
+      "不虚假宣称、不自动骚扰；指标有来源。"
+    ],
+    "relatedProgramRefs": []
   },
   {
     "id": "FDE-201",
@@ -893,25 +1342,41 @@
         "id": "FDE-201-M01",
         "title": "业务访谈及场景",
         "hours": 2.0,
-        "summary": "识别角色、现状、痛点和非目标"
+        "summary": "识别角色、现状、痛点和非目标",
+        "objectives": [
+          "识别角色、现状、痛点和非目标"
+        ],
+        "practice": "完成并记录：识别角色、现状、痛点和非目标；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-201-M02",
         "title": "数据与约束",
         "hours": 2.0,
-        "summary": "确认数据许可、系统接口与成本假设"
+        "summary": "确认数据许可、系统接口与成本假设",
+        "objectives": [
+          "确认数据许可、系统接口与成本假设"
+        ],
+        "practice": "完成并记录：确认数据许可、系统接口与成本假设；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-201-M03",
         "title": "方案与边界",
         "hours": 2.0,
-        "summary": "比较规则、检索、生成和人工流程"
+        "summary": "比较规则、检索、生成和人工流程",
+        "objectives": [
+          "比较规则、检索、生成和人工流程"
+        ],
+        "practice": "完成并记录：比较规则、检索、生成和人工流程；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-201-M04",
         "title": "验收与计划",
         "hours": 2.0,
-        "summary": "完成验收用例、里程碑及风险"
+        "summary": "完成验收用例、里程碑及风险",
+        "objectives": [
+          "完成验收用例、里程碑及风险"
+        ],
+        "practice": "完成并记录：完成验收用例、里程碑及风险；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "需求文档、流程图及验收清单。",
@@ -927,7 +1392,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "需求文档、流程图及验收清单。",
+      "可追溯需求；有非目标和可测试标准。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-202",
@@ -944,25 +1419,41 @@
         "id": "FDE-202-M01",
         "title": "LLM 能力与选型",
         "hours": 3.0,
-        "summary": "比较输入输出、限制、成本和延迟"
+        "summary": "比较输入输出、限制、成本和延迟",
+        "objectives": [
+          "比较输入输出、限制、成本和延迟"
+        ],
+        "practice": "完成并记录：比较输入输出、限制、成本和延迟；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-202-M02",
         "title": "提示与结构化输出",
         "hours": 3.0,
-        "summary": "编写模板和 JSON 校验"
+        "summary": "编写模板和 JSON 校验",
+        "objectives": [
+          "编写模板和 JSON 校验"
+        ],
+        "practice": "完成并记录：编写模板和 JSON 校验；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-202-M03",
         "title": "API 与错误处理",
         "hours": 3.0,
-        "summary": "实现超时、重试、并发上限"
+        "summary": "实现超时、重试、并发上限",
+        "objectives": [
+          "实现超时、重试、并发上限"
+        ],
+        "practice": "完成并记录：实现超时、重试、并发上限；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-202-M04",
         "title": "工程化与版本",
         "hours": 3.0,
-        "summary": "封装配置、测试和 Git 版本"
+        "summary": "封装配置、测试和 Git 版本",
+        "objectives": [
+          "封装配置、测试和 Git 版本"
+        ],
+        "practice": "完成并记录：封装配置、测试和 Git 版本；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可运行小工具与测试记录。",
@@ -978,7 +1469,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "可运行小工具与测试记录。",
+      "复现成功；结构化输出校验；密钥不入库。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-203",
@@ -995,31 +1496,51 @@
         "id": "FDE-203-M01",
         "title": "文档与许可",
         "hours": 2.0,
-        "summary": "建立来源、版本、权限清单"
+        "summary": "建立来源、版本、权限清单",
+        "objectives": [
+          "建立来源、版本、权限清单"
+        ],
+        "practice": "完成并记录：建立来源、版本、权限清单；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-203-M02",
         "title": "结构和检索",
         "hours": 2.0,
-        "summary": "比较分块与召回方案"
+        "summary": "比较分块与召回方案",
+        "objectives": [
+          "比较分块与召回方案"
+        ],
+        "practice": "完成并记录：比较分块与召回方案；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-203-M03",
         "title": "RAG 搭建",
         "hours": 3.0,
-        "summary": "实现查询、检索、回答和引用"
+        "summary": "实现查询、检索、回答和引用",
+        "objectives": [
+          "实现查询、检索、回答和引用"
+        ],
+        "practice": "完成并记录：实现查询、检索、回答和引用；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-203-M04",
         "title": "引用与权限",
         "hours": 2.0,
-        "summary": "验证授权过滤和拒答"
+        "summary": "验证授权过滤和拒答",
+        "objectives": [
+          "验证授权过滤和拒答"
+        ],
+        "practice": "完成并记录：验证授权过滤和拒答；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-203-M05",
         "title": "测试及复盘",
         "hours": 3.0,
-        "summary": "建测试集，对照召回和回答质量"
+        "summary": "建测试集，对照召回和回答质量",
+        "objectives": [
+          "建测试集，对照召回和回答质量"
+        ],
+        "practice": "完成并记录：建测试集，对照召回和回答质量；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "授权知识问答服务、评测集及报告。",
@@ -1035,7 +1556,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "授权知识问答服务、评测集及报告。",
+      "引用可查；越权拒绝；测试可复现。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-204",
@@ -1052,25 +1583,41 @@
         "id": "FDE-204-M01",
         "title": "工具接口与权限",
         "hours": 3.0,
-        "summary": "定义参数校验、权限及返回契约"
+        "summary": "定义参数校验、权限及返回契约",
+        "objectives": [
+          "定义参数校验、权限及返回契约"
+        ],
+        "practice": "完成并记录：定义参数校验、权限及返回契约；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-204-M02",
         "title": "任务与状态",
         "hours": 3.0,
-        "summary": "实现状态机、条件及任务拆解"
+        "summary": "实现状态机、条件及任务拆解",
+        "objectives": [
+          "实现状态机、条件及任务拆解"
+        ],
+        "practice": "完成并记录：实现状态机、条件及任务拆解；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-204-M03",
         "title": "重试、幂等与审批",
         "hours": 3.0,
-        "summary": "模拟超时、失败和审批拒绝"
+        "summary": "模拟超时、失败和审批拒绝",
+        "objectives": [
+          "模拟超时、失败和审批拒绝"
+        ],
+        "practice": "完成并记录：模拟超时、失败和审批拒绝；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-204-M04",
         "title": "多 Agent 与评估",
         "hours": 3.0,
-        "summary": "比较单/多角色方案、记录成本与审计"
+        "summary": "比较单/多角色方案、记录成本与审计",
+        "objectives": [
+          "比较单/多角色方案、记录成本与审计"
+        ],
+        "practice": "完成并记录：比较单/多角色方案、记录成本与审计；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可运行工作流、失败测试和日志。",
@@ -1086,7 +1633,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "可运行工作流、失败测试和日志。",
+      "重放不重复副作用；审批拒绝不执行。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-205",
@@ -1103,25 +1660,41 @@
         "id": "FDE-205-M01",
         "title": "接口与契约",
         "hours": 2.0,
-        "summary": "定义 API、错误响应和字段校验"
+        "summary": "定义 API、错误响应和字段校验",
+        "objectives": [
+          "定义 API、错误响应和字段校验"
+        ],
+        "practice": "完成并记录：定义 API、错误响应和字段校验；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-205-M02",
         "title": "交互体验",
         "hours": 2.0,
-        "summary": "设计流式状态、人工接管及失败反馈"
+        "summary": "设计流式状态、人工接管及失败反馈",
+        "objectives": [
+          "设计流式状态、人工接管及失败反馈"
+        ],
+        "practice": "完成并记录：设计流式状态、人工接管及失败反馈；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-205-M03",
         "title": "身份与业务集成",
         "hours": 2.0,
-        "summary": "验证调用授权、组织范围"
+        "summary": "验证调用授权、组织范围",
+        "objectives": [
+          "验证调用授权、组织范围"
+        ],
+        "practice": "完成并记录：验证调用授权、组织范围；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-205-M04",
         "title": "端到端测试",
         "hours": 2.0,
-        "summary": "用测试租户验证输入到产物的流程"
+        "summary": "用测试租户验证输入到产物的流程",
+        "objectives": [
+          "用测试租户验证输入到产物的流程"
+        ],
+        "practice": "完成并记录：用测试租户验证输入到产物的流程；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "端到端应用、契约和演示。",
@@ -1137,7 +1710,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "端到端应用、契约和演示。",
+      "无跨租户串数据；异常反馈明确。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-206",
@@ -1154,25 +1737,41 @@
         "id": "FDE-206-M01",
         "title": "评估设计",
         "hours": 3.0,
-        "summary": "建立黄金样例和可重复量规"
+        "summary": "建立黄金样例和可重复量规",
+        "objectives": [
+          "建立黄金样例和可重复量规"
+        ],
+        "practice": "完成并记录：建立黄金样例和可重复量规；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-206-M02",
         "title": "注入与权限",
         "hours": 3.0,
-        "summary": "在授权沙箱验证不可信输入、拒绝越权"
+        "summary": "在授权沙箱验证不可信输入、拒绝越权",
+        "objectives": [
+          "在授权沙箱验证不可信输入、拒绝越权"
+        ],
+        "practice": "完成并记录：在授权沙箱验证不可信输入、拒绝越权；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-206-M03",
         "title": "质量与成本",
         "hours": 3.0,
-        "summary": "测量延迟、费用、答案依据和失败率"
+        "summary": "测量延迟、费用、答案依据和失败率",
+        "objectives": [
+          "测量延迟、费用、答案依据和失败率"
+        ],
+        "practice": "完成并记录：测量延迟、费用、答案依据和失败率；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-206-M04",
         "title": "回归和风险",
         "hours": 3.0,
-        "summary": "构建风险清单、修复与复测流程"
+        "summary": "构建风险清单、修复与复测流程",
+        "objectives": [
+          "构建风险清单、修复与复测流程"
+        ],
+        "practice": "完成并记录：构建风险清单、修复与复测流程；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "测试报告、责任清单及回归套件。",
@@ -1188,7 +1787,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "测试报告、责任清单及回归套件。",
+      "高风险项未解决不得上线；不使用生产秘密。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-207",
@@ -1205,25 +1814,41 @@
         "id": "FDE-207-M01",
         "title": "构建与环境",
         "hours": 3.0,
-        "summary": "制品、依赖锁定、配置和 secret 注入"
+        "summary": "制品、依赖锁定、配置和 secret 注入",
+        "objectives": [
+          "制品、依赖锁定、配置和 secret 注入"
+        ],
+        "practice": "完成并记录：制品、依赖锁定、配置和 secret 注入；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-207-M02",
         "title": "部署与健康",
         "hours": 3.0,
-        "summary": "在隔离环境启动服务并 smoke"
+        "summary": "在隔离环境启动服务并 smoke",
+        "objectives": [
+          "在隔离环境启动服务并 smoke"
+        ],
+        "practice": "完成并记录：在隔离环境启动服务并 smoke；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-207-M03",
         "title": "监控及故障",
         "hours": 3.0,
-        "summary": "收集脱敏日志、追踪故障与成本"
+        "summary": "收集脱敏日志、追踪故障与成本",
+        "objectives": [
+          "收集脱敏日志、追踪故障与成本"
+        ],
+        "practice": "完成并记录：收集脱敏日志、追踪故障与成本；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-207-M04",
         "title": "灰度回滚及移交",
         "hours": 3.0,
-        "summary": "演练恢复及操作手册"
+        "summary": "演练恢复及操作手册",
+        "objectives": [
+          "演练恢复及操作手册"
+        ],
+        "practice": "完成并记录：演练恢复及操作手册；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "部署证据、回滚记录及运维手册。",
@@ -1239,7 +1864,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "部署证据、回滚记录及运维手册。",
+      "独立部署；回滚可验证；配置安全。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-208",
@@ -1256,31 +1891,51 @@
         "id": "FDE-208-M01",
         "title": "立项及需求评审",
         "hours": 4.0,
-        "summary": "冻结需求、角色、验收与数据授权"
+        "summary": "冻结需求、角色、验收与数据授权",
+        "objectives": [
+          "冻结需求、角色、验收与数据授权"
+        ],
+        "practice": "完成并记录：冻结需求、角色、验收与数据授权；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-208-M02",
         "title": "迭代开发",
         "hours": 6.0,
-        "summary": "完成最小功能并记录个人贡献"
+        "summary": "完成最小功能并记录个人贡献",
+        "objectives": [
+          "完成最小功能并记录个人贡献"
+        ],
+        "practice": "完成并记录：完成最小功能并记录个人贡献；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-208-M03",
         "title": "测试及优化",
         "hours": 4.0,
-        "summary": "质量、权限、失败恢复、成本测试"
+        "summary": "质量、权限、失败恢复、成本测试",
+        "objectives": [
+          "质量、权限、失败恢复、成本测试"
+        ],
+        "practice": "完成并记录：质量、权限、失败恢复、成本测试；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-208-M04",
         "title": "部署与验收",
         "hours": 4.0,
-        "summary": "交付制品、文档和现场演示"
+        "summary": "交付制品、文档和现场演示",
+        "objectives": [
+          "交付制品、文档和现场演示"
+        ],
+        "practice": "完成并记录：交付制品、文档和现场演示；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-208-M05",
         "title": "个人答辩",
         "hours": 2.0,
-        "summary": "复盘决策、缺陷和学习成果"
+        "summary": "复盘决策、缺陷和学习成果",
+        "objectives": [
+          "复盘决策、缺陷和学习成果"
+        ],
+        "practice": "完成并记录：复盘决策、缺陷和学习成果；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可运行应用、测试、部署、项目验收、个人答辩。",
@@ -1296,7 +1951,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "可运行应用、测试、部署、项目验收、个人答辩。",
+      "关键安全与业务用例通过；个人贡献可核验。"
+    ],
+    "relatedProgramRefs": [
+      "PR-04",
+      "PR-05"
+    ]
   },
   {
     "id": "FDE-209",
@@ -1313,25 +1978,41 @@
         "id": "FDE-209-M01",
         "title": "角色与协议",
         "hours": 4.0,
-        "summary": "定义任务、制品和权责"
+        "summary": "定义任务、制品和权责",
+        "objectives": [
+          "定义任务、制品和权责"
+        ],
+        "practice": "完成并记录：定义任务、制品和权责；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-209-M02",
         "title": "节点与执行",
         "hours": 4.0,
-        "summary": "部署隔离的执行节点及工具白名单"
+        "summary": "部署隔离的执行节点及工具白名单",
+        "objectives": [
+          "部署隔离的执行节点及工具白名单"
+        ],
+        "practice": "完成并记录：部署隔离的执行节点及工具白名单；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-209-M03",
         "title": "可靠性与观测",
         "hours": 4.0,
-        "summary": "测试取消、恢复、审计和重复执行"
+        "summary": "测试取消、恢复、审计和重复执行",
+        "objectives": [
+          "测试取消、恢复、审计和重复执行"
+        ],
+        "practice": "完成并记录：测试取消、恢复、审计和重复执行；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "FDE-209-M04",
         "title": "团队项目",
         "hours": 4.0,
-        "summary": "交付跨角色任务链及对照实验"
+        "summary": "交付跨角色任务链及对照实验",
+        "objectives": [
+          "交付跨角色任务链及对照实验"
+        ],
+        "practice": "完成并记录：交付跨角色任务链及对照实验；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "多 Agent 工作包和运行证据。",
@@ -1347,7 +2028,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "工程实践",
+    "stage": "应用工程",
+    "objectives": [
+      "多 Agent 工作包和运行证据。",
+      "角色权限隔离；失败可回溯；成本对照。"
+    ],
+    "relatedProgramRefs": [
+      "PR-23"
+    ]
   },
   {
     "id": "SCH-101",
@@ -1364,31 +2054,51 @@
         "id": "SCH-101-M01",
         "title": "认识 AI",
         "hours": 2.0,
-        "summary": "分辨生活中的智能功能与非智能工具"
+        "summary": "分辨生活中的智能功能与非智能工具",
+        "objectives": [
+          "分辨生活中的智能功能与非智能工具"
+        ],
+        "practice": "完成并记录：分辨生活中的智能功能与非智能工具；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-101-M02",
         "title": "图像与声音体验",
         "hours": 3.0,
-        "summary": "观察模型在教师提供素材上的结果"
+        "summary": "观察模型在教师提供素材上的结果",
+        "objectives": [
+          "观察模型在教师提供素材上的结果"
+        ],
+        "practice": "完成并记录：观察模型在教师提供素材上的结果；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-101-M03",
         "title": "辨识信息",
         "hours": 2.0,
-        "summary": "比较正确和错误回答"
+        "summary": "比较正确和错误回答",
+        "objectives": [
+          "比较正确和错误回答"
+        ],
+        "practice": "完成并记录：比较正确和错误回答；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-101-M04",
         "title": "创意项目",
         "hours": 3.0,
-        "summary": "用教师管理工具创作科学海报"
+        "summary": "用教师管理工具创作科学海报",
+        "objectives": [
+          "用教师管理工具创作科学海报"
+        ],
+        "practice": "完成并记录：用教师管理工具创作科学海报；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-101-M05",
         "title": "数字责任",
         "hours": 2.0,
-        "summary": "练习不上传身份信息及求助"
+        "summary": "练习不上传身份信息及求助",
+        "objectives": [
+          "练习不上传身份信息及求助"
+        ],
+        "practice": "完成并记录：练习不上传身份信息及求助；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "小组创意展与个人口头解释。",
@@ -1404,7 +2114,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "分学段",
+    "stage": "适龄学练",
+    "objectives": [
+      "小组创意展与个人口头解释。",
+      "能辨别错误；素材合规；教师全程监督。"
+    ],
+    "relatedProgramRefs": [
+      "PR-07"
+    ]
   },
   {
     "id": "SCH-102",
@@ -1421,31 +2140,51 @@
         "id": "SCH-102-M01",
         "title": "数据与算法",
         "hours": 4.0,
-        "summary": "分类、规则和样本偏差的模拟实验"
+        "summary": "分类、规则和样本偏差的模拟实验",
+        "objectives": [
+          "分类、规则和样本偏差的模拟实验"
+        ],
+        "practice": "完成并记录：分类、规则和样本偏差的模拟实验；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-102-M02",
         "title": "提示与工具",
         "hours": 3.0,
-        "summary": "教师指导提问、核验与记录"
+        "summary": "教师指导提问、核验与记录",
+        "objectives": [
+          "教师指导提问、核验与记录"
+        ],
+        "practice": "完成并记录：教师指导提问、核验与记录；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-102-M03",
         "title": "科学探究",
         "hours": 3.0,
-        "summary": "设计对照实验并做观察表"
+        "summary": "设计对照实验并做观察表",
+        "objectives": [
+          "设计对照实验并做观察表"
+        ],
+        "practice": "完成并记录：设计对照实验并做观察表；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-102-M04",
         "title": "智能体启蒙",
         "hours": 4.0,
-        "summary": "制作规则驱动模拟机器人或助手"
+        "summary": "制作规则驱动模拟机器人或助手",
+        "objectives": [
+          "制作规则驱动模拟机器人或助手"
+        ],
+        "practice": "完成并记录：制作规则驱动模拟机器人或助手；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-102-M05",
         "title": "数字责任",
         "hours": 2.0,
-        "summary": "检查隐私、偏差及不当依赖"
+        "summary": "检查隐私、偏差及不当依赖",
+        "objectives": [
+          "检查隐私、偏差及不当依赖"
+        ],
+        "practice": "完成并记录：检查隐私、偏差及不当依赖；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "科学探究记录或模拟智能体及说明。",
@@ -1461,7 +2200,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "分学段",
+    "stage": "适龄学练",
+    "objectives": [
+      "科学探究记录或模拟智能体及说明。",
+      "观察记录真实；能解释规则和失败。"
+    ],
+    "relatedProgramRefs": [
+      "PR-08"
+    ]
   },
   {
     "id": "SCH-103",
@@ -1478,31 +2226,51 @@
         "id": "SCH-103-M01",
         "title": "AI 基础原理",
         "hours": 4.0,
-        "summary": "理解训练、验证及过拟合概念"
+        "summary": "理解训练、验证及过拟合概念",
+        "objectives": [
+          "理解训练、验证及过拟合概念"
+        ],
+        "practice": "完成并记录：理解训练、验证及过拟合概念；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-103-M02",
         "title": "数据实验",
         "hours": 6.0,
-        "summary": "在教师授权数据上完成简单分类比较"
+        "summary": "在教师授权数据上完成简单分类比较",
+        "objectives": [
+          "在教师授权数据上完成简单分类比较"
+        ],
+        "practice": "完成并记录：在教师授权数据上完成简单分类比较；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-103-M03",
         "title": "学科应用",
         "hours": 4.0,
-        "summary": "核验 AI 对学科问题的解释"
+        "summary": "核验 AI 对学科问题的解释",
+        "objectives": [
+          "核验 AI 对学科问题的解释"
+        ],
+        "practice": "完成并记录：核验 AI 对学科问题的解释；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-103-M04",
         "title": "跨学科研究",
         "hours": 8.0,
-        "summary": "提出问题、设计实验、完成报告"
+        "summary": "提出问题、设计实验、完成报告",
+        "objectives": [
+          "提出问题、设计实验、完成报告"
+        ],
+        "practice": "完成并记录：提出问题、设计实验、完成报告；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-103-M05",
         "title": "学术伦理",
         "hours": 2.0,
-        "summary": "记录引用、贡献和 AI 使用说明"
+        "summary": "记录引用、贡献和 AI 使用说明",
+        "objectives": [
+          "记录引用、贡献和 AI 使用说明"
+        ],
+        "practice": "完成并记录：记录引用、贡献和 AI 使用说明；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "研究报告、数据实验及展示。",
@@ -1518,7 +2286,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "分学段",
+    "stage": "适龄学练",
+    "objectives": [
+      "研究报告、数据实验及展示。",
+      "结论以证据为准；独立答辩；无真实敏感数据。"
+    ],
+    "relatedProgramRefs": [
+      "PR-09"
+    ]
   },
   {
     "id": "SCH-201",
@@ -1535,25 +2312,41 @@
         "id": "SCH-201-M01",
         "title": "学情诊断",
         "hours": 2.0,
-        "summary": "教师选定知识点并完成独立前测"
+        "summary": "教师选定知识点并完成独立前测",
+        "objectives": [
+          "教师选定知识点并完成独立前测"
+        ],
+        "practice": "完成并记录：教师选定知识点并完成独立前测；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-201-M02",
         "title": "概念与表征",
         "hours": 3.0,
-        "summary": "用图、语言、符号理解概念"
+        "summary": "用图、语言、符号理解概念",
+        "objectives": [
+          "用图、语言、符号理解概念"
+        ],
+        "practice": "完成并记录：用图、语言、符号理解概念；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-201-M03",
         "title": "分步练习",
         "hours": 4.0,
-        "summary": "先独立作答，AI 阶梯提示，复测迁移题"
+        "summary": "先独立作答，AI 阶梯提示，复测迁移题",
+        "objectives": [
+          "先独立作答，AI 阶梯提示，复测迁移题"
+        ],
+        "practice": "完成并记录：先独立作答，AI 阶梯提示，复测迁移题；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-201-M04",
         "title": "错因与复盘",
         "hours": 3.0,
-        "summary": "归类概念、计算、审题错误并制定补练"
+        "summary": "归类概念、计算、审题错误并制定补练",
+        "objectives": [
+          "归类概念、计算、审题错误并制定补练"
+        ],
+        "practice": "完成并记录：归类概念、计算、审题错误并制定补练；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "前后测、解题过程及错因档案。",
@@ -1569,7 +2362,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "分学段",
+    "stage": "适龄学练",
+    "objectives": [
+      "前后测、解题过程及错因档案。",
+      "答案和推理独立；教师核对知识点及难度。"
+    ],
+    "relatedProgramRefs": [
+      "PR-22"
+    ]
   },
   {
     "id": "SCH-202",
@@ -1586,25 +2388,41 @@
         "id": "SCH-202-M01",
         "title": "精读及提问",
         "hours": 3.0,
-        "summary": "标注关键句及文本证据"
+        "summary": "标注关键句及文本证据",
+        "objectives": [
+          "标注关键句及文本证据"
+        ],
+        "practice": "完成并记录：标注关键句及文本证据；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-202-M02",
         "title": "信息组织",
         "hours": 3.0,
-        "summary": "构建结构图、概括与比较"
+        "summary": "构建结构图、概括与比较",
+        "objectives": [
+          "构建结构图、概括与比较"
+        ],
+        "practice": "完成并记录：构建结构图、概括与比较；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-202-M03",
         "title": "自主表达",
         "hours": 4.0,
-        "summary": "学生先写提纲和正文，AI 只提反馈"
+        "summary": "学生先写提纲和正文，AI 只提反馈",
+        "objectives": [
+          "学生先写提纲和正文，AI 只提反馈"
+        ],
+        "practice": "完成并记录：学生先写提纲和正文，AI 只提反馈；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-202-M04",
         "title": "修改与展示",
         "hours": 2.0,
-        "summary": "修订并口头说明依据"
+        "summary": "修订并口头说明依据",
+        "objectives": [
+          "修订并口头说明依据"
+        ],
+        "practice": "完成并记录：修订并口头说明依据；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "阅读笔记、自写文本、修订说明。",
@@ -1620,7 +2438,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "分学段",
+    "stage": "适龄学练",
+    "objectives": [
+      "阅读笔记、自写文本、修订说明。",
+      "引用文本证据；表达本人完成。"
+    ],
+    "relatedProgramRefs": [
+      "PR-22"
+    ]
   },
   {
     "id": "SCH-203",
@@ -1637,25 +2464,41 @@
         "id": "SCH-203-M01",
         "title": "听读诊断",
         "hours": 2.0,
-        "summary": "用教师选材找出理解缺口"
+        "summary": "用教师选材找出理解缺口",
+        "objectives": [
+          "用教师选材找出理解缺口"
+        ],
+        "practice": "完成并记录：用教师选材找出理解缺口；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-203-M02",
         "title": "听说情景",
         "hours": 4.0,
-        "summary": "按角色练习并记录关键表达"
+        "summary": "按角色练习并记录关键表达",
+        "objectives": [
+          "按角色练习并记录关键表达"
+        ],
+        "practice": "完成并记录：按角色练习并记录关键表达；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-203-M03",
         "title": "阅读和词汇",
         "hours": 3.0,
-        "summary": "提取信息、间隔复习并自测"
+        "summary": "提取信息、间隔复习并自测",
+        "objectives": [
+          "提取信息、间隔复习并自测"
+        ],
+        "practice": "完成并记录：提取信息、间隔复习并自测；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-203-M04",
         "title": "自主写作和复述",
         "hours": 3.0,
-        "summary": "完成本人短文和口头表达"
+        "summary": "完成本人短文和口头表达",
+        "objectives": [
+          "完成本人短文和口头表达"
+        ],
+        "practice": "完成并记录：完成本人短文和口头表达；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "听说记录、短文及前后测。",
@@ -1671,7 +2514,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "分学段",
+    "stage": "适龄学练",
+    "objectives": [
+      "听说记录、短文及前后测。",
+      "完成本人表达；反馈依据清楚；不发布私密语音。"
+    ],
+    "relatedProgramRefs": [
+      "PR-22"
+    ]
   },
   {
     "id": "SCH-204",
@@ -1688,25 +2540,41 @@
         "id": "SCH-204-M01",
         "title": "问题和假设",
         "hours": 2.0,
-        "summary": "提出可检验科学问题"
+        "summary": "提出可检验科学问题",
+        "objectives": [
+          "提出可检验科学问题"
+        ],
+        "practice": "完成并记录：提出可检验科学问题；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-204-M02",
         "title": "安全实验与模拟",
         "hours": 4.0,
-        "summary": "使用校方批准的模拟或普通安全实验"
+        "summary": "使用校方批准的模拟或普通安全实验",
+        "objectives": [
+          "使用校方批准的模拟或普通安全实验"
+        ],
+        "practice": "完成并记录：使用校方批准的模拟或普通安全实验；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-204-M03",
         "title": "数据与解释",
         "hours": 3.0,
-        "summary": "绘图、记录误差并区分证据和推断"
+        "summary": "绘图、记录误差并区分证据和推断",
+        "objectives": [
+          "绘图、记录误差并区分证据和推断"
+        ],
+        "practice": "完成并记录：绘图、记录误差并区分证据和推断；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "SCH-204-M04",
         "title": "报告与反思",
         "hours": 3.0,
-        "summary": "完成有局限说明的研究报告"
+        "summary": "完成有局限说明的研究报告",
+        "objectives": [
+          "完成有局限说明的研究报告"
+        ],
+        "practice": "完成并记录：完成有局限说明的研究报告；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "观察表、图表、实验报告。",
@@ -1722,7 +2590,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "分学段",
+    "stage": "适龄学练",
+    "objectives": [
+      "观察表、图表、实验报告。",
+      "教师审核实验安全；真实记录；无代做。"
+    ],
+    "relatedProgramRefs": [
+      "PR-22"
+    ]
   },
   {
     "id": "VOC-101",
@@ -1739,25 +2616,41 @@
         "id": "VOC-101-M01",
         "title": "商品与用户分析",
         "hours": 3.0,
-        "summary": "从授权数据形成定位"
+        "summary": "从授权数据形成定位",
+        "objectives": [
+          "从授权数据形成定位"
+        ],
+        "practice": "完成并记录：从授权数据形成定位；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-101-M02",
         "title": "内容制作",
         "hours": 4.0,
-        "summary": "制作合规商品详情和素材"
+        "summary": "制作合规商品详情和素材",
+        "objectives": [
+          "制作合规商品详情和素材"
+        ],
+        "practice": "完成并记录：制作合规商品详情和素材；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-101-M03",
         "title": "客服助手",
         "hours": 3.0,
-        "summary": "生成可引用 FAQ 与人工转接"
+        "summary": "生成可引用 FAQ 与人工转接",
+        "objectives": [
+          "生成可引用 FAQ 与人工转接"
+        ],
+        "practice": "完成并记录：生成可引用 FAQ 与人工转接；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-101-M04",
         "title": "运营评价",
         "hours": 2.0,
-        "summary": "核验数据并答辩"
+        "summary": "核验数据并答辩",
+        "objectives": [
+          "核验数据并答辩"
+        ],
+        "practice": "完成并记录：核验数据并答辩；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "商品内容包及客服助手原型。",
@@ -1773,7 +2666,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "专业实训",
+    "stage": "专业实践",
+    "objectives": [
+      "商品内容包及客服助手原型。",
+      "不虚假宣传；商品信息可核验。"
+    ],
+    "relatedProgramRefs": [
+      "PR-10"
+    ]
   },
   {
     "id": "VOC-102",
@@ -1790,25 +2692,41 @@
         "id": "VOC-102-M01",
         "title": "设备及资料",
         "hours": 4.0,
-        "summary": "整理文档、编号、版本和安全边界"
+        "summary": "整理文档、编号、版本和安全边界",
+        "objectives": [
+          "整理文档、编号、版本和安全边界"
+        ],
+        "practice": "完成并记录：整理文档、编号、版本和安全边界；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-102-M02",
         "title": "知识助手",
         "hours": 4.0,
-        "summary": "建立检索引用和权限"
+        "summary": "建立检索引用和权限",
+        "objectives": [
+          "建立检索引用和权限"
+        ],
+        "practice": "完成并记录：建立检索引用和权限；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-102-M03",
         "title": "异常工单",
         "hours": 4.0,
-        "summary": "模拟故障记录、分类和人审"
+        "summary": "模拟故障记录、分类和人审",
+        "objectives": [
+          "模拟故障记录、分类和人审"
+        ],
+        "practice": "完成并记录：模拟故障记录、分类和人审；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-102-M04",
         "title": "验证与交付",
         "hours": 4.0,
-        "summary": "测试拒答和引用，提交使用说明"
+        "summary": "测试拒答和引用，提交使用说明",
+        "objectives": [
+          "测试拒答和引用，提交使用说明"
+        ],
+        "practice": "完成并记录：测试拒答和引用，提交使用说明；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "设备知识助手及模拟工单流程。",
@@ -1824,7 +2742,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "专业实训",
+    "stage": "专业实践",
+    "objectives": [
+      "设备知识助手及模拟工单流程。",
+      "不控制真实高风险设备；引用准确。"
+    ],
+    "relatedProgramRefs": [
+      "PR-11"
+    ]
   },
   {
     "id": "VOC-103",
@@ -1841,25 +2768,41 @@
         "id": "VOC-103-M01",
         "title": "场景调研",
         "hours": 3.0,
-        "summary": "形成服务对象及行程约束"
+        "summary": "形成服务对象及行程约束",
+        "objectives": [
+          "形成服务对象及行程约束"
+        ],
+        "practice": "完成并记录：形成服务对象及行程约束；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-103-M02",
         "title": "资料和内容",
         "hours": 3.0,
-        "summary": "构建可核验的服务知识"
+        "summary": "构建可核验的服务知识",
+        "objectives": [
+          "构建可核验的服务知识"
+        ],
+        "practice": "完成并记录：构建可核验的服务知识；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-103-M03",
         "title": "服务助手",
         "hours": 4.0,
-        "summary": "模拟咨询，设置人工转接"
+        "summary": "模拟咨询，设置人工转接",
+        "objectives": [
+          "模拟咨询，设置人工转接"
+        ],
+        "practice": "完成并记录：模拟咨询，设置人工转接；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-103-M04",
         "title": "测试和复盘",
         "hours": 2.0,
-        "summary": "检验错误信息及过期政策"
+        "summary": "检验错误信息及过期政策",
+        "objectives": [
+          "检验错误信息及过期政策"
+        ],
+        "practice": "完成并记录：检验错误信息及过期政策；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "服务知识助手、方案及测试。",
@@ -1875,7 +2818,14 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "专业实训",
+    "stage": "专业实践",
+    "objectives": [
+      "服务知识助手、方案及测试。",
+      "费用时间需复核；无虚假保证。"
+    ],
+    "relatedProgramRefs": []
   },
   {
     "id": "VOC-104",
@@ -1892,25 +2842,41 @@
         "id": "VOC-104-M01",
         "title": "业务数据准备",
         "hours": 3.0,
-        "summary": "去标识化、字段清洗"
+        "summary": "去标识化、字段清洗",
+        "objectives": [
+          "去标识化、字段清洗"
+        ],
+        "practice": "完成并记录：去标识化、字段清洗；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-104-M02",
         "title": "报表与核对",
         "hours": 4.0,
-        "summary": "用公式、规则核对汇总和异常"
+        "summary": "用公式、规则核对汇总和异常",
+        "objectives": [
+          "用公式、规则核对汇总和异常"
+        ],
+        "practice": "完成并记录：用公式、规则核对汇总和异常；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-104-M03",
         "title": "流程助手",
         "hours": 3.0,
-        "summary": "生成凭证检查或行政流程草稿"
+        "summary": "生成凭证检查或行政流程草稿",
+        "objectives": [
+          "生成凭证检查或行政流程草稿"
+        ],
+        "practice": "完成并记录：生成凭证检查或行政流程草稿；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-104-M04",
         "title": "评审",
         "hours": 2.0,
-        "summary": "人工复核数值和权限"
+        "summary": "人工复核数值和权限",
+        "objectives": [
+          "人工复核数值和权限"
+        ],
+        "practice": "完成并记录：人工复核数值和权限；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可复算报告及流程原型。",
@@ -1926,7 +2892,14 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "专业实训",
+    "stage": "专业实践",
+    "objectives": [
+      "可复算报告及流程原型。",
+      "数字可核对；不执行支付或正式财务判断。"
+    ],
+    "relatedProgramRefs": []
   },
   {
     "id": "VOC-105",
@@ -1943,25 +2916,41 @@
         "id": "VOC-105-M01",
         "title": "需求与设计",
         "hours": 4.0,
-        "summary": "定义需求、接口与验收"
+        "summary": "定义需求、接口与验收",
+        "objectives": [
+          "定义需求、接口与验收"
+        ],
+        "practice": "完成并记录：定义需求、接口与验收；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-105-M02",
         "title": "AI 辅助编码",
         "hours": 4.0,
-        "summary": "小步提交、阅读差异和运行"
+        "summary": "小步提交、阅读差异和运行",
+        "objectives": [
+          "小步提交、阅读差异和运行"
+        ],
+        "practice": "完成并记录：小步提交、阅读差异和运行；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-105-M03",
         "title": "测试与修复",
         "hours": 4.0,
-        "summary": "生成并审查单元、集成及负向测试"
+        "summary": "生成并审查单元、集成及负向测试",
+        "objectives": [
+          "生成并审查单元、集成及负向测试"
+        ],
+        "practice": "完成并记录：生成并审查单元、集成及负向测试；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-105-M04",
         "title": "交付与答辩",
         "hours": 4.0,
-        "summary": "提交仓库、说明与个人演示"
+        "summary": "提交仓库、说明与个人演示",
+        "objectives": [
+          "提交仓库、说明与个人演示"
+        ],
+        "practice": "完成并记录：提交仓库、说明与个人演示；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "可运行应用、测试及 Git 历史。",
@@ -1977,7 +2966,14 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "专业实训",
+    "stage": "专业实践",
+    "objectives": [
+      "可运行应用、测试及 Git 历史。",
+      "能独立说明代码；测试通过；不提交秘密。"
+    ],
+    "relatedProgramRefs": []
   },
   {
     "id": "VOC-106",
@@ -1994,25 +2990,41 @@
         "id": "VOC-106-M01",
         "title": "问题与文献",
         "hours": 4.0,
-        "summary": "构建检索策略和可核验来源"
+        "summary": "构建检索策略和可核验来源",
+        "objectives": [
+          "构建检索策略和可核验来源"
+        ],
+        "practice": "完成并记录：构建检索策略和可核验来源；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-106-M02",
         "title": "研究方法",
         "hours": 4.0,
-        "summary": "选择数据和方法，识别偏差"
+        "summary": "选择数据和方法，识别偏差",
+        "objectives": [
+          "选择数据和方法，识别偏差"
+        ],
+        "practice": "完成并记录：选择数据和方法，识别偏差；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-106-M03",
         "title": "实验与复现",
         "hours": 6.0,
-        "summary": "使用授权数据记录参数及结果"
+        "summary": "使用授权数据记录参数及结果",
+        "objectives": [
+          "使用授权数据记录参数及结果"
+        ],
+        "practice": "完成并记录：使用授权数据记录参数及结果；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "VOC-106-M04",
         "title": "写作和展示",
         "hours": 6.0,
-        "summary": "本人撰写报告、披露 AI 使用、答辩"
+        "summary": "本人撰写报告、披露 AI 使用、答辩",
+        "objectives": [
+          "本人撰写报告、披露 AI 使用、答辩"
+        ],
+        "practice": "完成并记录：本人撰写报告、披露 AI 使用、答辩；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "研究计划、可复现记录及论文式报告。",
@@ -2028,7 +3040,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "专业实训",
+    "stage": "专业实践",
+    "objectives": [
+      "研究计划、可复现记录及论文式报告。",
+      "不虚构引用、实验或作者；能解释方法。"
+    ],
+    "relatedProgramRefs": [
+      "PR-12"
+    ]
   },
   {
     "id": "EXM-101",
@@ -2045,25 +3066,41 @@
         "id": "EXM-101-M01",
         "title": "诊断和目标",
         "hours": 2.0,
-        "summary": "学生独立答题、教师复核差距"
+        "summary": "学生独立答题、教师复核差距",
+        "objectives": [
+          "学生独立答题、教师复核差距"
+        ],
+        "practice": "完成并记录：学生独立答题、教师复核差距；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-101-M02",
         "title": "专题分解",
         "hours": 2.0,
-        "summary": "依据实际考试范围映射知识和优先级"
+        "summary": "依据实际考试范围映射知识和优先级",
+        "objectives": [
+          "依据实际考试范围映射知识和优先级"
+        ],
+        "practice": "完成并记录：依据实际考试范围映射知识和优先级；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-101-M03",
         "title": "计划及任务",
         "hours": 2.0,
-        "summary": "建立一周任务及可调整节奏"
+        "summary": "建立一周任务及可调整节奏",
+        "objectives": [
+          "建立一周任务及可调整节奏"
+        ],
+        "practice": "完成并记录：建立一周任务及可调整节奏；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-101-M04",
         "title": "复盘及干预",
         "hours": 2.0,
-        "summary": "分析完成证据并由教师确认调整"
+        "summary": "分析完成证据并由教师确认调整",
+        "objectives": [
+          "分析完成证据并由教师确认调整"
+        ],
+        "practice": "完成并记录：分析完成证据并由教师确认调整；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "诊断报告及学习计划。",
@@ -2079,7 +3116,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "个性化",
+    "stage": "学习诊断",
+    "objectives": [
+      "诊断报告及学习计划。",
+      "结论有证据；无录取或提分承诺。"
+    ],
+    "relatedProgramRefs": [
+      "PR-13"
+    ]
   },
   {
     "id": "EXM-102",
@@ -2096,25 +3142,41 @@
         "id": "EXM-102-M01",
         "title": "错题采集与分类",
         "hours": 2.0,
-        "summary": "录入本人题目与过程并关联知识点"
+        "summary": "录入本人题目与过程并关联知识点",
+        "objectives": [
+          "录入本人题目与过程并关联知识点"
+        ],
+        "practice": "完成并记录：录入本人题目与过程并关联知识点；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-102-M02",
         "title": "知识点补强",
         "hours": 3.0,
-        "summary": "阶梯提示与独立练习"
+        "summary": "阶梯提示与独立练习",
+        "objectives": [
+          "阶梯提示与独立练习"
+        ],
+        "practice": "完成并记录：阶梯提示与独立练习；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-102-M03",
         "title": "同类与变式",
         "hours": 3.0,
-        "summary": "开展新题练习和迁移测试"
+        "summary": "开展新题练习和迁移测试",
+        "objectives": [
+          "开展新题练习和迁移测试"
+        ],
+        "practice": "完成并记录：开展新题练习和迁移测试；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-102-M04",
         "title": "复测与复盘",
         "hours": 2.0,
-        "summary": "对照前测、后测并记录仍需人工帮助的问题"
+        "summary": "对照前测、后测并记录仍需人工帮助的问题",
+        "objectives": [
+          "对照前测、后测并记录仍需人工帮助的问题"
+        ],
+        "practice": "完成并记录：对照前测、后测并记录仍需人工帮助的问题；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "错题档案、专题训练及复测。",
@@ -2130,7 +3192,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "个性化",
+    "stage": "学习诊断",
+    "objectives": [
+      "错题档案、专题训练及复测。",
+      "题目来源授权；结果独立；教师复核。"
+    ],
+    "relatedProgramRefs": [
+      "PR-13"
+    ]
   },
   {
     "id": "EXM-103",
@@ -2147,25 +3218,41 @@
         "id": "EXM-103-M01",
         "title": "模拟与规则",
         "hours": 2.0,
-        "summary": "使用经审查模拟题，记录独立答题"
+        "summary": "使用经审查模拟题，记录独立答题",
+        "objectives": [
+          "使用经审查模拟题，记录独立答题"
+        ],
+        "practice": "完成并记录：使用经审查模拟题，记录独立答题；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-103-M02",
         "title": "阅卷与错因",
         "hours": 3.0,
-        "summary": "教师复核标准、区分知识与策略"
+        "summary": "教师复核标准、区分知识与策略",
+        "objectives": [
+          "教师复核标准、区分知识与策略"
+        ],
+        "practice": "完成并记录：教师复核标准、区分知识与策略；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-103-M03",
         "title": "专项改进",
         "hours": 3.0,
-        "summary": "制定并完成针对性练习"
+        "summary": "制定并完成针对性练习",
+        "objectives": [
+          "制定并完成针对性练习"
+        ],
+        "practice": "完成并记录：制定并完成针对性练习；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "EXM-103-M04",
         "title": "阶段复测",
         "hours": 2.0,
-        "summary": "比较同口径结果和剩余风险"
+        "summary": "比较同口径结果和剩余风险",
+        "objectives": [
+          "比较同口径结果和剩余风险"
+        ],
+        "practice": "完成并记录：比较同口径结果和剩余风险；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "模拟报告、改进计划与复测。",
@@ -2181,7 +3268,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "个性化",
+    "stage": "学习诊断",
+    "objectives": [
+      "模拟报告、改进计划与复测。",
+      "时间与题型符合核验标准；不泄露题库。"
+    ],
+    "relatedProgramRefs": [
+      "PR-13"
+    ]
   },
   {
     "id": "INT-101",
@@ -2198,25 +3294,41 @@
         "id": "INT-101-M01",
         "title": "语言诊断",
         "hours": 2.0,
-        "summary": "独立完成听说读写任务"
+        "summary": "独立完成听说读写任务",
+        "objectives": [
+          "独立完成听说读写任务"
+        ],
+        "practice": "完成并记录：独立完成听说读写任务；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-101-M02",
         "title": "课堂和校园表达",
         "hours": 2.0,
-        "summary": "角色扮演和真实交流"
+        "summary": "角色扮演和真实交流",
+        "objectives": [
+          "角色扮演和真实交流"
+        ],
+        "practice": "完成并记录：角色扮演和真实交流；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-101-M03",
         "title": "学术词汇与讨论",
         "hours": 2.0,
-        "summary": "复述、提问、回应证据"
+        "summary": "复述、提问、回应证据",
+        "objectives": [
+          "复述、提问、回应证据"
+        ],
+        "practice": "完成并记录：复述、提问、回应证据；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-101-M04",
         "title": "个人展示",
         "hours": 2.0,
-        "summary": "完成本人短报告与反馈"
+        "summary": "完成本人短报告与反馈",
+        "objectives": [
+          "完成本人短报告与反馈"
+        ],
+        "practice": "完成并记录：完成本人短报告与反馈；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "本人语言样本、个人提升计划。",
@@ -2232,7 +3344,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "学术衔接",
+    "stage": "国际学习",
+    "objectives": [
+      "本人语言样本、个人提升计划。",
+      "不代答；语音授权；可解释反馈。"
+    ],
+    "relatedProgramRefs": [
+      "PR-14",
+      "PR-15"
+    ]
   },
   {
     "id": "INT-102",
@@ -2249,19 +3371,31 @@
         "id": "INT-102-M01",
         "title": "阅读策略",
         "hours": 2.0,
-        "summary": "定位结构、主张和证据"
+        "summary": "定位结构、主张和证据",
+        "objectives": [
+          "定位结构、主张和证据"
+        ],
+        "practice": "完成并记录：定位结构、主张和证据；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-102-M02",
         "title": "检索与来源核验",
         "hours": 2.0,
-        "summary": "选择资料并记录可查引用"
+        "summary": "选择资料并记录可查引用",
+        "objectives": [
+          "选择资料并记录可查引用"
+        ],
+        "practice": "完成并记录：选择资料并记录可查引用；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-102-M03",
         "title": "批判阅读",
         "hours": 2.0,
-        "summary": "对比作者观点及局限"
+        "summary": "对比作者观点及局限",
+        "objectives": [
+          "对比作者观点及局限"
+        ],
+        "practice": "完成并记录：对比作者观点及局限；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "英文文献卡、阅读报告。",
@@ -2277,7 +3411,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "学术衔接",
+    "stage": "国际学习",
+    "objectives": [
+      "英文文献卡、阅读报告。",
+      "来源真实；引用准确；本人概括。"
+    ],
+    "relatedProgramRefs": [
+      "PR-14",
+      "PR-15"
+    ]
   },
   {
     "id": "INT-103",
@@ -2294,19 +3438,31 @@
         "id": "INT-103-M01",
         "title": "问题与提纲",
         "hours": 2.0,
-        "summary": "学生独立确定论题和结构"
+        "summary": "学生独立确定论题和结构",
+        "objectives": [
+          "学生独立确定论题和结构"
+        ],
+        "practice": "完成并记录：学生独立确定论题和结构；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-103-M02",
         "title": "证据与引用",
         "hours": 2.0,
-        "summary": "核验来源并引用"
+        "summary": "核验来源并引用",
+        "objectives": [
+          "核验来源并引用"
+        ],
+        "practice": "完成并记录：核验来源并引用；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-103-M03",
         "title": "自主写作与修订",
         "hours": 2.0,
-        "summary": "本人草稿、AI 反馈、修改说明"
+        "summary": "本人草稿、AI 反馈、修改说明",
+        "objectives": [
+          "本人草稿、AI 反馈、修改说明"
+        ],
+        "practice": "完成并记录：本人草稿、AI 反馈、修改说明；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "本人英文短论文、引用和修订记录。",
@@ -2322,7 +3478,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "学术衔接",
+    "stage": "国际学习",
+    "objectives": [
+      "本人英文短论文、引用和修订记录。",
+      "不虚构出处；保留过程；教师复核。"
+    ],
+    "relatedProgramRefs": [
+      "PR-14",
+      "PR-15"
+    ]
   },
   {
     "id": "INT-104",
@@ -2339,25 +3505,41 @@
         "id": "INT-104-M01",
         "title": "跨文化情景",
         "hours": 1.0,
-        "summary": "识别刻板印象及沟通差异"
+        "summary": "识别刻板印象及沟通差异",
+        "objectives": [
+          "识别刻板印象及沟通差异"
+        ],
+        "practice": "完成并记录：识别刻板印象及沟通差异；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-104-M02",
         "title": "团队与课堂",
         "hours": 1.0,
-        "summary": "模拟讨论、反馈与合作"
+        "summary": "模拟讨论、反馈与合作",
+        "objectives": [
+          "模拟讨论、反馈与合作"
+        ],
+        "practice": "完成并记录：模拟讨论、反馈与合作；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-104-M03",
         "title": "资源及求助",
         "hours": 1.0,
-        "summary": "制定向学校求助的行动方案"
+        "summary": "制定向学校求助的行动方案",
+        "objectives": [
+          "制定向学校求助的行动方案"
+        ],
+        "practice": "完成并记录：制定向学校求助的行动方案；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-104-M04",
         "title": "反思计划",
         "hours": 1.0,
-        "summary": "形成个人适应清单"
+        "summary": "形成个人适应清单",
+        "objectives": [
+          "形成个人适应清单"
+        ],
+        "practice": "完成并记录：形成个人适应清单；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "角色扮演记录及适应计划。",
@@ -2373,7 +3555,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "学术衔接",
+    "stage": "国际学习",
+    "objectives": [
+      "角色扮演记录及适应计划。",
+      "尊重多元；能明确求助渠道。"
+    ],
+    "relatedProgramRefs": [
+      "PR-14",
+      "PR-15"
+    ]
   },
   {
     "id": "INT-105",
@@ -2390,19 +3582,31 @@
         "id": "INT-105-M01",
         "title": "项目立项",
         "hours": 2.0,
-        "summary": "确定问题、团队与证据来源"
+        "summary": "确定问题、团队与证据来源",
+        "objectives": [
+          "确定问题、团队与证据来源"
+        ],
+        "practice": "完成并记录：确定问题、团队与证据来源；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-105-M02",
         "title": "研究及成果",
         "hours": 4.0,
-        "summary": "完成授权研究和自主报告"
+        "summary": "完成授权研究和自主报告",
+        "objectives": [
+          "完成授权研究和自主报告"
+        ],
+        "practice": "完成并记录：完成授权研究和自主报告；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-105-M03",
         "title": "英文展示与答辩",
         "hours": 2.0,
-        "summary": "呈现并回答问题"
+        "summary": "呈现并回答问题",
+        "objectives": [
+          "呈现并回答问题"
+        ],
+        "practice": "完成并记录：呈现并回答问题；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "自有项目作品、英文报告与答辩。",
@@ -2418,7 +3622,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "学术衔接",
+    "stage": "国际学习",
+    "objectives": [
+      "自有项目作品、英文报告与答辩。",
+      "个人贡献真实；引用可查；语言表达本人完成。"
+    ],
+    "relatedProgramRefs": [
+      "PR-14",
+      "PR-15"
+    ]
   },
   {
     "id": "INT-106",
@@ -2435,25 +3649,41 @@
         "id": "INT-106-M01",
         "title": "个人目标和条件",
         "hours": 2.0,
-        "summary": "梳理兴趣、学业、预算和语言"
+        "summary": "梳理兴趣、学业、预算和语言",
+        "objectives": [
+          "梳理兴趣、学业、预算和语言"
+        ],
+        "practice": "完成并记录：梳理兴趣、学业、预算和语言；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-106-M02",
         "title": "信息检索",
         "hours": 2.0,
-        "summary": "核对院校官方来源、日期及条件"
+        "summary": "核对院校官方来源、日期及条件",
+        "objectives": [
+          "核对院校官方来源、日期及条件"
+        ],
+        "practice": "完成并记录：核对院校官方来源、日期及条件；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-106-M03",
         "title": "成长证据",
         "hours": 2.0,
-        "summary": "收集真实项目及活动，本人组织材料"
+        "summary": "收集真实项目及活动，本人组织材料",
+        "objectives": [
+          "收集真实项目及活动，本人组织材料"
+        ],
+        "practice": "完成并记录：收集真实项目及活动，本人组织材料；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "INT-106-M04",
         "title": "申请计划与顾问复核",
         "hours": 2.0,
-        "summary": "绘制时间线、材料进度及待核验事项"
+        "summary": "绘制时间线、材料进度及待核验事项",
+        "objectives": [
+          "绘制时间线、材料进度及待核验事项"
+        ],
+        "practice": "完成并记录：绘制时间线、材料进度及待核验事项；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "院校比较草案、真实档案及申请计划。",
@@ -2469,7 +3699,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "学术衔接",
+    "stage": "国际学习",
+    "objectives": [
+      "院校比较草案、真实档案及申请计划。",
+      "不代写、不虚构经历、不保证录取；顾问复核。"
+    ],
+    "relatedProgramRefs": [
+      "PR-15"
+    ]
   },
   {
     "id": "TCH-101",
@@ -2486,31 +3725,51 @@
         "id": "TCH-101-M01",
         "title": "教师 AI 素养",
         "hours": 2.0,
-        "summary": "认识模型局限和学术诚信"
+        "summary": "认识模型局限和学术诚信",
+        "objectives": [
+          "认识模型局限和学术诚信"
+        ],
+        "practice": "完成并记录：认识模型局限和学术诚信；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-101-M02",
         "title": "教材知识包",
         "hours": 4.0,
-        "summary": "授权导入、知识点、引用及版本"
+        "summary": "授权导入、知识点、引用及版本",
+        "objectives": [
+          "授权导入、知识点、引用及版本"
+        ],
+        "practice": "完成并记录：授权导入、知识点、引用及版本；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-101-M03",
         "title": "课件与教学活动",
         "hours": 4.0,
-        "summary": "编写教学目标、互动及练习"
+        "summary": "编写教学目标、互动及练习",
+        "objectives": [
+          "编写教学目标、互动及练习"
+        ],
+        "practice": "完成并记录：编写教学目标、互动及练习；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-101-M04",
         "title": "学情与评价",
         "hours": 4.0,
-        "summary": "设计量规、错因及接管"
+        "summary": "设计量规、错因及接管",
+        "objectives": [
+          "设计量规、错因及接管"
+        ],
+        "practice": "完成并记录：设计量规、错因及接管；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-101-M05",
         "title": "安全及示范",
         "hours": 2.0,
-        "summary": "核验适龄策略和隐私，演练课堂"
+        "summary": "核验适龄策略和隐私，演练课堂",
+        "objectives": [
+          "核验适龄策略和隐私，演练课堂"
+        ],
+        "practice": "完成并记录：核验适龄策略和隐私，演练课堂；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "备课包、示范课、量规、安全检查。",
@@ -2526,7 +3785,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "教师发展",
+    "stage": "教研教学",
+    "objectives": [
+      "备课包、示范课、量规、安全检查。",
+      "知识引用真实；教师审核；未成年人权益受保护。"
+    ],
+    "relatedProgramRefs": [
+      "PR-16",
+      "PR-17"
+    ]
   },
   {
     "id": "TCH-102",
@@ -2543,31 +3812,51 @@
         "id": "TCH-102-M01",
         "title": "课程目标和反向设计",
         "hours": 3.0,
-        "summary": "定义先修、成果及评价"
+        "summary": "定义先修、成果及评价",
+        "objectives": [
+          "定义先修、成果及评价"
+        ],
+        "practice": "完成并记录：定义先修、成果及评价；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-102-M02",
         "title": "知识与资源加工",
         "hours": 3.0,
-        "summary": "授权来源、知识点和版本"
+        "summary": "授权来源、知识点和版本",
+        "objectives": [
+          "授权来源、知识点和版本"
+        ],
+        "practice": "完成并记录：授权来源、知识点和版本；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-102-M03",
         "title": "教材/课件/互动创作",
         "hours": 4.0,
-        "summary": "生成草稿并由人校核"
+        "summary": "生成草稿并由人校核",
+        "objectives": [
+          "生成草稿并由人校核"
+        ],
+        "practice": "完成并记录：生成草稿并由人校核；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-102-M04",
         "title": "AI 教师及评测",
         "hours": 4.0,
-        "summary": "绑定知识版本、提示阶梯、接管和测试"
+        "summary": "绑定知识版本、提示阶梯、接管和测试",
+        "objectives": [
+          "绑定知识版本、提示阶梯、接管和测试"
+        ],
+        "practice": "完成并记录：绑定知识版本、提示阶梯、接管和测试；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-102-M05",
         "title": "审核发布演练",
         "hours": 2.0,
-        "summary": "校验权限、版本、回滚"
+        "summary": "校验权限、版本、回滚",
+        "objectives": [
+          "校验权限、版本、回滚"
+        ],
+        "practice": "完成并记录：校验权限、版本、回滚；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "完整单元教学包、老师配置、测试集。",
@@ -2583,7 +3872,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "教师发展",
+    "stage": "教研教学",
+    "objectives": [
+      "完整单元教学包、老师配置、测试集。",
+      "可追溯；人审通过；能在样班运行。"
+    ],
+    "relatedProgramRefs": [
+      "PR-17"
+    ]
   },
   {
     "id": "TCH-103",
@@ -2600,25 +3898,41 @@
         "id": "TCH-103-M01",
         "title": "教学任务与答疑",
         "hours": 3.0,
-        "summary": "设计目标驱动的答疑及提示策略"
+        "summary": "设计目标驱动的答疑及提示策略",
+        "objectives": [
+          "设计目标驱动的答疑及提示策略"
+        ],
+        "practice": "完成并记录：设计目标驱动的答疑及提示策略；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-103-M02",
         "title": "进度与证据",
         "hours": 3.0,
-        "summary": "记录尝试、错因、完成状态"
+        "summary": "记录尝试、错因、完成状态",
+        "objectives": [
+          "记录尝试、错因、完成状态"
+        ],
+        "practice": "完成并记录：记录尝试、错因、完成状态；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-103-M03",
         "title": "督学与提醒",
         "hours": 3.0,
-        "summary": "设置同意、免打扰、异常阈值"
+        "summary": "设置同意、免打扰、异常阈值",
+        "objectives": [
+          "设置同意、免打扰、异常阈值"
+        ],
+        "practice": "完成并记录：设置同意、免打扰、异常阈值；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-103-M04",
         "title": "教务及接管",
         "hours": 3.0,
-        "summary": "模拟班级排期、异常、人工复核与报告"
+        "summary": "模拟班级排期、异常、人工复核与报告",
+        "objectives": [
+          "模拟班级排期、异常、人工复核与报告"
+        ],
+        "practice": "完成并记录：模拟班级排期、异常、人工复核与报告；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "助教督学规则、模拟班级报告和接管记录。",
@@ -2634,7 +3948,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "教师发展",
+    "stage": "教研教学",
+    "objectives": [
+      "助教督学规则、模拟班级报告和接管记录。",
+      "无未经授权提醒；风险接管；数据最小化。"
+    ],
+    "relatedProgramRefs": [
+      "PR-17"
+    ]
   },
   {
     "id": "TCH-104",
@@ -2651,25 +3974,41 @@
         "id": "TCH-104-M01",
         "title": "课程提案与受众",
         "hours": 2.0,
-        "summary": "识别定位、能力目标和先修"
+        "summary": "识别定位、能力目标和先修",
+        "objectives": [
+          "识别定位、能力目标和先修"
+        ],
+        "practice": "完成并记录：识别定位、能力目标和先修；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-104-M02",
         "title": "共创与版权",
         "hours": 2.0,
-        "summary": "确认贡献、许可、署名和分配规则"
+        "summary": "确认贡献、许可、署名和分配规则",
+        "objectives": [
+          "确认贡献、许可、署名和分配规则"
+        ],
+        "practice": "完成并记录：确认贡献、许可、署名和分配规则；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-104-M03",
         "title": "教学试讲",
         "hours": 2.0,
-        "summary": "完成示范片段与同伴反馈"
+        "summary": "完成示范片段与同伴反馈",
+        "objectives": [
+          "完成示范片段与同伴反馈"
+        ],
+        "practice": "完成并记录：完成示范片段与同伴反馈；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "TCH-104-M04",
         "title": "审核与持续迭代",
         "hours": 2.0,
-        "summary": "按质量与学习证据调整版本"
+        "summary": "按质量与学习证据调整版本",
+        "objectives": [
+          "按质量与学习证据调整版本"
+        ],
+        "practice": "完成并记录：按质量与学习证据调整版本；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "课程提案、试讲、资源授权与审核记录。",
@@ -2685,7 +4024,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "教师发展",
+    "stage": "教研教学",
+    "objectives": [
+      "课程提案、试讲、资源授权与审核记录。",
+      "权责清楚；无未授权搬运；通过教研审核。"
+    ],
+    "relatedProgramRefs": [
+      "PR-17"
+    ]
   },
   {
     "id": "ENT-101",
@@ -2702,37 +4050,61 @@
         "id": "ENT-101-M01",
         "title": "岗位场景",
         "hours": 4.0,
-        "summary": "盘点任务及基线"
+        "summary": "盘点任务及基线",
+        "objectives": [
+          "盘点任务及基线"
+        ],
+        "practice": "完成并记录：盘点任务及基线；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-101-M02",
         "title": "工具应用",
         "hours": 4.0,
-        "summary": "办公、分析、质量审核"
+        "summary": "办公、分析、质量审核",
+        "objectives": [
+          "办公、分析、质量审核"
+        ],
+        "practice": "完成并记录：办公、分析、质量审核；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-101-M03",
         "title": "内部知识助手",
         "hours": 4.0,
-        "summary": "授权资料、引用和权限"
+        "summary": "授权资料、引用和权限",
+        "objectives": [
+          "授权资料、引用和权限"
+        ],
+        "practice": "完成并记录：授权资料、引用和权限；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-101-M04",
         "title": "流程设计",
         "hours": 4.0,
-        "summary": "人机分工、异常及审批"
+        "summary": "人机分工、异常及审批",
+        "objectives": [
+          "人机分工、异常及审批"
+        ],
+        "practice": "完成并记录：人机分工、异常及审批；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-101-M05",
         "title": "业务小项目",
         "hours": 6.0,
-        "summary": "交付岗位原型并测量结果"
+        "summary": "交付岗位原型并测量结果",
+        "objectives": [
+          "交付岗位原型并测量结果"
+        ],
+        "practice": "完成并记录：交付岗位原型并测量结果；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-101-M06",
         "title": "安全",
         "hours": 2.0,
-        "summary": "隐私、保密及审批复核"
+        "summary": "隐私、保密及审批复核",
+        "objectives": [
+          "隐私、保密及审批复核"
+        ],
+        "practice": "完成并记录：隐私、保密及审批复核；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "岗位应用原型、试点报告与操作规范。",
@@ -2748,7 +4120,18 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "企业实训",
+    "stage": "岗位实践",
+    "objectives": [
+      "岗位应用原型、试点报告与操作规范。",
+      "价值可验证；保密及权限通过。"
+    ],
+    "relatedProgramRefs": [
+      "PR-18",
+      "PR-19",
+      "PR-20"
+    ]
   },
   {
     "id": "ENT-102",
@@ -2765,25 +4148,41 @@
         "id": "ENT-102-M01",
         "title": "业务价值与场景",
         "hours": 4.0,
-        "summary": "构建任务/风险/价值矩阵"
+        "summary": "构建任务/风险/价值矩阵",
+        "objectives": [
+          "构建任务/风险/价值矩阵"
+        ],
+        "practice": "完成并记录：构建任务/风险/价值矩阵；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-102-M02",
         "title": "技术和组织",
         "hours": 4.0,
-        "summary": "判断公共能力、数据成熟度和业务权责"
+        "summary": "判断公共能力、数据成熟度和业务权责",
+        "objectives": [
+          "判断公共能力、数据成熟度和业务权责"
+        ],
+        "practice": "完成并记录：判断公共能力、数据成熟度和业务权责；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-102-M03",
         "title": "试点和指标",
         "hours": 4.0,
-        "summary": "定义基线、成本收益与失败退出"
+        "summary": "定义基线、成本收益与失败退出",
+        "objectives": [
+          "定义基线、成本收益与失败退出"
+        ],
+        "practice": "完成并记录：定义基线、成本收益与失败退出；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-102-M04",
         "title": "治理与复盘",
         "hours": 4.0,
-        "summary": "设计审批、权限、审计和推广策略"
+        "summary": "设计审批、权限、审计和推广策略",
+        "objectives": [
+          "设计审批、权限、审计和推广策略"
+        ],
+        "practice": "完成并记录：设计审批、权限、审计和推广策略；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "AI 试点路线图及评审记录。",
@@ -2799,7 +4198,17 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "企业实训",
+    "stage": "岗位实践",
+    "objectives": [
+      "AI 试点路线图及评审记录。",
+      "指标有基线；风险有责任人；不预设收益。"
+    ],
+    "relatedProgramRefs": [
+      "PR-19",
+      "PR-20"
+    ]
   },
   {
     "id": "ENT-103",
@@ -2816,25 +4225,41 @@
         "id": "ENT-103-M01",
         "title": "角色与任务",
         "hours": 4.0,
-        "summary": "区分建议、自动、审批及禁止动作"
+        "summary": "区分建议、自动、审批及禁止动作",
+        "objectives": [
+          "区分建议、自动、审批及禁止动作"
+        ],
+        "practice": "完成并记录：区分建议、自动、审批及禁止动作；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-103-M02",
         "title": "权限及工具",
         "hours": 4.0,
-        "summary": "配置最小权限、模拟接口"
+        "summary": "配置最小权限、模拟接口",
+        "objectives": [
+          "配置最小权限、模拟接口"
+        ],
+        "practice": "完成并记录：配置最小权限、模拟接口；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-103-M03",
         "title": "异常与运行",
         "hours": 4.0,
-        "summary": "测试重放、重试、暂停和接管"
+        "summary": "测试重放、重试、暂停和接管",
+        "objectives": [
+          "测试重放、重试、暂停和接管"
+        ],
+        "practice": "完成并记录：测试重放、重试、暂停和接管；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-103-M04",
         "title": "试点及评审",
         "hours": 4.0,
-        "summary": "统计任务质量、人工工时、模型成本"
+        "summary": "统计任务质量、人工工时、模型成本",
+        "objectives": [
+          "统计任务质量、人工工时、模型成本"
+        ],
+        "practice": "完成并记录：统计任务质量、人工工时、模型成本；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "数字员工运行包、操作权限及试点报告。",
@@ -2850,7 +4275,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "企业实训",
+    "stage": "岗位实践",
+    "objectives": [
+      "数字员工运行包、操作权限及试点报告。",
+      "审批拒绝不执行；错误停机；审计可查。"
+    ],
+    "relatedProgramRefs": [
+      "PR-20"
+    ]
   },
   {
     "id": "ENT-104",
@@ -2867,25 +4301,41 @@
         "id": "ENT-104-M01",
         "title": "岗位能力建模",
         "hours": 3.0,
-        "summary": "定义目标岗位、可观察技能及证据"
+        "summary": "定义目标岗位、可观察技能及证据",
+        "objectives": [
+          "定义目标岗位、可观察技能及证据"
+        ],
+        "practice": "完成并记录：定义目标岗位、可观察技能及证据；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-104-M02",
         "title": "测评与诊断",
         "hours": 3.0,
-        "summary": "建立量规和人工复核"
+        "summary": "建立量规和人工复核",
+        "objectives": [
+          "建立量规和人工复核"
+        ],
+        "practice": "完成并记录：建立量规和人工复核；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-104-M03",
         "title": "培养路径",
         "hours": 3.0,
-        "summary": "组合课程和实践任务"
+        "summary": "组合课程和实践任务",
+        "objectives": [
+          "组合课程和实践任务"
+        ],
+        "practice": "完成并记录：组合课程和实践任务；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "ENT-104-M04",
         "title": "经营复盘",
         "hours": 3.0,
-        "summary": "对照人效、学习质量、成本及隐私"
+        "summary": "对照人效、学习质量、成本及隐私",
+        "objectives": [
+          "对照人效、学习质量、成本及隐私"
+        ],
+        "practice": "完成并记录：对照人效、学习质量、成本及隐私；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "岗位培养方案、评价量规、试点报表。",
@@ -2901,7 +4351,16 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "企业实训",
+    "stage": "岗位实践",
+    "objectives": [
+      "岗位培养方案、评价量规、试点报表。",
+      "评价可解释；不自动决定人事高影响事项。"
+    ],
+    "relatedProgramRefs": [
+      "PR-20"
+    ]
   },
   {
     "id": "CAR-101",
@@ -2918,25 +4377,41 @@
         "id": "CAR-101-M01",
         "title": "岗位探索",
         "hours": 2.0,
-        "summary": "对照授权职位信息及能力要求"
+        "summary": "对照授权职位信息及能力要求",
+        "objectives": [
+          "对照授权职位信息及能力要求"
+        ],
+        "practice": "完成并记录：对照授权职位信息及能力要求；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "CAR-101-M02",
         "title": "作品整理",
         "hours": 3.0,
-        "summary": "展示真实贡献、链接与验收"
+        "summary": "展示真实贡献、链接与验收",
+        "objectives": [
+          "展示真实贡献、链接与验收"
+        ],
+        "practice": "完成并记录：展示真实贡献、链接与验收；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "CAR-101-M03",
         "title": "面试练习",
         "hours": 3.0,
-        "summary": "本人回答、AI 反馈及复盘"
+        "summary": "本人回答、AI 反馈及复盘",
+        "objectives": [
+          "本人回答、AI 反馈及复盘"
+        ],
+        "practice": "完成并记录：本人回答、AI 反馈及复盘；提交过程证据，按本课验收要求复核。"
       },
       {
         "id": "CAR-101-M04",
         "title": "持续发展",
         "hours": 2.0,
-        "summary": "制定学习补强和求职计划"
+        "summary": "制定学习补强和求职计划",
+        "objectives": [
+          "制定学习补强和求职计划"
+        ],
+        "practice": "完成并记录：制定学习补强和求职计划；提交过程证据，按本课验收要求复核。"
       }
     ],
     "outcome": "真实作品集、岗位地图和模拟面试记录。",
@@ -2952,6 +4427,15 @@
     "sourceRevision": null,
     "teacherRefs": [],
     "state": "draft",
-    "availability": "planned"
+    "availability": "planned",
+    "level": "职业发展",
+    "stage": "职业发展",
+    "objectives": [
+      "真实作品集、岗位地图和模拟面试记录。",
+      "不虚构经历、不保证就业；个人可解释。"
+    ],
+    "relatedProgramRefs": [
+      "PR-21"
+    ]
   }
 ]

@@ -7,10 +7,26 @@
     "summary": "将模型、知识、工具和工作流组织为可复用的公共服务，帮助独立产品降低重复集成成本。",
     "audience": "面向企业技术团队、平台研发人员及合作伙伴",
     "features": [
-      "模型与供应商接入",
-      "知识与记忆能力",
-      "工作流与执行运行时",
-      "连接器与服务治理"
+      {
+        "text": "模型与供应商接入",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "知识与记忆能力",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "工作流与执行运行时",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "连接器与服务治理",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "统一能力接入",
@@ -22,8 +38,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "模型、知识、工具重复接入",
-    "scenario": "连接产品、模型配置与执行服务，统一能力调用和审计",
-    "deliverables": "运行追踪与接口验证报告",
+    "scenario": "多产品团队接入一个受控知识检索与执行服务，以同一身份、能力与运行追踪契约完成集成。",
+    "deliverables": "接口契约、权限负向测试、可追踪执行记录。",
     "relatedSiteIds": [
       "education"
     ],
@@ -35,6 +51,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -52,10 +72,26 @@
     "summary": "将企业知识、智能助理、任务和执行节点连接起来，使业务团队能够协同完成复杂工作。",
     "audience": "企业管理者、教育机构运营与研发团队",
     "features": [
-      "智能助理与任务管理",
-      "多节点协同执行",
-      "知识与业务连接",
-      "行业工作流和数字员工"
+      {
+        "text": "智能助理与任务管理",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "多节点协同执行",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "知识与业务连接",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "行业工作流和数字员工",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "定义任务",
@@ -67,8 +103,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "机构重复运营任务、知识分散",
-    "scenario": "受控任务模板连接招生、课程生产、督学提醒、业务协作；关键决策转人工",
-    "deliverables": "任务运行记录与人工确认清单",
+    "scenario": "把重复招生咨询、内容草拟、教务排期建议与督学提醒拆成受控任务；通过人工审批处理异常和重要决定。",
+    "deliverables": "任务模板、审计记录、人工接管及成本复盘。",
     "relatedSiteIds": [
       "education",
       "ai-engineer",
@@ -84,6 +120,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -101,10 +141,26 @@
     "summary": "从书籍、论文和资料中提炼可检索、可复用的知识，为教研、学习与智能助理提供来源明确的素材。",
     "audience": "教师、研究人员、知识工作者",
     "features": [
-      "多类型资料管理",
-      "阅读与知识提炼",
-      "知识库与 Wiki",
-      "专家知识包与课程素材"
+      {
+        "text": "多类型资料管理",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "阅读与知识提炼",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "知识库与 Wiki",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "专家知识包与课程素材",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "导入资料",
@@ -116,8 +172,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "教材、论文、资料难以系统沉淀",
-    "scenario": "导入授权材料，提炼知识卡片及引用，教研审核后提供课程知识包",
-    "deliverables": "可追溯知识包与素材许可记录",
+    "scenario": "导入有权使用的书籍、论文和课程资料，抽取知识单元与引用，教研审核后供课程及 AI 导师绑定。",
+    "deliverables": "版本化知识包、引用核验清单和教学使用说明。",
     "relatedSiteIds": [
       "education",
       "ai-engineer",
@@ -134,6 +190,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -151,10 +211,26 @@
     "summary": "围绕课程、学员、班级和教务建立培训运营主线，连接招生、课程建设、学习和培训成果。",
     "audience": "学校、培训机构、企业学习发展团队",
     "features": [
-      "课程与学习路径",
-      "报名与班级管理",
-      "学员培训运营",
-      "课程资源与 AI 导师协作"
+      {
+        "text": "课程与学习路径",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "报名与班级管理",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "学员培训运营",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "课程资源与 AI 导师协作",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "课程发布",
@@ -166,8 +242,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "课程、班期、学员与教学运营割裂",
-    "scenario": "真实课程版本、报名班型、班级排课、学习权益与项目任务；Portal 展示审核投影",
-    "deliverables": "课程版本、班期、权益及教学报告",
+    "scenario": "由课程负责人维护课程及大纲、班型、学习权益和教学任务；机构在 AICourse 中组织报名、排课、学习跟踪与交付。",
+    "deliverables": "真实课程版本、教学任务、班级与学习证据。",
     "relatedSiteIds": [
       "education",
       "ai-engineer",
@@ -186,6 +262,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -203,10 +283,26 @@
     "summary": "面向学习者提供可结合课程背景的 AI 学习辅导，帮助教师关注学习过程及理解情况。",
     "audience": "学生、教师、培训机构",
     "features": [
-      "课程绑定 AI 导师",
-      "答疑与学习过程",
-      "交互式学习",
-      "助教督学与学习反馈规划"
+      {
+        "text": "课程绑定 AI 导师",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "答疑与学习过程",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "交互式学习",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "助教督学与学习反馈规划",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "进入课程",
@@ -218,8 +314,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "即时答疑与教师覆盖不足",
-    "scenario": "按授权课程绑定 AI 教师、逐步提示、过程反馈、风险转人工；教师保留终评",
-    "deliverables": "学习过程及辅学证据",
+    "scenario": "在授权课时内，根据学生已有尝试给出分步提示，记录易错点，遇到不确定或高风险内容转给教师。",
+    "deliverables": "分步学习记录、错因反馈及教师接管记录。",
     "relatedSiteIds": [
       "education",
       "ai-engineer",
@@ -237,6 +333,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -254,10 +354,26 @@
     "summary": "组织测评、能力诊断和结果报告，为学习建议及人才发展提供依据。",
     "audience": "教育机构、企业 HR、培养项目负责人",
     "features": [
-      "测评设计",
-      "作答与评分",
-      "能力诊断",
-      "结果报告与培养建议"
+      {
+        "text": "测评设计",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "作答与评分",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "能力诊断",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "结果报告与培养建议",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "建立能力模型",
@@ -269,8 +385,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "技能掌握难以衡量",
-    "scenario": "用能力模型组织诊断与评价，固定量规与结果版本，正式决策需复核",
-    "deliverables": "能力报告、评价依据及复核记录",
+    "scenario": "依据岗位或课程量规组织诊断、阶段评价和复测；对同口径结果进行比较并保留人工复核。",
+    "deliverables": "测评方案、量规版本、报告与复测记录。",
     "relatedSiteIds": [
       "education",
       "ai-engineer",
@@ -289,6 +405,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -306,10 +426,26 @@
     "summary": "连接个人发展目标、技能画像与岗位机会，支持职业路径探索及企业内部人才流动。",
     "audience": "学生、求职者、企业人才团队",
     "features": [
-      "职业发展规划",
-      "技能画像",
-      "岗位机会匹配",
-      "内部人才市场规划"
+      {
+        "text": "职业发展规划",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "技能画像",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "岗位机会匹配",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "内部人才市场规划",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "能力识别",
@@ -321,8 +457,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "课程成果与职业目标脱节",
-    "scenario": "授权技能画像、项目成果和发展目标形成成长计划与岗位探索；不保证就业",
-    "deliverables": "成长计划与授权作品集",
+    "scenario": "把个人能力目标、学习任务与经授权的项目证据组织成成长档案，支持职业探索或留学准备。",
+    "deliverables": "个人成长计划、能力差距、经核验成果清单。",
     "relatedSiteIds": [
       "education",
       "ai-engineer",
@@ -339,6 +475,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -356,10 +496,26 @@
     "summary": "围绕人才盘点、发展、继任与培养组织企业人才管理，复用测评、课程和岗位能力服务。",
     "audience": "企业 HR 与业务管理者",
     "features": [
-      "人才盘点",
-      "培养与发展",
-      "继任规划",
-      "能力结果与岗位关联"
+      {
+        "text": "人才盘点",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "培养与发展",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "继任规划",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "能力结果与岗位关联",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "人才盘点",
@@ -371,8 +527,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "人才盘点与培养方案分离",
-    "scenario": "按岗位和能力组织盘点、差距识别、发展及继任，复用课程和测评",
-    "deliverables": "培养计划与人才发展复盘",
+    "scenario": "企业以岗位为单位盘点技能证据、识别培养缺口，连接测评与课程体系，定期复盘培养成效。",
+    "deliverables": "岗位能力矩阵、培养计划和人才盘点报告。",
     "relatedSiteIds": [
       "education",
       "enterprise-ai"
@@ -385,6 +541,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -402,10 +562,26 @@
     "summary": "面向公开或授权来源的内容采集和整理，为研究、知识生产及内容运营提供输入。",
     "audience": "内容运营、研究团队、智能应用开发者",
     "features": [
-      "内容采集",
-      "来源与元数据",
-      "结构化整理",
-      "下游数据供给"
+      {
+        "text": "内容采集",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "来源与元数据",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "结构化整理",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "下游数据供给",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "接入授权来源",
@@ -417,8 +593,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "课程研究素材难以持续发现",
-    "scenario": "采集许可明确的来源，保留来源、版本、去重和审核记录",
-    "deliverables": "来源清单与可复查素材",
+    "scenario": "采集授权行业资讯和课程素材，保留版本和出处，组织去重、审核和下游内容生产。",
+    "deliverables": "来源清单、内容版本、审核及引用记录。",
     "relatedSiteIds": [
       "education"
     ],
@@ -430,6 +606,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -447,10 +627,26 @@
     "summary": "将资料与知识转化为可供智能助理使用的技能包，帮助知识在任务中得到复用。",
     "audience": "知识工程师、Agent 开发者",
     "features": [
-      "资料解析",
-      "技能包生成",
-      "来源与版本管理",
-      "授权安装与使用"
+      {
+        "text": "资料解析",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "技能包生成",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "来源与版本管理",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "授权安装与使用",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "选择资料",
@@ -462,8 +658,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "知识难以用于自动化任务",
-    "scenario": "授权知识变为可测试技能包，经版本、来源、安全审查接入 Agent",
-    "deliverables": "技能包与版本记录",
+    "scenario": "把经过许可的技术资料转化为可测试 Skill 包，在隔离环境验证工具权限和行为，再按版本交付。",
+    "deliverables": "Skill 包、授权说明、执行测试和版本记录。",
     "relatedSiteIds": [
       "education"
     ],
@@ -475,6 +671,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -492,10 +692,26 @@
     "summary": "抽象电脑及其他设备的能力，支持经授权的设备连接、任务执行与状态管理。",
     "audience": "智能设备团队、自动化运营及技术人员",
     "features": [
-      "设备注册",
-      "能力描述",
-      "授权任务执行",
-      "状态及审计"
+      {
+        "text": "设备注册",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "能力描述",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "授权任务执行",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "状态及审计",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "设备接入",
@@ -507,8 +723,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "实验与设备操作难以编排",
-    "scenario": "经授权将设备能力、执行状态纳入实践，不暴露设备或密钥",
-    "deliverables": "设备能力记录、授权任务报告",
+    "scenario": "在受控实训场景连接已授权的设备和执行节点，查看能力、运行状态、安全停止及异常记录。",
+    "deliverables": "设备能力清单、执行记录和安全验收。",
     "relatedSiteIds": [
       "education"
     ],
@@ -520,6 +736,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
@@ -537,10 +757,26 @@
     "summary": "围绕商品、订单、设计、供应链与交付协作，探索 AI 驱动的个性化商业流程。",
     "audience": "品牌商、供应商、商业运营团队",
     "features": [
-      "商品与订单",
-      "设计协作",
-      "供应链对接",
-      "多渠道经营规划"
+      {
+        "text": "商品与订单",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "设计协作",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "供应链对接",
+        "claimState": "planned",
+        "proofRef": null
+      },
+      {
+        "text": "多渠道经营规划",
+        "claimState": "planned",
+        "proofRef": null
+      }
     ],
     "workflow": [
       "商品需求",
@@ -552,8 +788,8 @@
     "publicationState": "draft",
     "integrationState": "unverified",
     "problem": "创意成果缺少商业化协同",
-    "scenario": "创意设计到商品、供应、订单和交付实践；交易由 Robot 管理，Portal 不收费",
-    "deliverables": "产品设计与商业化可行性报告",
+    "scenario": "围绕原创设计、商品计划、供需协作、订单及交付组织商业实践；交易和履约归 Robot，门户仅展示经批准内容。",
+    "deliverables": "商品及供应协作案例脚本、订单链路验收。",
     "relatedSiteIds": [
       "education"
     ],
@@ -565,6 +801,10 @@
       {
         "q": "如何开展试点？",
         "a": "先确认对象、范围和数据授权，再确定真实能力及试点验收。"
+      },
+      {
+        "q": "如何验证产品是否适合我们的业务？",
+        "a": "以明确任务、授权数据与可复测验收指标组织试点；以审核后的真实产品能力、服务范围和可用入口为准。"
       }
     ],
     "cta": {
