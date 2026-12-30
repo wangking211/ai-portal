@@ -35,6 +35,7 @@ from .talent_profiles import profile_for_site, profile_for_theme
 from .media_upload import MAX_UPLOAD_BYTES, MediaRejected, generate_image_variants, inspect_image, sha256_hex, store_blob
 from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pkce_pair, verify_id_token
 from .portal_store import PortalStore, PublishBlocked
+from .legacy_writer_guard import LegacyWriterError, assert_no_isolated_roots
 from .sanitize import sanitize_contact, sanitize_text
 from .seed import seed_portal
 from .content_public import apply_content_refs, overlay_public_typed, typed_sitemap_routes
@@ -44,7 +45,7 @@ from .unified_activation import (
     ISOLATED_UNIFIED,
     read_public_snapshot,
     resolve_public_page,
-    writer_mode_for_site,
+    ALLOWED_ENVS,
 )
 from .content_routes import register_content_routes
 from .content_store import ContentStore, build_content_sources
@@ -531,6 +532,11 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             ):
                 return JSONResponse({"detail": "unknown host"}, status_code=404)
             request.state.binding = binding
+            if settings.app_env not in ALLOWED_ENVS and binding.surface == "public":
+                try:
+                    assert_no_isolated_roots(conn, binding.site_id)
+                except LegacyWriterError as exc:
+                    return JSONResponse({"detail": exc.code}, status_code=exc.status_code, headers={"Cache-Control": "no-store"})
             if (
                 binding.surface == "public"
                 and request.method in {"GET", "HEAD"}
@@ -545,23 +551,17 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     if query:
                         location = f"{location}?{query}"
                     return RedirectResponse(location, status_code=308)
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and not path.endswith("/activation/rollback"):
-            parts = path.split("/")
-            legacy_site_write = (
-                len(parts) >= 6
-                and parts[1:4] == ["api", "admin", "sites"]
-                and parts[5] in {"draft", "pages", "config", "imports", "submit", "reject", "publish", "rollback"}
-            )
-            showcase_legacy_write = path.startswith("/api/workspace/works") or path.startswith("/api/admin/works")
+        # Showcase writer authority is a separate site-wide policy (B02B). No silent DB-error bypass.
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and (
+            path.startswith("/api/workspace/works") or path.startswith("/api/admin/works")
+        ):
             try:
-                if legacy_site_write and writer_mode_for_site(conn, parts[4]) == ISOLATED_UNIFIED:
-                    return JSONResponse({"detail": "legacy_writer_disabled_in_unified_mode"}, status_code=409)
-                if showcase_legacy_write and conn.execute(
+                if conn.execute(
                     "SELECT 1 FROM site_activation_roots WHERE writer_mode = ? LIMIT 1", (ISOLATED_UNIFIED,)
                 ).fetchone():
                     return JSONResponse({"detail": "legacy_writer_disabled_in_unified_mode"}, status_code=409)
-            except sqlite3.OperationalError:
-                pass
+            except sqlite3.Error:
+                return JSONResponse({"detail": "writer_authority_unavailable"}, status_code=503, headers={"Cache-Control": "no-store"})
         response = await call_next(request)
         for key, value in SECURITY_HEADERS.items():
             response.headers.setdefault(key, value)
@@ -594,6 +594,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     def ready():
         try:
             conn.execute("SELECT 1 FROM sites LIMIT 1").fetchone()
+            if settings.app_env not in ALLOWED_ENVS:
+                assert_no_isolated_roots(conn)
             directory.ping()
             catalog = load_catalog(settings)
         except Exception:
@@ -636,6 +638,11 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         binding = binding_or_404(request)
         if binding.site_id != "education" or binding.surface != "public":
             raise HTTPException(status_code=404, detail="unknown host")
+        if settings.app_env not in ALLOWED_ENVS:
+            try:
+                assert_no_isolated_roots(conn)
+            except LegacyWriterError as exc:
+                raise HTTPException(status_code=exc.status_code, detail=exc.code, headers={"Cache-Control": "no-store"}) from None
         items = store.list_published_talent_portals(scheme=settings.canonical_scheme)
         return JSONResponse({"items": items}, headers={"Cache-Control": "no-store"})
 
@@ -646,7 +653,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="unknown host")
         chosen = _public_locale(binding, locale)
         try:
-            snapshot = read_public_snapshot(conn, binding.site_id, chosen)
+            snapshot = read_public_snapshot(conn, binding.site_id, chosen, app_env=settings.app_env)
         except ActivationInvalid as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
         if snapshot.get("writerMode") == ISOLATED_UNIFIED:
@@ -703,7 +710,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail="invalid route") from exc
         chosen = _public_locale(binding, locale)
         try:
-            snapshot = read_public_snapshot(conn, binding.site_id, chosen)
+            snapshot = read_public_snapshot(conn, binding.site_id, chosen, app_env=settings.app_env)
         except ActivationInvalid as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
         if snapshot.get("writerMode") == ISOLATED_UNIFIED:
@@ -1146,6 +1153,13 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 ):
                     raise HTTPException(status_code=404, detail="not a public surface")
             chosen = _public_locale(binding, locale)
+            try:
+                snapshot = read_public_snapshot(conn, binding.site_id, chosen, app_env=settings.app_env)
+            except ActivationInvalid as exc:
+                raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+            if snapshot.get("writerMode") == ISOLATED_UNIFIED:
+                # Next.js public payload endpoints own unified rendering; no legacy fallback.
+                raise HTTPException(status_code=503, detail="unified_jinja_unavailable", headers={"Cache-Control": "no-store"})
             site = cached_published_site(binding.site_id, chosen)
         if not site or route not in site["pages"]:
             raise HTTPException(status_code=404, detail="page not found")
@@ -1624,6 +1638,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
             raise HTTPException(status_code=status, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action=action)
@@ -1651,6 +1667,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
             raise HTTPException(status_code=status, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="draft_batch")
@@ -1674,6 +1692,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
             raise HTTPException(status_code=status, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="site_config")
@@ -1780,6 +1800,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             status = 428 if "required" in str(exc) else 400
             raise HTTPException(status_code=status, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="import_draft")
@@ -1937,6 +1959,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="revision not found")
         except ValueError as exc:
             raise HTTPException(status_code=428, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="submit")
@@ -1960,6 +1984,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="revision not found")
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="reject")
@@ -2024,6 +2050,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"detail": "publish blocked", "issues": exc.issues}, status_code=409)
         except ValueError as exc:
             raise HTTPException(status_code=428, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="publish")
@@ -2046,6 +2074,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="published revision not found")
         except ValueError as exc:
             raise HTTPException(status_code=428, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
         except RuntimeError:
             raise HTTPException(status_code=409, detail="revision conflict")
         write_audit(conn, actor=user["subjectId"], tenant_id=user["tenantId"], resource=site_id, action="rollback")

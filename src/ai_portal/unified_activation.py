@@ -959,11 +959,9 @@ def rollback_activation(
         conn.close()
 
 
-def writer_mode_for_site(conn: sqlite3.Connection, site_id: str) -> str:
-    row = conn.execute(
-        "SELECT writer_mode FROM site_activation_roots WHERE site_id = ? ORDER BY updated_at DESC LIMIT 1", (site_id,)
-    ).fetchone()
-    return row["writer_mode"] if row else LEGACY
+def writer_mode_for_site(conn: sqlite3.Connection, site_id: str, locale: str | None = None) -> str:
+    from .legacy_writer_guard import writer_mode_for_scope
+    return writer_mode_for_scope(conn, site_id, locale)
 
 
 def activation_status(
@@ -985,7 +983,7 @@ def activation_status(
     }
 
 
-def read_public_snapshot(conn: sqlite3.Connection, site_id: str, locale: str) -> dict[str, Any]:
+def read_public_snapshot(conn: sqlite3.Connection, site_id: str, locale: str, *, app_env: str = "test") -> dict[str, Any]:
     """Pin one snapshot for a public request. Invalid ISOLATED_UNIFIED root fails closed (503)."""
     try:
         scope = _site_scope(conn, site_id, locale)
@@ -996,6 +994,8 @@ def read_public_snapshot(conn: sqlite3.Connection, site_id: str, locale: str) ->
         return {"writerMode": LEGACY, "generation": 0, "scope": scope}
     if root["writer_mode"] == LEGACY:
         return {"writerMode": LEGACY, "generation": int(root["generation"]), "scope": scope}
+    if app_env not in ALLOWED_ENVS:
+        raise ActivationInvalid("isolated_activation_not_allowed", 503)
     if root["writer_mode"] != ISOLATED_UNIFIED or not root["activation_id"]:
         raise ActivationInvalid("activation_root_invalid", 503)
     activation = conn.execute("SELECT * FROM site_activations WHERE activation_id = ?", (root["activation_id"],)).fetchone()

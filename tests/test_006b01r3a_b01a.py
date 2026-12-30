@@ -1,5 +1,6 @@
 """Copy into product tests/ after applying patch and migration; actual repository fixture tests."""
 import json
+import sqlite3
 import pytest
 from concurrent.futures import ThreadPoolExecutor
 from ai_portal.db import connect
@@ -73,6 +74,8 @@ def test_prepare_activation_drift_and_historical_read_are_separate(tmp_path, mon
         conn.execute("UPDATE page_revisions SET seo=? WHERE rowid=?",(original,row["rowid"]))
     _apply(target,tmp_path,candidate,approval,key="clean")
     with connect(target) as conn:
-        conn.execute("UPDATE page_revisions SET seo=? WHERE rowid=?",(json.dumps(value),row["rowid"]))
+        with pytest.raises(sqlite3.IntegrityError, match="legacy_writer_disabled_in_unified_mode"):
+            conn.execute("UPDATE page_revisions SET seo=? WHERE rowid=?",(json.dumps(value),row["rowid"]))
+        assert conn.execute("SELECT seo FROM page_revisions WHERE rowid=?", (row["rowid"],)).fetchone()[0] == original
     with connect(target) as conn:
         assert read_public_snapshot(conn,SITE,LOCALE)["generation"]==1

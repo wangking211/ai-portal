@@ -23,6 +23,7 @@ from .content_schema import (
     validate_seo,
 )
 from .hosts import HostBinding
+from .legacy_writer_guard import assert_legacy_writer
 
 
 def utcnow() -> str:
@@ -411,6 +412,7 @@ class PortalStore:
         schema_version: str | None = None,
     ) -> tuple[int, int]:
         locale = validate_locale(locale)
+        assert_legacy_writer(self.conn, site_id, locale)
         route = normalize_route(route)
         seo = validate_seo(seo)
         current = self.draft_site(site_id, locale)
@@ -424,6 +426,7 @@ class PortalStore:
         )
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            assert_legacy_writer(self.conn, site_id, locale)
             version, edit_version = self._ensure_draft_tx(
                 site_id,
                 locale,
@@ -468,6 +471,7 @@ class PortalStore:
         allowed_external_hosts: set[str] | None = None,
     ) -> tuple[int, int]:
         locale = validate_locale(locale)
+        assert_legacy_writer(self.conn, site_id, locale)
         if not isinstance(changes, list) or len(changes) > 200:
             raise ValueError("changes must be a list of at most 200 entries")
         if mode not in {"merge", "replace"}:
@@ -528,6 +532,7 @@ class PortalStore:
         merged_config = self._merge_validated_config(existing_config, config_patch, final_routes) if config is not None else None
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            assert_legacy_writer(self.conn, site_id, locale)
             version, edit_version = self._ensure_draft_tx(
                 site_id,
                 locale,
@@ -772,8 +777,10 @@ class PortalStore:
 
     def publish(self, site_id: str, locale: str, revision: int, *, expected_pointer: int | None = None, reviewer: str | None = None) -> None:
         locale = validate_locale(locale)
+        assert_legacy_writer(self.conn, site_id, locale)
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            assert_legacy_writer(self.conn, site_id, locale)
             row = self.conn.execute(
                 "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
                 (site_id, locale, revision),
@@ -815,8 +822,10 @@ class PortalStore:
 
     def submit_for_review(self, site_id: str, locale: str, revision: int, *, expected_edit_version: int | None = None, base_published_revision: int | None = None) -> None:
         locale = validate_locale(locale)
+        assert_legacy_writer(self.conn, site_id, locale)
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            assert_legacy_writer(self.conn, site_id, locale)
             row = self.conn.execute(
                 "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
                 (site_id, locale, revision),
@@ -848,11 +857,13 @@ class PortalStore:
 
     def reject_review(self, site_id: str, locale: str, revision: int, reason: str, reviewer: str | None = None) -> None:
         locale = validate_locale(locale)
+        assert_legacy_writer(self.conn, site_id, locale)
         note = (reason or "").strip()
         if not note:
             raise ValueError("reject reason required")
         self.conn.execute("BEGIN IMMEDIATE")
         try:
+            assert_legacy_writer(self.conn, site_id, locale)
             row = self.conn.execute(
                 "SELECT * FROM site_revisions WHERE site_id = ? AND locale = ? AND version = ?",
                 (site_id, locale, revision),
@@ -878,27 +889,32 @@ class PortalStore:
         locale = validate_locale(locale)
         if expected_pointer is None:
             raise ValueError("expectedPointer required")
-        pointer = self.conn.execute(
-            "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
-            (site_id, locale),
-        ).fetchone()
-        current = int(pointer["version"]) if pointer else 0
-        if current != int(expected_pointer):
-            raise RuntimeError("revision conflict")
-        row = self.conn.execute(
-            """
-            SELECT 1 FROM site_revisions
-            WHERE site_id = ? AND locale = ? AND version = ? AND state = 'published'
-            """,
-            (site_id, locale, revision),
-        ).fetchone()
-        if not row:
-            raise KeyError("published revision not found")
-        with self.conn:
+        assert_legacy_writer(self.conn, site_id, locale)
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            assert_legacy_writer(self.conn, site_id, locale)
+            pointer = self.conn.execute(
+                "SELECT version FROM published_pointers WHERE site_id = ? AND locale = ?",
+                (site_id, locale),
+            ).fetchone()
+            current = int(pointer["version"]) if pointer else 0
+            if current != int(expected_pointer):
+                raise RuntimeError("revision conflict")
+            row = self.conn.execute(
+                """SELECT 1 FROM site_revisions
+                   WHERE site_id = ? AND locale = ? AND version = ? AND state = 'published'""",
+                (site_id, locale, revision),
+            ).fetchone()
+            if not row:
+                raise KeyError("published revision not found")
             self.conn.execute(
                 "INSERT OR REPLACE INTO published_pointers (site_id, locale, version) VALUES (?, ?, ?)",
                 (site_id, locale, revision),
             )
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
 
     def create_site(
         self,
