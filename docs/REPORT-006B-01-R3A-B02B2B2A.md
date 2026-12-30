@@ -43,7 +43,7 @@
 | A08 | PARTIAL_FIXTURE | 事件前/后 public works/详情/sitemap/pages 已验证，跨租户隔离；B02B1/B02B2B1 覆盖媒体/profile/rollback；无真实浏览器/真实源端到端 |
 | A09 | BLOCKED_REAL_SOURCE | evidence/SOURCE_INVENTORY.md：ai-platform 有 foundation-auth 原语但无共享 durable event bus/runtime；AICourse handler 不可核实；未执行真实双站源事件 E2E |
 | A10 | NOT_RUN | B02B2C：隐私 inventory/最小 tombstone/共享媒体/备份恢复/再授权/未成年人 gate 均未实施 |
-| A11 | NOT_RUN | 推送后观察本提交同 SHA CI；现有 browser 无 B02B2B2A 专项双站场景；上次 #53 不作为本次通过 |
+| A11 | PARTIAL_FIXTURE | GitHub Actions run #55（`52754273633`，head `4318820`）python/frontend/browser/tls/staging 五 job 全部 success；python job 全量 pytest + atomic + wheel smoke；browser job 仅既有 003/005R3/005R5A，**无 B02B2B2A 专项双站浏览器场景**，不视为专项浏览器通过 |
 | A12 | PASS_FIXTURE | 报告/矩阵/evidence 诚实记录；无生产部署/生产迁移/真实个人信息/真实凭据 |
 
 矩阵文件：`tests/acceptance-006b01-r3a-b02b2b2a.csv`（12 行）。
@@ -52,7 +52,7 @@
 
 - 新增产品测试 `pytest tests/test_006b01r3a_b02b2b2a.py -q` → **3 passed**（7.53s）。
 - 相关回归 `pytest tests/test_006b01r3a_b02b2b2a.py tests/test_006b01r3a_b02b2b1.py tests/test_006b01r3a_b02b2a.py tests/test_006b01r3a_b02b1.py tests/test_006b01r3_contracts.py tests/test_migration_hardening.py tests/test_audit_transaction_boundaries.py -q` → **36 passed, 61 subtests passed**（79.82s）。
-- 本地 wheel/compile 与其他套件未在本窗口重复运行完整 pytest；同 SHA CI 待推送后观察并回填。
+- 本地 wheel/compile 与其他套件未在本窗口重复运行完整 pytest；同一代码提交 `4318820b7b0b2d0a5f3e1f1025a70c5a0ae6c905` 的 GitHub Actions run **#55**（`52754273633`）python/frontend/browser/tls/staging 五 job 全部 success（2026-12-30 经 GitHub API 复核），python job 执行全量 pytest、atomic 与 dist wheel smoke；browser 仍仅既有套件，无 B02B2B2A 专项双站浏览器场景。
 - 真实源 inventory 已补记于 `evidence/SOURCE_INVENTORY.md`（未修改任何上游仓库或凭据）。
 
 ## 后续边界

@@ -47,3 +47,11 @@
   - 各产品 outbox（Portal `lead_outbox`、Reading book outbox 等）均为产品业务专用，不是可复用的通用事件 inbox；Portal B02B2B1 的 `showcase_revocation_receipts` 是 exact-scope 技术收据表，不是通用事件总线。
 - 结论：B02B2B2A 的 `INGRESS_V1` HMAC 仅作为隔离 test adapter 的可执行 fixture 协议，不代表 AICourse 已实现该签名协议或 ai-platform 已有生产 ingress；真实服务身份/事件框架接入需安全评审、真实 provider 契约与双站隔离真实源验证，当前保持 `BLOCKED_REAL_SOURCE`。
 - 未修改任何上游仓库或部署配置，未使用真实凭据/真实个人信息。
+
+## B02B2B2B 补充盘点（2026-12-30，只读）
+
+- **ai-course 本地目录**：`E:\workSpace\AIProjectV2\ai-course` 仍无 `.git`，无法核对任务包记录的 GitHub 基线 `9c7dd2d5e673077e117499367d17341a480f9888`。只读确认 `prisma/schema.prisma` 存在 `BackgroundJob`、`HomeworkSubmission`、`ResearchProject`、`VideoWork`、`KocConsent`、`KocOutbox` 模型；`rg` 仍未找到 `/internal/innovation/v1/publishable-projection` 或真实作品 publication grant 写入/撤回 handler。KOC consent 仅是 KOC 场景，不得推定为作品公开展示授权；真实作品授权模型/资格/组织归属/BackgroundJob 同事务 enqueue 与实际 worker API 未核实，G01–G03 保持 `BLOCKED_REAL_SOURCE`/`BLOCKED`。
+- **ai-platform Foundation Auth 本地源码**：`platform/packages/foundation-auth/src/ai_platform_foundation_auth/service_tokens.py` + `platform/foundation/src/ai_platform_foundation` 本地可用；`issue_service_token`/`verify_service_token` 实现 issuer/audience/service_id/purpose/capability/tenant_id/workspace_id/resource_type/resource_id/subject_id/consent_ref、TTL<=300（本候选收紧 120s）、HS256、可选 RevocationChecker；本地 `ai-platform` 工作树 HEAD `a873d5f28f7e907f98f2ca8de56f6551d332ad5f` 与任务包记录基线 `3a41b8a26deefe61942e4c23bf860a52b55e3005` 不同。仅使用本地源码通过 PYTHONPATH 运行隔离候选测试，未配置真实 secret store/服务注册/Node 签发/生产 Redis 撤销表；Portal `requirements.lock` 不包含该包，CI 无此依赖时 Foundation 令牌测试跳过并保持 fail-closed。
+- **共享事件设施**：前节盘点确认 ai-platform 无共享 durable event bus/webhook runtime；Portal 023 收据表与 `apply_verified_event` 为 exact-scope 技术 inbox，未另建全局消息系统。
+- **组织/workspace 归属缺口**：现有 v1 事件字段只有 `tenant_id`（无 workspace/organization 字段），023 收据与撤回匹配按 `(source_product, tenant_id, work_id, revision_id, grant_ref, grant_version)`；Foundation token 的 `workspace_id` 仅用于验证服务凭据，不等于作品 grant 的组织归属证明。若同租户不同组织可引用同一 work/revision/grant ID，v1 匹配可能跨组织撤回；真实接入前必须由源权威映射精确归属或评审最小 v2 迁移（保留 v1 兼容），当前不注册生产路由，相关验收保持 BLOCKED/PARTIAL，不用 wildcard 代替核实。
+- 未修改任何上游仓库/部署配置/真实凭据/真实个人信息。
