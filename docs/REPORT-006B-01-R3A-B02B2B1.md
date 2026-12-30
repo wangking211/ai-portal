@@ -30,7 +30,7 @@
 | B09 | PASS_FIXTURE | preview fixture 经真实 unified activation 后事件撤回；公开 works/detail/profile/org/sitemap/media 全部隐藏或 404 no-store，其他页面仍 200，pinned manifestDigest 不变；rollback LEGACY 后旧 snapshot 不复现，直接恢复被 022 拒绝；B02B1 source outage fail-closed 回归通过 |
 | B10 | PASS_FIXTURE | audit_events 仅 actor/tenant/resource/action，detail=None，无 grant_ref/work/revision/event_id/作品文本/贡献者；receipt 仅必要非秘密引用，无对外 CRUD |
 | B11 | BLOCKED_REAL_SOURCE | 真实 provider/event auth、监护与团队权利、PII/tombstone 清理、重新授权、CDN/搜索索引均为后续门禁；未部署生产/未开放事件入口 |
-| B12 | NOT_RUN | 推送后观察同 SHA CI；现有 browser 仅 003/005R3/005R5A，无 B02B2B1 跨站真实 browser 场景，不能视为本任务通过 |
+| B12 | PASS_CI | GitHub Actions run #49（`52723188154`，head `7b4179a`）python/frontend/browser/tls/staging 五 job 全部 success；python job 全量 pytest + atomic + wheel smoke；browser job 仅既有 003/005R3/005R5A，**无 B02B2B1 跨站真实 browser 场景**，不能视为跨站浏览器验收通过 |
 
 矩阵文件：`tests/acceptance-006b01-r3a-b02b2b1.csv`（12 行）。
 
@@ -41,7 +41,12 @@
 - `pytest tests/test_006b01r3a_b02b2b1.py -q` → **6 passed**（11.98s）。
 - R3A 定向套件（R3/B01A/B01B/B02A/B02B1/B02B2A/B02B2B1/hardening/contracts/r2 migration/r2a contracts/r4prep）：**70 passed, 1 skipped, 61 subtests passed**（123.08s；skip 为 Windows symlink 权限限制）。
 - wheel：本地构建 `ai_portal-0.1.0-py3-none-any.whl`，独立 venv 运行 `scripts/wheel_smoke.py` → **wheel smoke passed**（23 migrations / 40 tables / 14 `r3a_%` triggers，含 2 个 revocation 触发器与 receipt 表）。
-- 本地 Windows 未在 300s 窗口内跑完完整 pytest，不声称为本地 PASS；待同 SHA CI 的 Linux Python job 执行完整 pytest 后如实回填。
+- 本地 Windows 未在 300s 窗口内跑完完整 pytest，不声称为本地 PASS。同一代码提交 `7b4179aa8f866409b912469c855d187270f22eea` 的 GitHub Actions run #49 Python job（Linux）执行全量 pytest + `test_005r4_atomic.py` + dist wheel smoke 并 success，见下节。
+
+## CI 证据与文档回填
+
+- 代码提交 `7b4179aa8f866409b912469c855d187270f22eea` 推送后，已观察 GitHub Actions run **#49**（`52723188154`）：`python` / `frontend` / `browser` / `tls` / `staging` 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）。其中 python job 运行全量 pytest、`tests/test_005r4_atomic.py` 与 dist wheel smoke；browser job 仍只运行既有 003/005R3/005R5A 套件，**无 B02B2B1 跨站真实 browser 场景/产物**，故 B12 的 `PASS_CI` 仅代表现有 CI 流水线五 job 同 SHA 通过，不替代跨站浏览器验收。
+- 本次仅回填报告与验收 CSV 的文档提交不修改源码/迁移/测试；CI 证据归属代码提交 `7b4179a`，不把后续文档提交的未观察结果写成 `PASS_CI`。
 
 ## 真实源与后续边界
 
