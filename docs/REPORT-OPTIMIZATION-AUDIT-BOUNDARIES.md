@@ -36,7 +36,7 @@
 - `pytest tests/test_005.py tests/test_005r2.py tests/test_audit_transaction_boundaries.py -q` → **27 passed**（190.59s）。
 - `pytest tests/test_006a_leads.py tests/test_005r1.py tests/test_003_hardening.py -q` → **23 passed**（146.42s）。
 - `pytest tests/test_migration_hardening.py tests/test_audit_transaction_boundaries.py tests/test_006b01r3_activation.py tests/test_006b01r3a_b01a.py tests/test_006b01r3a_b01b.py tests/test_006b01r3a_b02a.py tests/test_006b01r3a_b02b1.py tests/test_006b01r3a_b02b2a.py tests/test_006b01r3a_b02b2b1.py tests/test_006b01r3a_hardening.py tests/test_006b01r3_contracts.py tests/test_006b01r2_migration.py tests/test_006b01r2a_contracts.py tests/test_006b01r4prep.py -q` → **77 passed, 1 skipped, 61 subtests passed**（129.69s；skip 为 Windows symlink 权限限制）。
-- 本地 Windows 未在 300s 内完成完整 pytest，不声称为本地 PASS；待同 SHA CI Linux Python job 执行完整 pytest 后如实回填。
+- 本地 Windows 未在 300s 内完成完整 pytest，不声称为本地 PASS。同一代码提交 `e273a377932f87346b7ba3bd345fe89b11568a76` 的 GitHub Actions run **#53**（`52748559024`）的 `python` / `frontend` / `browser` / `tls` / `staging` 五个 job 全部 `success`（2026-12-30 经 GitHub API 复核）；其中 python job 执行全量 pytest、`tests/test_005r4_atomic.py` 与 dist wheel smoke。本次仅回填报告的文档提交不修改源码/测试/迁移。
 
 ## 尚未覆盖的审计点（后续继续）
 
