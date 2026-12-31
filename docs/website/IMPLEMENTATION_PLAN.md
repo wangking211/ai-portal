@@ -20,11 +20,11 @@
 
 - 站点：`corporate`，品牌“知习行”，主题 `mizhike-blue`，语言 `zh-CN`，建议域名 `mizhike.com`。
 - 导航（8）：首页、产品、解决方案、行业应用、客户案例、新闻洞察、关于我们、预约演示（`/contact`，渲染为头部主按钮）。
-- 28 页 / 153 区块：
+- 30 页 / 208 区块（2027-01-01 内容扩充：首页「为什么选择知习行」「合作与交付路径」「常见问题」，10 产品 FAQ，5 方案典型场景+FAQ，产品中心选型指引，解决方案设计原则，行业落地要点，关于我们合作方式与推进路径，客户案例授权流程，联系我们咨询流程与 FAQ，洞察 2 篇新文章 + 自查清单/FAQ）：
   - 首页（Hero 按任务包主文案 + 客户挑战 + 整体能力链 + 5 个重点产品 + 5 个解决方案 + 交付与生态能力 + 典型应用场景 + CTA）；
   - 关于我们、产品中心（`directory` 搜索/分类筛选，10 个产品）、10 个产品详情（统一个人模板：定位/痛点/关键能力/流程/场景/协同/CTA）；
   - 解决方案总览 + 5 个方案详情（业务挑战→解决路径→产品组合→业务流程→可衡量结果建议→咨询 CTA）；
-  - 行业应用、客户案例（无授权案例时仅展示典型场景与发布原则）、新闻与洞察列表 + 3 篇通用实践方法详情页（不编造新闻/日期/作者）、联系我们（官网主题仅保留 `LeadForm`）、隐私政策/用户协议（占位稿，标注待法务审核）。
+  - 行业应用、客户案例（无授权案例时仅展示典型场景与发布原则）、新闻与洞察列表 + 5 篇通用实践方法详情页（不编造新闻/日期/作者）、联系我们（官网主题仅保留 `LeadForm`，并说明咨询流程与常见问题）、隐私政策/用户协议（占位稿，标注待法务审核）。
 - 合规约束：无虚构客户/案例/数据/百分比/绝对化用语；无未核准外链；无 `assetId`/假截图；结果指标均为客户可配置的衡量建议。
 
 ### 应用到本地/目标环境
@@ -82,7 +82,7 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 - `cd frontend && npm run lint` → 通过；`npm run typecheck` → 通过；`npm run build` → 通过。
 - 本地临时数据目录 + Next 生产构建实测：导入发布后 `/`、`/products`、`/products/mindos`、`/products/aicourse`、`/solutions/enterprise-ai`、`/cases`、`/insights`、`/contact`、`/privacy`、`/terms` 返回 200；HTML 含 `theme-mizhike-blue`、`application/ld+json`（Organization/WebSite/BreadcrumbList）、头部“预约演示”、页脚隐私政策/用户协议；旧路由 `/products/ai-course` 返回 404。
 - Playwright（本机 Edge/Chromium headless，真实 Next 生产构建）18 个代表路由（含 2 篇洞察详情）× 5 视口（1440/1024/768/390/360）共 90 次页面检查：0 问题——无横向溢出、每页唯一 H1、无重复 ID、触控目标 ≥44px、无破图、无控制台错误、头部 CTA 为“预约演示”、JSON-LD 类型正确；`/contact` 在官网主题下仅 1 个表单。
-- 元信息核对：`og:locale=zh_CN`、`twitter:card/title/description` 输出正确；`/insights` 三张卡片链接到 3 篇实践方法详情页并进入 sitemap。
+- 元信息核对：`og:locale=zh_CN`、`twitter:card/title/description` 输出正确；`/insights` 五张卡片链接到 5 篇实践方法详情页并进入 sitemap。
 - 联系表单（自动化 API 测试）：`fullName`/`organization`/`interests` 写入 `leads.full_name`/`organization`/`interests`（JSON 数组），`purpose` 保持原始需求说明；同幂等键同载荷返回同一 leadId、不同载荷 409；未知关注方向/类型错误 400；旧协议无结构化字段仍 202；管理端 `GET /api/admin/leads` 返回结构化字段；`purge_expired_leads` 同时清空联系人、需求说明与结构化字段。旧版浏览器提交“姓名：…”合并文本到 purpose 的兼容路径仍可正常入库（作为普通 purpose 文本）。
 - 旧路由 301 自动化测试：新站发布前 `/partners` 仍 200、`/products/ai-course` 404；发布后 `/partners`→`/contact`、`/products/ai-course`→`/products/aicourse`、`/products/mind-os`→`/products/mindos`、`/products/deeptutor-platform`→`/products/deeptutor`、`/products/ai-talent`→`/products/aitalent`、`/products/skillseekers`→`/products`、`/solutions/k12`→`/solutions/education`、`/solutions/enterprise-talent`→`/solutions/enterprise-learning`、`/solutions/knowledge-ai`→`/solutions/knowledge-intelligence` 均返回 301；映射校验拒绝循环、链式、外部 URL 与保留前缀。
 - 客户案例自动化测试（`tests/test_case_study.py`，3 passed）：字段校验拒绝非法授权状态/未知字段/非法日期；`pending` 案例发布返回 409 且公开页面/API 404；`approved` 案例发布后 `/cases` 列表与 `/cases/<slug>`、`/api/public/content/cases[/slug]` 正常返回且不含 `permissionsStatus`；教育站无泄漏；篡改修订为 `pending` 后公开投影仍 fail-closed；CMS/渲染器源码契约通过。相关回归（内容注册表、清单、服务套餐、契约）共 12 passed。

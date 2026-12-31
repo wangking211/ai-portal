@@ -46,7 +46,7 @@
 
 | 文件 | 改进 |
 |---|---|
-| `content/website-v1/bundle.json` | 官网 V1.0 CMS v2 草稿配置包：`corporate` 站点、`theme: mizhike-blue`、`proposedDomain: mizhike.com`、8 项导航、28 页（首页/关于/产品中心/10 产品详情/解决方案总览/5 方案详情/行业应用/客户案例/新闻洞察/3 篇实践方法详情/联系我们/隐私政策/用户协议）、153 个区块，全部通过严格 schema 校验 |
+| `content/website-v1/bundle.json` | 官网 V1.0 CMS v2 草稿配置包：`corporate` 站点、`theme: mizhike-blue`、`proposedDomain: mizhike.com`、8 项导航、30 页（首页/关于/产品中心/10 产品详情/解决方案总览/5 方案详情/行业应用/客户案例/新闻洞察/5 篇实践方法详情/联系我们/隐私政策/用户协议）、208 个区块，全部通过严格 schema 校验；2027-01-01 内容扩充：首页新增「为什么选择知习行」「合作与交付路径」「常见问题」，10 个产品页新增 FAQ，5 个方案页新增「典型应用场景」与 FAQ，产品中心/解决方案总览/行业应用/关于我们/客户案例/联系我们补充选型、落地要点、合作方式、授权流程与咨询说明，洞察新增 2 篇并补充自查清单与 FAQ |
 | `frontend/app/globals.css` | 新增 `.site-shell.theme-mizhike-blue`：任务包全部品牌色 token（CSS 变量），Hero 渐变、主按钮、eyebrow 适配；不改全局 admin/workspace 样式 |
 | `frontend/components/CmsEditor.tsx` | 主题下拉新增 `mizhike-blue` 及现有 8 个 talent 主题，CMS 可正确回显/切换 |
 | `frontend/components/SiteChrome.tsx` | 头部主 CTA 由“指向 `/contact` 的导航项”驱动（无配置时回退“咨询”）；页脚支持按已发布路由渲染隐私政策/用户协议链接 |
@@ -74,7 +74,7 @@
 | 产品正式访问 URL | 待逐项核准 | 内容包不含任何外链按钮 |
 | 真实产品截图/演示素材 | 缺失 | 不使用 `assetId`；页面标注“截图与演示材料将在真实素材审核确认后提供” |
 | 客户案例与授权 | 无真实授权案例 | `case_study` 类型与授权门禁已上线；当前 `/cases` 仍显示“典型应用场景（非客户案例）”与发布原则，待业务取得客户授权后在 CMS「客户案例」录入并发布 |
-| 新闻/洞察文章 | 无真实稿件 | `insight` 内容类型已上线；`/insights` 当前展示配置包内 3 篇通用实践方法文章（CMS 页面）；真实新闻、行业洞察与作者署名待业务提供后经 CMS「新闻洞察」录入发布 |
+| 新闻/洞察文章 | 无真实稿件 | `insight` 内容类型已上线；`/insights` 当前展示配置包内 5 篇通用实践方法文章（CMS 页面）；真实新闻、行业洞察与作者署名待业务提供后经 CMS「新闻洞察」录入发布 |
 | 企业介绍/解决方案/产品资料下载文件 | 无 | 不出现下载入口 |
 | 隐私政策/用户协议定稿 | 待法务 | 占位稿并明确标注 |
 | OG 图片 | 缺失 | 仅输出文本 OG 元信息，待设计提供 1200×630 素材 |
@@ -84,7 +84,7 @@
 
 1. **旧路由 301（已实现受控映射）**：若生产 `corporate` 站已发布过 `content/004a` 的页面，`replace` 导入会删除旧路由；现由 `content/website-v1/redirects.json` + `website_redirects.py` 在公开路由层返回 301：仅当旧路由已不在已发布页面且目标路由已发布时生效（新站发布前旧页面保持 200，不提前跳转），不在映射表中的未知路径仍 404。上线前仍需核对映射表（如 `/products/skillseekers`、`/products/ai-platform` 暂导向 `/products`）是否符合业务预期。
 2. **域名**：`proposedDomain` 仅作建议，不会写入 Host 白名单；需管理员在后台域名管理中将 `mizhike.com`/`www.mizhike.com` 绑定到 `corporate` 站点并完成验证，否则按设计返回 404。
-3. **案例授权/文章发布**：`case_study` 已有 `permissionsStatus=approved` 的字段级门禁（发布、回滚、公开投影均强制校验），未授权案例不能被发布或公开；正式文章类型（含分类/搜索/分页）仍未启用，`/insights` 目前是 CMS 页面配置的 3 篇实践方法。真实案例与新闻稿件到位前不得把场景说明包装成客户案例或正式新闻。
+3. **案例授权/文章发布**：`case_study` 已有 `permissionsStatus=approved` 的字段级门禁（发布、回滚、公开投影均强制校验），未授权案例不能被发布或公开；正式文章类型（含分类/搜索/分页）仍未启用，`/insights` 目前是 CMS 页面配置的 5 篇实践方法。真实案例与新闻稿件到位前不得把场景说明包装成客户案例或正式新闻。
 4. **双表单（已对官网主题处理）**：`/contact` 原本同时渲染 `PublicConsult`（公开咨询匹配表单）与 `LeadForm`（咨询留资表单）。现已在 `[...route]/page.tsx` 对 `theme-mizhike-blue` 隐藏教育向的公开咨询匹配模块，官网只保留咨询留资表单；其他既有站点/主题行为不变。若官网后续也需要咨询匹配模块，可再按站点配置开启。
 5. **品牌 Logo 与站点图标**：已替换为 `知习行LOGO_SVG官网使用资产包_V1.0` 的 `zhixixing-app-icon.svg`（`frontend/app/icon.svg`）；官网主题页头/页脚使用同一资产包的紧凑横版/图形/反白 SVG。资产包 README 注明其为初版可用矢量稿，不代表商标注册审查或最终品牌签字确认，正式印刷/商标申请前需确认。
 6. **证据等级**：本轮验证为本地自动化测试 + 本地 Next 生产构建与 Playwright 浏览器核对，不等于生产上线、真实 VI/法务审批或真实 AICourse/DeepTutor 接入。

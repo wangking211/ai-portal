@@ -4,9 +4,14 @@ import { ResponsiveMedia } from "./ResponsiveMedia";
 import { PublicLink } from "./PublicLink";
 
 function initials(title: string): string {
-  const words = title.trim().split(/\s+/).filter(Boolean);
+  const text = title.trim();
+  if (!text) return "";
+  const cjkChars = Array.from(text).filter((char) => /[\u3400-\u9fff]/.test(char));
+  if (cjkChars.length >= 2) return cjkChars.slice(0, 2).join("");
+  if (cjkChars.length === 1) return cjkChars[0];
+  const words = text.split(/\s+/).filter(Boolean);
   if (words.length > 1) return words.map((word) => word[0]).join("").slice(0, 2).toUpperCase();
-  return Array.from(title.trim()).slice(0, 2).join("").toUpperCase();
+  return Array.from(text).slice(0, 2).join("").toUpperCase();
 }
 
 function cardClass(variant: string | undefined, hasImage: boolean): string {
