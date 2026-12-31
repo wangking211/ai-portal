@@ -13,6 +13,7 @@ from ai_portal.cms_import import load_candidate_assets, load_candidate_products,
 from ai_portal.lead_handoff import purge_expired_leads
 from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
 from ai_portal.website_config import apply_website_bundle, load_website_bundle
+from ai_portal.website_redirects import load_redirect_map, redirect_target, validate_redirect_map
 from tests.helpers import bind_session, csrf_token
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,6 +162,8 @@ def test_website_v1_import_submit_publish_and_public_render(settings):
     public_before = client.get("/api/public/site", headers={"Host": "www.example.test"}).json()
     assert public_before["theme"] != "mizhike-blue"
     assert client.get("/api/public/pages", params={"route": "/products/mindos"}, headers={"Host": "www.example.test"}).status_code == 404
+    # 新站未发布前旧路由保持原样：/partners 仍由 rev1 提供，不提前 301
+    assert client.get("/partners", headers={"Host": "www.example.test"}, follow_redirects=False).status_code == 200
     submitted = client.post(
         "/api/admin/sites/corporate/submit",
         cookies={SESSION_COOKIE: editor},
@@ -196,6 +199,24 @@ def test_website_v1_import_submit_publish_and_public_render(settings):
     assert "www.example.test/insights/knowledge-to-capability</loc>" in sitemap
     robots = reviewer_client.get("/robots.txt", headers={"Host": "www.example.test"}).text
     assert "sitemap" in robots.lower()
+    # 新站发布后旧路由 301 到对应新路由（仅当旧路由已下线且目标路由已发布）
+    for source, target in (
+        ("/partners", "/contact"),
+        ("/products/ai-course", "/products/aicourse"),
+        ("/products/mind-os", "/products/mindos"),
+        ("/products/deeptutor-platform", "/products/deeptutor"),
+        ("/products/ai-talent", "/products/aitalent"),
+        ("/products/skillseekers", "/products"),
+        ("/solutions/k12", "/solutions/education"),
+        ("/solutions/enterprise-talent", "/solutions/enterprise-learning"),
+        ("/solutions/knowledge-ai", "/solutions/knowledge-intelligence"),
+    ):
+        legacy = reviewer_client.get(source, headers={"Host": "www.example.test"}, follow_redirects=False)
+        assert legacy.status_code == 301, (source, legacy.status_code)
+        assert legacy.headers["location"] == target, (source, legacy.headers["location"])
+    # 301 只作用于官网主题站点；教育站不受影响（未知路径仍 404）
+    edu = reviewer_client.get("/products/ai-course", headers={"Host": "edu.example.test"}, follow_redirects=False)
+    assert edu.status_code == 404
 
 
 def test_website_v1_config_module_dry_run_and_apply(settings):
@@ -333,6 +354,25 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     lead_css = (ROOT / "frontend" / "app" / "lead-form.css").read_text(encoding="utf-8")
     assert ".lead .lead-interest" in lead_css and "min-height: 44px" in lead_css
     assert 'import "./lead-form.css"' in (ROOT / "frontend" / "app" / "layout.tsx").read_text(encoding="utf-8")
+    # 旧路由 301 映射：仅 corporate 站点配置，拒绝循环/链式/非法路径
+    redirects = load_redirect_map()
+    assert "/products/ai-course" in redirects["corporate"] and "education" not in redirects
+    assert redirect_target("corporate", "/products/ai-course") == "/products/aicourse"
+    assert redirect_target("corporate", "/products/ai-course/") == "/products/aicourse"
+    assert redirect_target("education", "/products/ai-course") is None
+    for bad in (
+        {"schemaVersion": "x", "sites": {}},
+        {"schemaVersion": "portal.redirects/v1", "sites": {"corporate": {"/a": "/a"}}},
+        {"schemaVersion": "portal.redirects/v1", "sites": {"corporate": {"/a": "/b", "/b": "/c"}}},
+        {"schemaVersion": "portal.redirects/v1", "sites": {"corporate": {"/admin/x": "/b"}}},
+        {"schemaVersion": "portal.redirects/v1", "sites": {"corporate": {"/a": "https://evil.example/"}}},
+    ):
+        try:
+            validate_redirect_map(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"invalid redirect map accepted: {bad}")
     # 文本占位站点图标（非正式 Logo）；正式品牌 SVG 到位后替换
     icon = (ROOT / "frontend" / "app" / "icon.svg").read_text(encoding="utf-8")
     assert "<svg" in icon and "知" in icon

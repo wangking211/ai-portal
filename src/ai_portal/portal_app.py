@@ -38,6 +38,7 @@ from .db import apply_migrations, thread_connection
 from .directory import DirectoryClient, DirectoryUnavailable
 from .domains import allowed_marketing_query, canonicalize_public_host
 from .hosts import SINGLE_HOSTS, normalize_host, resolve_request_host, surface_allows
+from .website_redirects import redirect_target as website_redirect_target
 from .my_services import (
     PROJECTION_VERSION,
     ServiceSourceDenied,
@@ -689,6 +690,25 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     if query:
                         location = f"{location}?{query}"
                     return RedirectResponse(location, status_code=308)
+            if (
+                binding.surface == "public"
+                and request.method in {"GET", "HEAD"}
+                and not path.startswith(("/api/", "/auth", "/admin", "/workspace", "/preview", "/media"))
+            ):
+                # Controlled legacy-route redirect (知习行官网 V1.0): only after the old route is removed
+                # from the published site and the new target route is published.
+                legacy_target = website_redirect_target(binding.site_id, path)
+                if legacy_target:
+                    try:
+                        normalized_source = normalize_route(path)
+                    except ValueError:
+                        normalized_source = None
+                    published_site = store.published_site(binding.site_id, binding.locale) or {}
+                    published_pages = published_site.get("pages") or {}
+                    if normalized_source and normalized_source not in published_pages and legacy_target in published_pages:
+                        query = allowed_marketing_query(request.url.query)
+                        location = f"{legacy_target}?{query}" if query else legacy_target
+                        return RedirectResponse(location, status_code=301)
         response = await call_next(request)
         response.headers.setdefault("X-Request-Id", request.state.request_id)
         for key, value in SECURITY_HEADERS.items():

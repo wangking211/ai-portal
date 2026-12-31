@@ -10,6 +10,7 @@
   - 导航：首页 / 产品 / 解决方案 / 行业应用 / 客户案例 / 新闻洞察 / 关于我们 / 预约演示（`/contact`，显示为头部主按钮）。
   - 路由：首页、`/about`、`/products`、10 个 `/products/<slug>`、`/solutions`、5 个 `/solutions/<slug>`、`/industries`、`/cases`、`/insights`、3 个 `/insights/<slug>` 实践方法详情、`/contact`、`/privacy`、`/terms`。
   - 洞察详情（实践方法，非虚构新闻）：`/insights/knowledge-to-capability`、`/insights/role-capability-learning-path`、`/insights/enterprise-ai-collaboration-path`。
+- `redirects.json`：`corporate` 站点旧路由（004a）→ 新路由的 301 受控映射（`portal.redirects/v1`，14 条）。仅当旧路由已从已发布页面移除且新目标路由已发布时公开路由才返回 301，新站发布前旧页面保持可访问；未知路径仍 404。
   - 产品 slug 对应任务包：`mindos`、`reading-intelligence`、`deeptutor`、`aicourse`、`assessment`、`aitalent`、`career-platform`、`content-intelligence`、`device-control`、`robot`。
   - 产品 `productId` 复用 `content/004a/config/products.json` 中的注册 ID（仅作引用校验，不复制主数据）。
 
@@ -33,4 +34,4 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 
 管理 API 等价入口：`POST /api/admin/sites/corporate/imports/validate` 与 `POST /api/admin/sites/corporate/imports/draft`（`mode=replace` 需 `confirmReplace=true`）。
 
-> `mode=replace` 会移除该站点旧草稿中不在本包内的路由（例如 004a 的 `/products/ai-course`、`/products/mind-os`、`/solutions/k12` 等）。若目标环境已公开发布旧路由，请先准备 301 重定向方案。
+> `mode=replace` 会移除该站点旧草稿中不在本包内的路由（例如 004a 的 `/products/ai-course`、`/products/mind-os`、`/solutions/k12` 等）。新站发布后这些旧路由由 `redirects.json` 返回 301；发布前仍由旧已发布版本提供页面。

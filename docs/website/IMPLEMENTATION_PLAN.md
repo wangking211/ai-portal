@@ -54,7 +54,7 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 
 1. 在管理后台域名管理中新增并验证 `mizhike.com`、`www.mizhike.com` → 站点 `corporate`；未验证域名按现有设计返回 404。
 2. 配置规范域名重定向、TLS 证书、DNS 与 ICP 备案信息（`icp`/`copyright` 在 CMS 站点配置填写真实值）。
-3. 如生产已发布 004a 旧页面：发布前为旧路由配置 301 映射（Portal 当前无公开 301 表，需要网关/反向代理层或后续 ADR 实现）。
+3. 旧路由 301：`content/website-v1/redirects.json` 已配置 14 条 004a → 官网 V1.0 映射（如 `/products/ai-course → /products/aicourse`、`/solutions/k12 → /solutions/education`、`/partners → /contact`）。公开路由仅在新站发布后、旧路由已不在已发布页面且新目标已发布时返回 301；发布前旧页面保持原状。上线前由业务确认映射（`/products/ai-platform`、`/products/skillseekers` 暂导向 `/products`）。
 
 ## Phase 3 内容与案例（待实施）
 
@@ -84,4 +84,5 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 - Playwright（本机 Edge/Chromium headless，真实 Next 生产构建）18 个代表路由（含 2 篇洞察详情）× 5 视口（1440/1024/768/390/360）共 90 次页面检查：0 问题——无横向溢出、每页唯一 H1、无重复 ID、触控目标 ≥44px、无破图、无控制台错误、头部 CTA 为“预约演示”、JSON-LD 类型正确；`/contact` 在官网主题下仅 1 个表单。
 - 元信息核对：`og:locale=zh_CN`、`twitter:card/title/description` 输出正确；`/insights` 三张卡片链接到 3 篇实践方法详情页并进入 sitemap。
 - 联系表单（自动化 API 测试）：`fullName`/`organization`/`interests` 写入 `leads.full_name`/`organization`/`interests`（JSON 数组），`purpose` 保持原始需求说明；同幂等键同载荷返回同一 leadId、不同载荷 409；未知关注方向/类型错误 400；旧协议无结构化字段仍 202；管理端 `GET /api/admin/leads` 返回结构化字段；`purge_expired_leads` 同时清空联系人、需求说明与结构化字段。旧版浏览器提交“姓名：…”合并文本到 purpose 的兼容路径仍可正常入库（作为普通 purpose 文本）。
+- 旧路由 301 自动化测试：新站发布前 `/partners` 仍 200、`/products/ai-course` 404；发布后 `/partners`→`/contact`、`/products/ai-course`→`/products/aicourse`、`/products/mind-os`→`/products/mindos`、`/products/deeptutor-platform`→`/products/deeptutor`、`/products/ai-talent`→`/products/aitalent`、`/products/skillseekers`→`/products`、`/solutions/k12`→`/solutions/education`、`/solutions/enterprise-talent`→`/solutions/enterprise-learning`、`/solutions/knowledge-ai`→`/solutions/knowledge-intelligence` 均返回 301；映射校验拒绝循环、链式、外部 URL 与保留前缀。
 - 未执行：生产部署、真实 DNS/TLS/备案、法务与品牌审批、真实产品素材与案例授权。

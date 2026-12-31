@@ -46,6 +46,7 @@ python scripts/run_local.py
 - 审查结论与实施计划：`docs/website/AUDIT_REPORT.md`、`docs/website/IMPLEMENTATION_PLAN.md`。
 - CMS v2 草稿包：`content/website-v1/bundle.json`（`corporate` 站点 28 页、主题 `mizhike-blue`、8 项导航含主 CTA“预约演示”），说明见 `content/website-v1/README.md`。
 - 官网主题下 `/contact` 只展示 `LeadForm` 的 website 变体（姓名/公司/联系方式/关注方向/需求说明/隐私同意），结构化字段（`fullName`/`organization`/`interests`）经 `/api/public/leads` 写入 `leads` 表新增可空列（迁移 `024_portal.sql`），保留期清理同步清空。
+- 旧 004a 路由在新官网发布后按 `content/website-v1/redirects.json` 返回 301；新站未发布前旧路由保持原状。
 - 校验/应用（默认 dry-run，只写草稿，不绕过审核发布）：
 
 ```powershell

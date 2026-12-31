@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "portal.redirects/v1",
+  "sites": {
+    "corporate": {
+      "/partners": "/contact",
+      "/products/ai-platform": "/products",
+      "/products/mind-os": "/products/mindos",
+      "/products/ai-course": "/products/aicourse",
+      "/products/deeptutor-platform": "/products/deeptutor",
+      "/products/ai-talent": "/products/aitalent",
+      "/products/skillseekers": "/products",
+      "/solutions/k12": "/solutions/education",
+      "/solutions/college": "/solutions/education",
+      "/solutions/training": "/solutions/education",
+      "/solutions/study-abroad": "/solutions/education",
+      "/solutions/education-ops": "/solutions/education",
+      "/solutions/enterprise-talent": "/solutions/enterprise-learning",
+      "/solutions/knowledge-ai": "/solutions/knowledge-intelligence"
+    }
+  }
+}

@@ -54,6 +54,7 @@
 | `frontend/components/LeadForm.tsx`、`frontend/components/Blocks.tsx`、`frontend/app/lead-form.css` | 官网主题联系表单 website 变体：姓名/公司/关注方向/需求说明/隐私同意；结构化字段直传后端；`/contact` 官网主题仅保留一个表单；其余主题默认表单不变 |
 | `src/ai_portal/migrations/024_portal.sql`、`src/ai_portal/portal_app.py`、`src/ai_portal/lead_handoff.py` | `leads` 表追加 `full_name`/`organization`/`interests` 可空列；`/api/public/leads` 校验并保存结构化字段（未成年人站点拒绝）、幂等哈希覆盖新字段、管理端列表返回、保留期清理清空 |
 | `src/ai_portal/website_config.py`、`scripts/apply_website_bundle.py` | 复用严格导入校验与草稿写入的 CLI（默认 dry-run，只写草稿，不绕过审核发布） |
+| `src/ai_portal/website_redirects.py`、`content/website-v1/redirects.json`、`src/ai_portal/portal_app.py` | 官网旧路由 301 映射（14 条）：schema 校验（禁止循环/链式/外部/保留前缀路径）；仅在新站已发布、旧路由已移除且目标路由存在时生效；仅作用于 `corporate` 站点、GET/HEAD、非 API/管理路径 |
 | `tests/test_website_v1.py` | 4 项测试：配置包与任务包一致性/合规约束、导入→审核→发布→公开 API/sitemap、CLI 模块 dry-run/apply、主题 token 与 SEO 契约 |
 
 ## 4. 资产缺口（上线前必须由业务/法务/运维提供）
@@ -76,7 +77,7 @@
 
 ## 5. 风险与注意事项
 
-1. **不要直接发布到生产而不核对旧路由**：若生产 `corporate` 站已发布过 `content/004a` 的页面，`replace` 导入会删除旧路由（`/products/ai-course`、`/products/deeptutor-platform`、`/products/mind-os`、`/products/ai-talent`、`/products/ai-platform`、`/products/skillseekers`，以及 `/solutions/k12|college|training|study-abroad|education-ops|enterprise-talent|knowledge-ai`、`/partners`）。上线前需配置 301 重定向方案（当前 Portal 未实现公开 301 表）。
+1. **旧路由 301（已实现受控映射）**：若生产 `corporate` 站已发布过 `content/004a` 的页面，`replace` 导入会删除旧路由；现由 `content/website-v1/redirects.json` + `website_redirects.py` 在公开路由层返回 301：仅当旧路由已不在已发布页面且目标路由已发布时生效（新站发布前旧页面保持 200，不提前跳转），不在映射表中的未知路径仍 404。上线前仍需核对映射表（如 `/products/skillseekers`、`/products/ai-platform` 暂导向 `/products`）是否符合业务预期。
 2. **域名**：`proposedDomain` 仅作建议，不会写入 Host 白名单；需管理员在后台域名管理中将 `mizhike.com`/`www.mizhike.com` 绑定到 `corporate` 站点并完成验证，否则按设计返回 404。
 3. **案例授权/文章发布**：现有 CMS 可保证草稿匿名不可读与发布门禁，但没有案例 `permissions_status=approved` 字段级门禁与正式文章分页/详情；在这些能力上线前不得把场景说明包装成客户案例或正式新闻。
 4. **双表单（已对官网主题处理）**：`/contact` 原本同时渲染 `PublicConsult`（公开咨询匹配表单）与 `LeadForm`（咨询留资表单）。现已在 `[...route]/page.tsx` 对 `theme-mizhike-blue` 隐藏教育向的公开咨询匹配模块，官网只保留咨询留资表单；其他既有站点/主题行为不变。若官网后续也需要咨询匹配模块，可再按站点配置开启。
