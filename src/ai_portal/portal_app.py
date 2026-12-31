@@ -771,7 +771,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="invalid route") from exc
         location = None
-        if (
+        legacy_target = website_redirect_target(binding.site_id, normalized)
+        legacy_applies = False
+        if legacy_target and request.method in {"GET", "HEAD"}:
+            published_site = store.published_site(binding.site_id, binding.locale) or {}
+            published_pages = published_site.get("pages") or {}
+            legacy_applies = normalized not in published_pages and legacy_target in published_pages
+        if legacy_applies and legacy_target:
+            # Next.js proxy calls this endpoint for every public document path; return the
+            # post-migration target directly (on the canonical origin when one is configured).
+            base = binding.canonical_origin or f"{settings.canonical_scheme}://{binding.host}"
+            location = f"{base.rstrip('/')}{legacy_target}"
+        elif (
             binding.redirect_policy == "canonical"
             and binding.canonical_origin
             and request.method in {"GET", "HEAD"}

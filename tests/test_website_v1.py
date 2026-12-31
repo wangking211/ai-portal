@@ -217,6 +217,12 @@ def test_website_v1_import_submit_publish_and_public_render(settings):
     # 301 只作用于官网主题站点；教育站不受影响（未知路径仍 404）
     edu = reviewer_client.get("/products/ai-course", headers={"Host": "edu.example.test"}, follow_redirects=False)
     assert edu.status_code == 404
+    # Next.js 生产路由经 /api/public/canonical 发起跳转（旧路由 -> 新目标绝对地址）
+    canonical = reviewer_client.get("/api/public/canonical", params={"path": "/products/ai-course"}, headers={"Host": "www.example.test"})
+    assert canonical.json()["location"] == "http://www.example.test/products/aicourse"
+    canonical_old = reviewer_client.get("/api/public/canonical", params={"path": "/partners"}, headers={"Host": "www.example.test"})
+    assert canonical_old.json()["location"] == "http://www.example.test/contact"
+    assert reviewer_client.get("/api/public/canonical", params={"path": "/products/mindos"}, headers={"Host": "www.example.test"}).json()["location"] is None
 
 
 def test_website_v1_config_module_dry_run_and_apply(settings):
