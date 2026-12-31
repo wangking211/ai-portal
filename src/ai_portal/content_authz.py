@@ -370,6 +370,7 @@ _MODULE = {"id": str, "title": str, "hours": str, "summary": str, "objectives": 
 _SERVICE_PATH = {"stage": str, "title": str, "summary": str}
 _SERVICE_MODULE = {"title": str, "summary": str}
 _SERVICE_COMPONENT = {"product": str, "componentType": str, "title": str, "summary": str}
+_INSIGHT_SECTION = {"heading": str, "paragraphs": list}
 _STAGE = {"id": str, "title": str, "goal": str, "courseRefs": list, "required": bool}
 _RUBRIC = {"criterion": str, "description": str}
 _FAQ = {"q": str, "a": str}
@@ -503,6 +504,11 @@ PUBLIC_FIELDS: dict[str, dict[str, Any]] = {
         "id": str, "slug": str, "title": str, "summary": str, "clientName": str, "industry": str,
         "challenge": str, "solution": str, "productRefs": list, "outcomes": list, "quote": str,
         "publishedAt": str, "seoTitle": str, "seoDescription": str,
+    },
+    "insight": {
+        "id": str, "slug": str, "title": str, "category": str, "excerpt": str, "author": str,
+        "body": lambda value: _objects(value, _INSIGHT_SECTION), "tags": list,
+        "publishedAt": str, "updatedAt": str, "seoTitle": str, "seoDescription": str,
     },
 }
 

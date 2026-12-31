@@ -48,6 +48,7 @@ python scripts/run_local.py
 - 官网主题下 `/contact` 只展示 `LeadForm` 的 website 变体（姓名/公司/联系方式/关注方向/需求说明/隐私同意），结构化字段（`fullName`/`organization`/`interests`）经 `/api/public/leads` 写入 `leads` 表新增可空列（迁移 `024_portal.sql`），保留期清理同步清空。
 - 旧 004a 路由在新官网发布后按 `content/website-v1/redirects.json` 返回 301；新站未发布前旧路由保持原状。
 - 客户案例内容类型 `case_study`（CMS「客户案例」）：`permissionsStatus=approved` 才允许发布/回滚/公开；公开 `/cases`、`/cases/<slug>`、`/api/public/content/cases[/slug]`。
+- 新闻洞察内容类型 `insight`（CMS「新闻洞察」）：分类/摘要/分节正文/标签/发布与更新日期/SEO；公开 `/insights`（分类筛选、搜索、加载更多）、`/insights/<slug>`、`/api/public/content/insights[/slug]`。
 - 校验/应用（默认 dry-run，只写草稿，不绕过审核发布）：
 
 ```powershell

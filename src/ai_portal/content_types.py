@@ -8,14 +8,14 @@ import re
 from typing import Any
 
 from .consult import validate_faq, validate_rule
-from .content_schema import ID_RE, normalize_route, validate_locale
+from .content_schema import HTML_TAG_RE, ID_RE, normalize_route, validate_locale
 from .sanitize import sanitize_text
 
 ENTITY_TYPES = {
     "product", "course", "program", "faculty_role", "faculty_profile", "project_template",
     # Unified content envelope: FAQ and deterministic consultation rules are registered content
     # types stored in the existing content_entity/revision/binding/release tables (no new tables).
-    "faq", "consult_rule", "service_offer", "case_study",
+    "faq", "consult_rule", "service_offer", "case_study", "insight",
 }
 ENTITY_STATES = {"draft", "submitted", "approved", "published", "withdrawn", "archived"}
 AVAILABILITY = {"planned", "reviewing", "available", "unavailable", "retired"}
@@ -30,6 +30,7 @@ OVERRIDE_FIELDS = {
     "consult_rule": set(),
     "service_offer": {"summary"},
     "case_study": set(),
+    "insight": set(),
 }
 
 
@@ -90,6 +91,8 @@ def validate_typed_payload(entity_type: str, payload: dict[str, Any], *, allow_v
         return _service_offer(payload)
     if entity_type == "case_study":
         return _case_study(payload)
+    if entity_type == "insight":
+        return _insight(payload)
     if entity_type == "consult_rule":
         return _consult_rule_record(payload)
     if entity_type == "article":
@@ -573,6 +576,86 @@ def _case_study(payload: dict[str, Any]) -> dict[str, Any]:
         "publishedAt": published_at,
         "seoTitle": seo_title,
         "seoDescription": seo_description,
+    }
+
+
+INSIGHT_FIELDS = {
+    "id", "slug", "title", "category", "excerpt", "author", "body", "tags",
+    "publishedAt", "updatedAt", "seoTitle", "seoDescription",
+}
+
+
+def _insight_date(value: Any, field: str) -> str:
+    text = _text(value or "", field, max_length=10)
+    if not text:
+        return ""
+    if not CASE_DATE_RE.fullmatch(text):
+        raise ValueError(f"{field} invalid")
+    try:
+        from datetime import date
+
+        date.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(f"{field} invalid") from exc
+    return text
+
+
+def _insight_text(value: Any, field: str, *, max_length: int, required: bool = False) -> str:
+    raw = "" if value is None else str(value)
+    if HTML_TAG_RE.search(raw):
+        raise ValueError(f"{field} html markup not allowed")
+    return _text(value, field, max_length=max_length, required=required)
+
+
+def _insight(payload: dict[str, Any]) -> dict[str, Any]:
+    """News & insight article content (知习行官网 /insights)."""
+    unknown = set(payload) - INSIGHT_FIELDS
+    if unknown:
+        raise ValueError(f"unsupported insight fields: {sorted(unknown)}")
+    slug = _text(payload.get("slug"), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    raw_sections = payload.get("body")
+    if not isinstance(raw_sections, list) or not (1 <= len(raw_sections) <= 30):
+        raise ValueError("body must contain 1-30 sections")
+    sections: list[dict[str, Any]] = []
+    for index, section in enumerate(raw_sections):
+        if not isinstance(section, dict):
+            raise ValueError(f"body[{index}] invalid")
+        if set(section) - {"heading", "paragraphs"}:
+            raise ValueError(f"body[{index}] invalid fields")
+        heading = _insight_text(section.get("heading") or "", f"body[{index}].heading", max_length=160)
+        raw_paragraphs = section.get("paragraphs")
+        if not isinstance(raw_paragraphs, list) or not (1 <= len(raw_paragraphs) <= 20):
+            raise ValueError(f"body[{index}].paragraphs must contain 1-20 paragraphs")
+        paragraphs = [
+            _insight_text(paragraph, f"body[{index}].paragraphs[{p_index}]", max_length=2000, required=True)
+            for p_index, paragraph in enumerate(raw_paragraphs)
+        ]
+        entry: dict[str, Any] = {"paragraphs": paragraphs}
+        if heading:
+            entry["heading"] = heading
+        sections.append(entry)
+    published_at = _insight_date(payload.get("publishedAt"), "publishedAt")
+    updated_at = _insight_date(payload.get("updatedAt"), "updatedAt")
+    if published_at and updated_at and updated_at < published_at:
+        raise ValueError("updatedAt must not be earlier than publishedAt")
+    for index, tag in enumerate(payload.get("tags") or [] if isinstance(payload.get("tags"), list) else []):
+        if HTML_TAG_RE.search(str(tag)):
+            raise ValueError(f"tags[{index}] html markup not allowed")
+    return {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "slug": slug,
+        "title": _insight_text(payload.get("title"), "title", max_length=160, required=True),
+        "category": _insight_text(payload.get("category"), "category", max_length=40, required=True),
+        "excerpt": _insight_text(payload.get("excerpt"), "excerpt", max_length=400, required=True),
+        "author": _insight_text(payload.get("author") or "", "author", max_length=80),
+        "body": sections,
+        "tags": _text_list(payload.get("tags"), "tags", max_items=8, max_length=30),
+        "publishedAt": published_at,
+        "updatedAt": updated_at,
+        "seoTitle": _insight_text(payload.get("seoTitle") or "", "seoTitle", max_length=160),
+        "seoDescription": _insight_text(payload.get("seoDescription") or "", "seoDescription", max_length=300),
     }
 
 

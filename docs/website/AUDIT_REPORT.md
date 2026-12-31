@@ -25,7 +25,7 @@
 | 解决方案结构 | 业务挑战 → 解决路径 → 产品组合 → 业务流程 → 可衡量结果建议 → 咨询 CTA | 页面区块可组合出该结构 | 内容包 5 个方案页均按该结构配置，结果指标仅写“衡量建议”，并显式声明不构成效果承诺 |
 | 品牌视觉 | 品牌蓝 `#0B5BFF`、辅助 `#00B2FF`、海潮 `#6AD4FF`、橙 `#FF8A00`、文字 `#102B59`/`#334155`、浅底 `#F3F8FF`、边框 `#DCE8F7` | 仅有 `corporate-blue`（`#102749`/`#1760c7`）等主题；`DESIGN.md` 记录的是青绿体系 | **已改进**：新增 `theme-mizhike-blue`（全部 token 落 CSS 变量，校验 AA 对比度），CMS 主题下拉可选 |
 | 客户案例 | 仅发布授权案例；`permissions_status=approved` 才能公开 | CMS 页面可写任意卡片，但没有案例内容类型与授权字段/门禁 | **已补齐内容类型与门禁**：新增 `case_study` 内容类型（复用统一内容信封，无新表），字段按任务包建模并校验；`permissionsStatus` 仅允许 `pending/approved/withdrawn`，发布门禁（发布/回滚）与公开投影双层拒绝非 `approved` 案例，公开 payload 不含授权状态字段；公开路由 `/cases`（发布任一授权案例后由 `case_study_list` 覆盖官网占位页）与 `/cases/<slug>`、API `/api/public/content/cases[/slug]` 仅返回已授权案例。当前无真实授权案例，`/cases` 仍展示“典型应用场景（非客户案例）”占位页，不编造案例 |
-| 新闻与洞察 | 列表/详情/分类/搜索/分页、草稿+预览+发布+下线 | 通用 `article` 类型处于 `fixture_only`（需 fixture 开关），未作为正式官网内容启用；CMS 页面系统可建列表页与详情页 | **部分补齐**：本轮配置 `/insights` 列表 + 3 篇通用“实践方法”详情页（`/insights/<slug>`，走同一套 CMS 草稿/发布/回滚，进入 sitemap），不编造新闻/日期/作者；正式 `article` 类型、分类/搜索/分页与真实新闻稿件仍列入 Phase 3 |
+| 新闻与洞察 | 列表/详情/分类/搜索/分页、草稿+预览+发布+下线 | 通用 `article` 类型处于 `fixture_only`（需 fixture 开关），未作为正式官网内容启用；CMS 页面系统可建列表页与详情页 | **已补齐内容类型**：新增正式 `insight` 类型（无新表），字段含 `title/category/excerpt/author/body 分节/tags/publishedAt/updatedAt/seoTitle/seoDescription`，严格校验（拒绝 HTML 标记、非法日期、未知字段）；公开 `/insights` 列表（分类筛选、搜索、每页 9 条“加载更多”）、`/insights/<slug>` 详情、`/api/public/content/insights[/slug]`；CMS「新闻洞察」页签编辑；发布任一 `insight` 后由 `insight_list` 覆盖官网 `/insights` 占位页。当前未录入真实稿件，仍展示配置包内 3 篇实践方法详情页 |
 | 表单 | 姓名、公司、邮箱/电话、关注方向、需求说明、隐私同意；未接后端时标注演示状态 | `/contact` 已有 `LeadForm` + 服务端线索 API；原有表单仅含联系方式、咨询目的、隐私同意；同页还固定渲染 `PublicConsult`（咨询匹配表单） | **已改进**：`mizhike-blue` 主题下 `/contact` 仅保留 `LeadForm` 的 website 变体，按任务包提供姓名（必填）、公司/机构（选填）、工作邮箱或电话（必填）、关注方向（多选 7 项，服务端白名单校验）、需求说明、隐私同意；后端 `/api/public/leads` 新增可选结构化字段 `fullName`/`organization`/`interests`，由迁移 `024_portal.sql` 在既有 `leads` 表增加 3 个可空列（不新增表），幂等哈希、管理端 `GET /api/admin/leads` 与保留期清理（`purge_expired_leads`）同步覆盖；旧协议（仅 contact/purpose/consent）保持兼容；其他主题表单行为不变 |
 | SEO | 唯一 title/description/canonical、OG、sitemap、robots、Organization/WebSite/BreadcrumbList、`zh-CN` | title/description/canonical/hreflang/OG/robots/sitemap 已有；**无 JSON-LD 结构化数据**；无 OG image 资产 | **已改进**：首页输出 Organization + WebSite，内页输出 BreadcrumbList（安全序列化）；OG image 待真实品牌素材 |
 | 页脚 | 公司全称、联系方式、导航、产品入口、隐私/协议、备案、官方社交账号 | 品牌、导航、ICP、版权；无隐私/协议入口 | **已改进**：仅当站点已发布 `/privacy`、`/terms` 时在页脚输出链接；ICP/版权/默认 SEO 仍由 CMS 站点配置维护 |
@@ -57,6 +57,8 @@
 | `src/ai_portal/website_redirects.py`、`content/website-v1/redirects.json`、`src/ai_portal/portal_app.py` | 官网旧路由 301 映射（14 条）：schema 校验（禁止循环/链式/外部/保留前缀路径）；仅在新站已发布、旧路由已移除且目标路由存在时生效；仅作用于 `corporate` 站点、GET/HEAD、非 API/管理路径 |
 | `content_types.py`、`content_authz.py`、`content_registry.py`、`content_store.py`、`content_public.py`、`content_routes.py`、`ContentAdmin.tsx`、`EntityEditor.tsx`、`TypedContent.tsx` | 新增 `case_study` 客户案例内容类型（复用既有内容表，无迁移）：字段校验、授权状态门禁（发布/回滚 + 公开投影 fail-closed）、公开列表/详情 API 与页面、CMS「客户案例」编辑页签与渲染组件 |
 | `tests/test_case_study.py` | 案例校验、授权门禁（pending 发布 409、公开 404、篡改修订仍 fail-closed）、站点隔离、公开 allowlist（不含 permissionsStatus）、前后端契约测试 |
+| `content_types.py`、`content_authz.py`、`content_registry.py`、`content_public.py`、`content_routes.py`、`ContentAdmin.tsx`、`EntityEditor.tsx`、`TypedContent.tsx` | 新增 `insight` 新闻与洞察内容类型（无迁移）：分节正文/分类/标签/日期校验与 HTML 标记拒绝；审核发布后公开列表（分类/搜索/加载更多）与详情、公开 API；CMS「新闻洞察」编辑与前端详情渲染 |
+| `tests/test_insight.py` | 洞察字段校验（含 HTML 拒绝、日期顺序、未知字段）、未发布不公开、审核发布后列表/详情/API、站点隔离、前后端契约测试 |
 | `tests/test_website_v1.py` | 4 项测试：配置包与任务包一致性/合规约束、导入→审核→发布→公开 API/sitemap、CLI 模块 dry-run/apply、主题 token 与 SEO 契约 |
 
 ## 4. 资产缺口（上线前必须由业务/法务/运维提供）
@@ -71,7 +73,7 @@
 | 产品正式访问 URL | 待逐项核准 | 内容包不含任何外链按钮 |
 | 真实产品截图/演示素材 | 缺失 | 不使用 `assetId`；页面标注“截图与演示材料将在真实素材审核确认后提供” |
 | 客户案例与授权 | 无真实授权案例 | `case_study` 类型与授权门禁已上线；当前 `/cases` 仍显示“典型应用场景（非客户案例）”与发布原则，待业务取得客户授权后在 CMS「客户案例」录入并发布 |
-| 新闻/洞察文章 | 无真实稿件 | `/insights` 已配置 3 篇通用实践方法文章（CMS 页面）；真实新闻、行业洞察与作者署名待业务提供 |
+| 新闻/洞察文章 | 无真实稿件 | `insight` 内容类型已上线；`/insights` 当前展示配置包内 3 篇通用实践方法文章（CMS 页面）；真实新闻、行业洞察与作者署名待业务提供后经 CMS「新闻洞察」录入发布 |
 | 企业介绍/解决方案/产品资料下载文件 | 无 | 不出现下载入口 |
 | 隐私政策/用户协议定稿 | 待法务 | 占位稿并明确标注 |
 | OG 图片 | 缺失 | 仅输出文本 OG 元信息，待设计提供 1200×630 素材 |

@@ -960,6 +960,7 @@ def register_content_routes(
             "articles": "article",
             "services": "service_offer",
             "cases": "case_study",
+            "insights": "insight",
         }.get(entity_type, entity_type)
         if mapped not in ENTITY_TYPES or mapped == "consult_rule":
             raise HTTPException(status_code=404, detail="not found")
@@ -998,6 +999,7 @@ def register_content_routes(
             "articles": "article",
             "services": "service_offer",
             "cases": "case_study",
+            "insights": "insight",
         }.get(entity_type, entity_type)
         if mapped == "consult_rule":
             raise HTTPException(status_code=404, detail="not found")

@@ -59,6 +59,11 @@ const TABS: Record<string, Tab[]> = {
     { id: "story", label: "挑战与方案" },
     { id: "proof", label: "成果与授权" },
   ],
+  insight: [
+    { id: "basic", label: "文章基础" },
+    { id: "body", label: "正文分节" },
+    { id: "meta", label: "标签与发布" },
+  ],
   article: [
     { id: "basic", label: "文章基础" },
     { id: "blocks", label: "内容组件" },
@@ -76,6 +81,7 @@ const REQUIRED: Record<string, string[]> = {
   consult_rule: ["title", "version", "goal"],
   service_offer: ["title", "summary", "audience"],
   case_study: ["id", "slug", "title", "summary", "clientName", "industry", "challenge", "solution", "permissionsStatus"],
+  insight: ["id", "slug", "title", "category", "excerpt"],
   article: ["title", "summary"],
 };
 
@@ -111,6 +117,9 @@ function normalize(type: string, draft: Draft): Draft {
   if (type === "case_study") {
     for (const key of ["productRefs", "outcomes"]) if (key in next) next[key] = cleanList(next[key]);
   }
+  if (type === "insight") {
+    if ("tags" in next) next.tags = cleanList(next.tags);
+  }
   return next;
 }
 
@@ -145,6 +154,22 @@ function validate(type: string, draft: Draft): string[] {
     if (!["pending", "approved", "withdrawn"].includes(status)) errors.push("客户授权状态必须为 pending / approved / withdrawn");
     if (!Array.isArray(draft.productRefs)) errors.push("关联产品必须为 JSON 数组");
     if (!Array.isArray(draft.outcomes)) errors.push("成果必须为 JSON 数组");
+  }
+  if (type === "insight") {
+    const sections = draft.body;
+    if (!Array.isArray(sections) || !sections.length) errors.push("至少一个正文分节");
+    else if (sections.length > 30) errors.push("正文分节不能超过 30 个");
+    else {
+      for (const [index, section] of sections.entries()) {
+        if (!section || typeof section !== "object" || !Array.isArray((section as { paragraphs?: unknown }).paragraphs) || !(section as { paragraphs: unknown[] }).paragraphs.length) {
+          errors.push(`正文分节 ${index + 1} 至少需要一段正文`);
+        }
+      }
+    }
+    if (!Array.isArray(draft.tags)) errors.push("标签必须为 JSON 数组");
+    const published = str(draft.publishedAt).trim();
+    const updated = str(draft.updatedAt).trim();
+    if ((published && !/^\d{4}-\d{2}-\d{2}$/.test(published)) || (updated && !/^\d{4}-\d{2}-\d{2}$/.test(updated))) errors.push("日期格式必须为 YYYY-MM-DD");
   }
   if (type === "article") {
     if (!draft.seo || typeof draft.seo !== "object") errors.push("SEO 必须为 JSON 对象");
@@ -611,6 +636,34 @@ export function EntityEditor({
           text("seoTitle", "SEO 标题（可选）", { maxLength: 160 }),
           text("seoDescription", "SEO 描述（可选）", { maxLength: 300 }),
           <p key="note" className="muted">仅 permissionsStatus=approved 的案例可发布与公开；pending/withdrawn 案例发布会被服务端拒绝且不会出现在公开页面或 API。客户名称、成果与评价必须由业务负责人取得客户授权后填写。</p>,
+        ];
+      case "insight:basic":
+        return [
+          text("id", "实体 ID（小写字母/数字/-）", { maxLength: 60 }),
+          text("slug", "URL slug（小写字母/数字/-）", { maxLength: 60 }),
+          text("title", "文章标题", { maxLength: 160 }),
+          text("category", "分类（例如 实践方法 / 行业观察 / 公司动态）", { maxLength: 40 }),
+          text("excerpt", "摘要", { multiline: true, maxLength: 400 }),
+          text("author", "作者/团队（可选）", { maxLength: 80 }),
+        ];
+      case "insight:body":
+        return [
+          <JsonField
+            key="body"
+            label="正文分节 JSON（[{ heading?: string, paragraphs: string[] }]，1-30 节）"
+            value={draft.body ?? []}
+            onChange={set("body")}
+            disabled={readOnly}
+          />,
+          <p key="note" className="muted">正文按分节编辑：每节可含小标题与多段纯文本；不支持 HTML。发布审核通过后才会出现在 /insights 与公开 API。</p>,
+        ];
+      case "insight:meta":
+        return [
+          list("tags", "标签（最多 8 个）", 8, 30),
+          text("publishedAt", "发布日期（YYYY-MM-DD，可选）", { maxLength: 10 }),
+          text("updatedAt", "更新日期（YYYY-MM-DD，可选）", { maxLength: 10 }),
+          text("seoTitle", "SEO 标题（可选）", { maxLength: 160 }),
+          text("seoDescription", "SEO 描述（可选）", { maxLength: 300 }),
         ];
       case "article:basic":
         return [

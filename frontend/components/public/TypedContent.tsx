@@ -61,6 +61,7 @@ function TypedBody({ typed, locale, youthGate }: { typed: TypedPayload; locale: 
   if (typed.kind === "article") return <ArticleDetail typed={typed} locale={locale} />;
   if (typed.kind === "service_offer") return <ServiceOfferDetail typed={typed} locale={locale} />;
   if (typed.kind === "case_study") return <CaseStudyDetail typed={typed} locale={locale} />;
+  if (typed.kind === "insight") return <InsightDetail typed={typed} locale={locale} />;
   return <FacultyDetail typed={typed} locale={locale} />;
 }
 
@@ -71,6 +72,7 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
   const [direction, setDirection] = useState("");
   const [hours, setHours] = useState("");
   const [restored, setRestored] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(9);
   const items = typed.items || [];
 
   useEffect(() => {
@@ -112,9 +114,13 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
       return `${item.title} ${item.summary} ${item.audience || ""}`.toLowerCase().includes(needle);
     });
   }, [items, query, direction, hours]);
+  useEffect(() => {
+    setVisibleLimit(9);
+  }, [query, direction, hours]);
   const faculty = typed.kind === "faculty_list";
   const humans = filtered.filter((item) => !item.aiLabeled);
   const ais = filtered.filter((item) => item.aiLabeled);
+  const shown = typed.kind === "insight_list" ? filtered.slice(0, visibleLimit) : filtered;
   const filtersActive = Boolean(query.trim() || direction || hours);
   const clearFilters = () => {
     setQuery("");
@@ -138,7 +144,9 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
                     ? "服务套餐"
                     : typed.kind === "case_study_list"
                       ? "客户案例"
-                      : "课程目录"}
+                      : typed.kind === "insight_list"
+                        ? "新闻与洞察"
+                        : "课程目录"}
         </h1>
         {faculty ? <p className="typed-pending">师资安排待确认。当前仅展示角色职责，不展示未经授权的姓名、头像或资历。</p> : null}
         <form className="typed-filters" onSubmit={(event) => event.preventDefault()} role="search" aria-label="目录筛选">
@@ -230,29 +238,44 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
             )}
           </>
         ) : (
-          <ul className="typed-grid">
-            {filtered.map((item) => (
-              <li key={item.entityId}>
-                <OutLink className="typed-card" href={item.href} locale={locale}>
-                  <p className="typed-meta">
-                    {item.aiLabeled ? "AI 导师 · " : ""}
-                    {item.hours ? `${item.hours} 学时 · ` : ""}
-                    {typed.kind === "case_study_list"
-                      ? item.category || "客户案例"
-                      : typed.kind === "service_offer_list"
-                        ? item.availability === "available"
-                          ? "可咨询"
-                          : "待审核 / 规划中"
-                        : item.availability === "available"
-                          ? "可咨询开班"
-                          : "规划中"}
-                  </p>
-                  <h2>{item.title}</h2>
-                  <p>{item.summary}</p>
-                </OutLink>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="typed-grid">
+              {shown.map((item) => (
+                <li key={item.entityId}>
+                  <OutLink className="typed-card" href={item.href} locale={locale}>
+                    <p className="typed-meta">
+                      {item.aiLabeled ? "AI 导师 · " : ""}
+                      {item.hours ? `${item.hours} 学时 · ` : ""}
+                      {typed.kind === "insight_list"
+                        ? item.category || "新闻与洞察"
+                        : typed.kind === "case_study_list"
+                          ? item.category || "客户案例"
+                          : typed.kind === "service_offer_list"
+                            ? item.availability === "available"
+                              ? "可咨询"
+                              : "待审核 / 规划中"
+                            : item.availability === "available"
+                              ? "可咨询开班"
+                              : "规划中"}
+                    </p>
+                    <h2>{item.title}</h2>
+                    <p>{item.summary}</p>
+                  </OutLink>
+                </li>
+              ))}
+            </ul>
+            {typed.kind === "insight_list" && filtered.length > shown.length ? (
+              <div className="typed-pagination">
+                <button
+                  type="button"
+                  className="site-btn site-btn-secondary"
+                  onClick={() => setVisibleLimit((value) => value + 9)}
+                >
+                  加载更多（剩余 {filtered.length - shown.length} 条）
+                </button>
+              </div>
+            ) : null}
+          </>
         )}
       </div>
     </section>
@@ -679,6 +702,53 @@ function ArticleDetail({ typed, locale }: { typed: TypedPayload; locale: string 
 type ServiceOfferPath = { stage?: string; title: string; summary: string };
 type ServiceOfferModule = { title: string; summary: string };
 type ServiceOfferComponent = { product: string; componentType: string; title: string; summary: string };
+
+type InsightSection = { heading?: string; paragraphs?: string[] };
+
+function InsightDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
+  const item = typed.item!;
+  const payload = item.payload;
+  const sections = Array.isArray(payload.body) ? (payload.body as InsightSection[]) : [];
+  const tags = textList(payload.tags);
+  const publishedAt = typeof payload.publishedAt === "string" ? payload.publishedAt : "";
+  const updatedAt = typeof payload.updatedAt === "string" ? payload.updatedAt : "";
+  return (
+    <article className="typed-detail insight-detail">
+      <section className="site-section">
+        <div className="site-wrap typed-detail-grid">
+          <div>
+            <p className="typed-kicker">新闻与洞察{payload.category ? ` · ${String(payload.category)}` : ""}</p>
+            <h1>{item.title}</h1>
+            <p>{String(payload.excerpt || item.summary)}</p>
+            <Facts
+              rows={[
+                ["作者 / 团队", payload.author],
+                ["发布日期", publishedAt],
+                ["更新日期", updatedAt],
+              ]}
+            />
+            {sections.map((section, index) => (
+              <section key={`${section.heading || "section"}-${index}`}>
+                {section.heading ? <h2>{section.heading}</h2> : null}
+                {(section.paragraphs || []).map((paragraph, paragraphIndex) => (
+                  <p key={paragraphIndex}>{paragraph}</p>
+                ))}
+              </section>
+            ))}
+            {tags.length ? <p className="typed-meta">标签：{tags.join(" · ")}</p> : null}
+          </div>
+          <aside className="typed-aside">
+            <h2>交流与咨询</h2>
+            <p>本文为知习行团队整理的方法或观点说明，不构成效果承诺；具体方案请结合业务场景沟通。</p>
+            <OutLink className="site-btn" href="/contact" locale={locale}>
+              联系我们
+            </OutLink>
+          </aside>
+        </div>
+      </section>
+    </article>
+  );
+}
 
 function CaseStudyDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
   const item = typed.item!;

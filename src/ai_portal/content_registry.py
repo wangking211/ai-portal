@@ -110,6 +110,13 @@ CONTENT_TYPES: dict[str, dict[str, Any]] = {
         "overrides": sorted(content_types.OVERRIDE_FIELDS["case_study"]),
         "renderKey": "case-study-detail",
     },
+    "insight": {
+        "label": "新闻与洞察",
+        "description": "官网新闻、行业观察与实践方法文章：分类、摘要、正文分节、标签、发布/更新日期与 SEO 字段；仅审核发布后公开。",
+        "publicPath": "/insights/{slug}",
+        "overrides": sorted(content_types.OVERRIDE_FIELDS["insight"]),
+        "renderKey": "insight-detail",
+    },
 }
 
 ARTICLE_METADATA: dict[str, Any] = {

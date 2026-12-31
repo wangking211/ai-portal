@@ -56,12 +56,11 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 2. 配置规范域名重定向、TLS 证书、DNS 与 ICP 备案信息（`icp`/`copyright` 在 CMS 站点配置填写真实值）。
 3. 旧路由 301：`content/website-v1/redirects.json` 已配置 14 条 004a → 官网 V1.0 映射（如 `/products/ai-course → /products/aicourse`、`/solutions/k12 → /solutions/education`、`/partners → /contact`）。公开路由仅在新站发布后、旧路由已不在已发布页面且新目标已发布时返回 301；发布前旧页面保持原状。上线前由业务确认映射（`/products/ai-platform`、`/products/skillseekers` 暂导向 `/products`）。
 
-## Phase 3 内容与案例（部分完成）
+## Phase 3 内容与案例（类型与门禁已完成，待真实内容）
 
-- **客户案例 `case_study`（已完成类型与授权门禁）**：复用统一内容信封（无新表），字段含 `title/summary/clientName/industry/challenge/solution/productRefs/outcomes/quote/permissionsStatus/publishedAt/seoTitle/seoDescription`；`permissionsStatus=approved` 才可发布、回滚与公开，公开 payload 不包含授权状态字段；公开 `/cases`（有授权案例发布后由 typed 列表覆盖占位页）、`/cases/<slug>` 与 `/api/public/content/cases[/slug]`；CMS 内容后台新增「客户案例」页签与编辑分区。当前无真实授权案例，`/cases` 仍为典型场景占位页。
-- **文章/洞察（待实施）**：正式启用 `article`（非 fixture-only）：分类、搜索、分页、更新时间、列表/详情自动生成；当前 `/insights` 与 3 篇实践方法详情是 CMS 页面配置，已进 sitemap，尚无文章类型/分页/搜索。
-- 接入真实授权案例、新闻/洞察稿件、产品截图与演示资料；授权案例发布后核对 `/cases` 列表/详情渲染与导航。
-- 授权案例与文章上线后替换对应占位页，并保持旧 URL 可访问（重定向或沿用 slug）。
+- **客户案例 `case_study`（已完成）**：复用统一内容信封（无新表），字段含 `title/summary/clientName/industry/challenge/solution/productRefs/outcomes/quote/permissionsStatus/publishedAt/seoTitle/seoDescription`；`permissionsStatus=approved` 才可发布、回滚与公开，公开 payload 不包含授权状态字段；公开 `/cases`（有授权案例发布后由 typed 列表覆盖占位页）、`/cases/<slug>` 与 `/api/public/content/cases[/slug]`；CMS 内容后台新增「客户案例」页签与编辑分区。当前无真实授权案例，`/cases` 仍为典型场景占位页。
+- **新闻与洞察 `insight`（已完成）**：字段含 `title/category/excerpt/author/body`（分节：可选小标题 + 段落数组）`/tags/publishedAt/updatedAt/seoTitle/seoDescription`；拒绝 HTML 标记、非法日期（`updatedAt` 早于 `publishedAt` 报错）、未知字段；公开 `/insights`（分类筛选、搜索、每页 9 条“加载更多”）、`/insights/<slug>`、`/api/public/content/insights[/slug]`；CMS「新闻洞察」页签。发布任一 `insight` 后 `/insights` 由 `insight_list` 覆盖；未录入前仍展示配置包内 3 篇实践方法详情。
+- 待业务/法务提供真实授权案例、新闻/洞察稿件、产品截图与演示资料；经 CMS 录入、审核、发布后替换占位页，并保持旧 URL 可访问（重定向或沿用 slug）。
 
 ## Phase 4 转化与集成（部分具备，待业务确认）
 
@@ -87,4 +86,5 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 - 联系表单（自动化 API 测试）：`fullName`/`organization`/`interests` 写入 `leads.full_name`/`organization`/`interests`（JSON 数组），`purpose` 保持原始需求说明；同幂等键同载荷返回同一 leadId、不同载荷 409；未知关注方向/类型错误 400；旧协议无结构化字段仍 202；管理端 `GET /api/admin/leads` 返回结构化字段；`purge_expired_leads` 同时清空联系人、需求说明与结构化字段。旧版浏览器提交“姓名：…”合并文本到 purpose 的兼容路径仍可正常入库（作为普通 purpose 文本）。
 - 旧路由 301 自动化测试：新站发布前 `/partners` 仍 200、`/products/ai-course` 404；发布后 `/partners`→`/contact`、`/products/ai-course`→`/products/aicourse`、`/products/mind-os`→`/products/mindos`、`/products/deeptutor-platform`→`/products/deeptutor`、`/products/ai-talent`→`/products/aitalent`、`/products/skillseekers`→`/products`、`/solutions/k12`→`/solutions/education`、`/solutions/enterprise-talent`→`/solutions/enterprise-learning`、`/solutions/knowledge-ai`→`/solutions/knowledge-intelligence` 均返回 301；映射校验拒绝循环、链式、外部 URL 与保留前缀。
 - 客户案例自动化测试（`tests/test_case_study.py`，3 passed）：字段校验拒绝非法授权状态/未知字段/非法日期；`pending` 案例发布返回 409 且公开页面/API 404；`approved` 案例发布后 `/cases` 列表与 `/cases/<slug>`、`/api/public/content/cases[/slug]` 正常返回且不含 `permissionsStatus`；教育站无泄漏；篡改修订为 `pending` 后公开投影仍 fail-closed；CMS/渲染器源码契约通过。相关回归（内容注册表、清单、服务套餐、契约）共 12 passed。
-- 未执行：生产部署、真实 DNS/TLS/备案、法务与品牌审批、真实产品素材与案例授权。
+- 新闻洞察自动化测试（`tests/test_insight.py`，3 passed）：字段校验拒绝未知字段/HTML/空分节/非法日期与更新日期早于发布日期；未发布洞察公开 404 且不出现在列表；审核发布后 `/insights` 返回 `insight_list`（分类/摘要/href）、`/insights/<slug>` 与 `/api/public/content/insights[/slug]` 返回完整分节正文与标签；教育站无泄漏；CMS/渲染器契约（含“加载更多”）通过。相关回归（案例、服务套餐、内容注册表、清单）共 13 passed；前端 `npm run lint`/`npm run build` 通过。
+- 未执行：生产部署、真实 DNS/TLS/备案、法务与品牌审批、真实产品素材与案例/稿件录入。
