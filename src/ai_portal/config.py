@@ -85,6 +85,7 @@ class Settings:
     offer_source_base: str = ""
     offer_source_token: str = ""
     offer_allowed_hosts: tuple[str, ...] = ()
+    request_access_url: str = ""
 
     @property
     def is_dev_like(self) -> bool:
@@ -151,6 +152,7 @@ def load_settings() -> Settings:
     frontend_port = int(_env("AI_PORTAL_FRONTEND_PORT", "3010"))
     issuer = _env("AI_PORTAL_AUTH_ISSUER", f"http://{auth_host}:{auth_port}")
     public_base = _env("AI_PORTAL_PUBLIC_BASE", f"http://{portal_host}:{portal_port}")
+    request_access_url = _env("AI_PORTAL_REQUEST_ACCESS_URL", f"{public_base.rstrip('/')}/contact").strip()
     demo_seed = _flag("DEMO_SEED", _flag("AI_PORTAL_DEMO_SEED", dev_like))
     local_rp = _flag("LOCAL_RP_ENABLED", _flag("AI_PORTAL_LOCAL_RP_ENABLED", dev_like))
     independent_rp = _flag("INDEPENDENT_RP_ENABLED", _flag("AI_PORTAL_INDEPENDENT_RP_ENABLED", dev_like))
@@ -217,7 +219,17 @@ def load_settings() -> Settings:
         offer_source_base=_env("AI_PORTAL_OFFER_SOURCE_BASE", "").rstrip("/"),
         offer_source_token=_env("AI_PORTAL_OFFER_SOURCE_TOKEN", ""),
         offer_allowed_hosts=_split_csv("AI_PORTAL_OFFER_ALLOWED_HOSTS"),
+        request_access_url=request_access_url,
     )
+    if (
+        not settings.request_access_url
+        or any(ord(char) <= 32 or ord(char) == 127 for char in settings.request_access_url)
+        or not (
+            settings.request_access_url.startswith(("https://", "http://"))
+            or (settings.request_access_url.startswith("/") and not settings.request_access_url.startswith("//"))
+        )
+    ):
+        raise RuntimeError("request access url invalid")
     if settings.jwks_overlap_seconds < settings.token_ttl_seconds + CLOCK_SKEW_SECONDS:
         raise RuntimeError("JWKS overlap must cover token TTL and clock skew")
     if settings.directory_cache_ttl_seconds <= 0 or settings.directory_cache_ttl_seconds > settings.revocation_sla_seconds:
@@ -250,6 +262,8 @@ def _assert_safe_boot(settings: Settings) -> None:
         problems.append("directory base must use https")
     if settings.portal_public_base.startswith("http://"):
         problems.append("public base must use https")
+    if settings.request_access_url.startswith("http://"):
+        problems.append("request access url must use https")
     if settings.app_env == "staging" and not settings.staging_access_token:
         problems.append("AI_PORTAL_STAGING_ACCESS_TOKEN is required")
     if settings.demo_seed and settings.demo_password in WEAK_PASSWORDS:

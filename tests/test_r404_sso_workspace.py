@@ -8,11 +8,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ai_portal.catalog import CatalogUntrusted, envelope_digest, verify_snapshot
+from ai_portal.catalog import CatalogUntrusted, envelope_digest, launch_allowed, product_by_id, verify_snapshot
+from ai_portal.config import load_settings
 from ai_portal.db import connect
 from ai_portal.directory import DirectoryUnavailable, _valid_user
 from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
 from ai_portal.sso_policy import Grant, Scope, decide, effective_entitlements, exact_launch, membership_org, safe_launch_url
+from ai_portal.workspace_access import DECISION_VERSION, authorize_launch, build_workspace_access
 from tests.helpers import bind_session
 
 
@@ -157,6 +159,139 @@ def test_r404_registry_snapshot_rejects_unsafe_launch_variants():
         payload = envelope({**good, "launchUrl": url})
         with pytest.raises(CatalogUntrusted):
             verify_snapshot(payload, trusted_digest=payload["digest"])
+
+    listed = {**good, "allowedPaths": ["/launch"], "category": "教育学习"}
+    assert verify_snapshot(envelope(listed), trusted_digest=envelope(listed)["digest"])[0]["category"] == "教育学习"
+    for product in (
+        {**listed, "allowedPaths": ["/other"]},
+        {**listed, "allowedPaths": []},
+        {**listed, "allowedPaths": ["launch"]},
+        {**listed, "allowedPaths": ["/launch/../admin"]},
+        {**listed, "allowedPaths": ["//evil"]},
+        {**listed, "allowedPaths": ["/launch#frag"]},
+        {**listed, "allowedPaths": "/launch"},
+        {**listed, "category": ""},
+        {**listed, "category": 1},
+        {"productId": "aicourse", "status": "pending-real-integration", "allowedPaths": ["/launch"]},
+    ):
+        payload = envelope(product)
+        with pytest.raises(CatalogUntrusted):
+            verify_snapshot(payload, trusted_digest=payload["digest"])
+
+
+def test_r404_launch_path_allowlist_and_production_exact_url(settings):
+    assert safe_launch_url(
+        "https://course.example/launch",
+        approved_origin="https://course.example",
+        dev_like=False,
+        allowed_paths=["/launch"],
+    )
+    assert not safe_launch_url(
+        "https://course.example/launch",
+        approved_origin="https://course.example",
+        dev_like=False,
+        allowed_paths=["/other"],
+    )
+    assert safe_launch_url(
+        "https://course.example/launch?x=1",
+        approved_origin="https://course.example",
+        dev_like=False,
+        allowed_paths=["/launch?x=1"],
+    )
+    assert not safe_launch_url(
+        "https://course.example/launch?x=1",
+        approved_origin="https://course.example",
+        dev_like=False,
+        allowed_paths=["/launch"],
+    )
+    prod = dataclasses.replace(settings, app_env="production")
+    product = {
+        "productId": "aicourse",
+        "status": "active",
+        "launchUrl": "https://course.example/launch",
+        "allowedOrigin": "https://course.example",
+        "allowedPaths": ["/launch"],
+    }
+    assert launch_allowed(prod, product)
+    assert not launch_allowed(prod, {**product, "allowedPaths": ["/other"]})
+    assert not launch_allowed(prod, {**product, "launchUrl": "https://course.example/launch/deeper"})
+    # Legacy snapshots without allowedPaths stay compatible for their registered URL.
+    legacy = {k: v for k, v in product.items() if k != "allowedPaths"}
+    assert launch_allowed(prod, legacy)
+    assert not launch_allowed(prod, {**legacy, "allowedPaths": []})
+
+
+def test_r404_runtime_workspace_access_uses_shared_policy(settings):
+    session = {"organization_id": "org-a", "issuer": settings.auth_issuer, "sid": "sid-r404"}
+    user = {
+        "subjectId": "user-r404",
+        "tenantId": "tenant-a",
+        "entitlements": ["aicourse.access"],
+        "organizations": [{"organization_id": "org-a", "active": True}],
+        "authSessionActive": True,
+    }
+    access = build_workspace_access(settings, user, session)
+    by_id = {item["productId"]: item for item in access.discovery}
+    assert by_id["aicourse"]["appStatus"] == "allowed" and by_id["aicourse"]["launchable"]
+    assert by_id["deeptutor"]["appStatus"] == "not_entitled" and not by_id["deeptutor"].get("launchUrl")
+    assert [item["productId"] for item in access.apps if item["launchable"]] == ["aicourse"]
+    product = product_by_id(settings, "aicourse")
+    assert product is not None
+    status, decision = authorize_launch(settings, user, session, product)
+    assert status == 200 and decision["appStatus"] == "allowed" and decision.get("launchUrl")
+    inactive = {**user, "authSessionActive": False}
+    inactive_access = build_workspace_access(settings, inactive, session)
+    inactive_item = next(item for item in inactive_access.discovery if item["productId"] == "aicourse")
+    assert inactive_item["appStatus"] == "unavailable" and not inactive_item["launchable"] and not inactive_item.get("launchUrl")
+    status, decision = authorize_launch(settings, inactive, session, product)
+    assert status == 401 and decision["appStatus"] == "unavailable" and not decision.get("launchUrl")
+
+
+def test_r404_audit_request_id_and_decision_metadata(settings):
+    app, session_id, row, _sid = bind_session(settings, "alice")
+    app.state.directory.invalidate(row["subject_id"])
+    client = TestClient(app, follow_redirects=False)
+    csrf = _csrf(app, session_id)
+    denied = client.post(
+        "/api/apps/aicourse/launch",
+        cookies={SESSION_COOKIE: session_id},
+        headers={"X-CSRF-Token": csrf, "Origin": "https://evil.example", "X-Request-Id": "req-r404-audit"},
+    )
+    assert denied.status_code == 403
+    assert denied.headers.get("x-request-id") == "req-r404-audit"
+    conn = connect(settings.portal_db)
+    try:
+        event = conn.execute(
+            "SELECT action, trace_id, detail FROM audit_events WHERE action = 'launch_denied' ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+    finally:
+        conn.close()
+    assert event is not None and event["trace_id"] == "req-r404-audit"
+    payload = json.loads(event["detail"])
+    assert payload["reason"] == "origin rejected"
+    assert payload["decisionVersion"] == DECISION_VERSION
+    assert payload["organizationId"] == "org-a"
+    blob = f"{event['detail']} {event['trace_id']}"
+    assert csrf not in blob and session_id not in blob and "evil.example" not in blob
+
+
+def test_r404_request_access_url_configurable_and_invalid_rejected(settings, monkeypatch):
+    assert settings.request_access_url == "http://127.0.0.1:8080/contact"
+    monkeypatch.setenv("AI_PORTAL_REQUEST_ACCESS_URL", "https://help.example.test/apply")
+    assert load_settings().request_access_url == "https://help.example.test/apply"
+    for invalid in ("javascript:alert(1)", "//evil.example/apply", "https://help.example.test/apply\nX"):
+        monkeypatch.setenv("AI_PORTAL_REQUEST_ACCESS_URL", invalid)
+        with pytest.raises(RuntimeError, match="request access url invalid"):
+            load_settings()
+    monkeypatch.delenv("AI_PORTAL_REQUEST_ACCESS_URL", raising=False)
+    custom = dataclasses.replace(settings, request_access_url="https://help.example.test/apply")
+    app, session_id, _row, _sid = bind_session(custom, "alice")
+    client = TestClient(app)
+    me = client.get("/api/me", cookies={SESSION_COOKIE: session_id})
+    assert me.status_code == 200 and me.json()["requestAccessUrl"] == "https://help.example.test/apply"
+    listed = client.get("/api/apps", cookies={SESSION_COOKIE: session_id})
+    assert listed.status_code == 200 and listed.json()["requestAccessUrl"] == "https://help.example.test/apply"
+    assert listed.json()["decisionVersion"] == DECISION_VERSION
 
 
 def test_r404_org_scoped_apps_and_session_rotation(settings):
@@ -395,6 +530,9 @@ def test_r404_frontend_workspace_states_and_no_schema_expansion():
         "登录会话已失效",
         "ws-session-actions",
         "setSelectedOrg(me.organizationId)",
+        "退出未完成",
+        "fetchWithTimeout",
+        "DETAIL_MESSAGES",
     ):
         assert text in actions
     assert "document.cookie" not in actions and "localStorage" not in actions and "sessionStorage" not in actions
@@ -402,10 +540,26 @@ def test_r404_frontend_workspace_states_and_no_schema_expansion():
     page = (root / "frontend/app/workspace/page.tsx").read_text(encoding="utf-8")
     for status in ("待开通", "暂不可用", "即将接入", "可用"):
         assert status in page
-    for token in ("reason", "discovery", "requestAccessUrl", "force-dynamic", "safeRequestAccessUrl"):
+    for token in (
+        "reason",
+        "discovery",
+        "requestAccessUrl",
+        "force-dynamic",
+        "safeRequestAccessUrl",
+        "fetchMeResult",
+        "fetchAppsResult",
+        "WorkspaceErrorPanel",
+        "Promise.all",
+        "app.category",
+    ):
         assert token in page
+    api = (root / "frontend/lib/api.ts").read_text(encoding="utf-8")
+    assert "ApiResult" in api and "AbortSignal.timeout" in api and "status: 0" in api
+    template = (root / "src/ai_portal/templates/workspace.html").read_text(encoding="utf-8")
+    assert "app.appStatus" in template and "me.requestAccessUrl" in template and "已停用" in template
 
     css = (root / "frontend/app/globals.css").read_text(encoding="utf-8")
     assert ".ws-status.is-not-entitled" in css and ".ws-status.is-unavailable" in css and ".ws-action-status.ws-error" in css
+    assert ".ws-error-panel" in css
     migrations = sorted(path.name for path in (root / "src/ai_portal/migrations").glob("*.sql"))
     assert len(migrations) == 25 and migrations[-1] == "023_portal.sql"

@@ -79,11 +79,32 @@ def exact_launch(url: str, approved: Iterable[str]) -> bool:
         return False
 
 
-def safe_launch_url(url: Any, *, approved_origin: Any, dev_like: bool) -> bool:
-    """Validate a registry launch URL against its registered origin.
+def launch_path_key(url: Any) -> str | None:
+    """Return the exact path (+ query, if present) key for launch allowlisting."""
+    if not isinstance(url, str) or not url:
+        return None
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return None
+    if not parsed.path.startswith("/") or "//" in parsed.path or any(part == ".." for part in parsed.path.split("/")):
+        return None
+    return f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path
+
+
+def safe_launch_url(
+    url: Any,
+    *,
+    approved_origin: Any,
+    dev_like: bool,
+    allowed_paths: Iterable[str] | None = None,
+) -> bool:
+    """Validate a registry launch URL against its registered origin and path.
 
     Development/test allows explicit loopback HTTP only (local test RPs);
     every non-development environment requires HTTPS on default port 443.
+    When ``allowed_paths`` is provided the URL's exact path + query key must
+    match one of the registered entries.
     """
     if not isinstance(url, str) or not url or not isinstance(approved_origin, str):
         return False
@@ -102,6 +123,11 @@ def safe_launch_url(url: Any, *, approved_origin: Any, dev_like: bool) -> bool:
     if approved_origin != origin:
         return False
     if not parsed.path.startswith("/") or "//" in parsed.path or any(part == ".." for part in parsed.path.split("/")):
+        return False
+    path_key = launch_path_key(url)
+    if path_key is None:
+        return False
+    if allowed_paths is not None and path_key not in set(allowed_paths):
         return False
     if dev_like:
         if parsed.scheme == "https":

@@ -889,6 +889,8 @@ fieldset { min-width: 0; max-width: 100%; }
 .ws-apply-link { color: #1760c7; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
 .ws-apply-link:hover { text-decoration: underline; }
 .ws-pending-note { overflow-wrap: anywhere; margin: 0; }
+.ws-error-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.ws-error-panel .btn { min-height: 44px; display: inline-flex; align-items: center; }
 .ws-shell .btn:disabled,
 .ws-shell button:disabled,
 .ws-shell select:disabled { opacity: .6; cursor: not-allowed; }

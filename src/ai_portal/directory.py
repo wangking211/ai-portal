@@ -63,16 +63,27 @@ class DirectoryClient:
         self.settings = settings
         self.token = token
         self._cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
+        self._client: httpx.Client | None = None
+
+    def _http(self) -> httpx.Client:
+        if self._client is None:
+            self._client = httpx.Client(**httpx_kwargs(timeout=3.0))
+        return self._client
+
+    def close(self) -> None:
+        if self._client is not None:
+            self._client.close()
+            self._client = None
 
     def _directory_base(self) -> str:
         return self.settings.directory_base or self.settings.auth_issuer
 
     def ping(self) -> None:
         try:
-            response = httpx.get(
+            response = self._http().get(
                 f"{self._directory_base()}/internal/directory/health",
                 headers={"Authorization": f"Bearer {self.token}"},
-                **httpx_kwargs(timeout=2.0),
+                timeout=2.0,
             )
         except httpx.HTTPError as exc:
             raise DirectoryUnavailable("directory unreachable") from exc
@@ -95,10 +106,10 @@ class DirectoryClient:
         if cached and ttl > 0 and now - cached[0] <= ttl:
             return cached[1]
         try:
-            response = httpx.get(
+            response = self._http().get(
                 f"{self._directory_base()}/internal/directory/users/{subject_id}",
                 headers={"Authorization": f"Bearer {self.token}"},
-                **httpx_kwargs(timeout=3.0),
+                timeout=3.0,
             )
         except httpx.HTTPError as exc:
             raise DirectoryUnavailable("directory unreachable") from exc

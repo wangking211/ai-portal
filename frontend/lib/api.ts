@@ -184,26 +184,87 @@ export async function fetchPortalText(path: string): Promise<{ status: number; b
   };
 }
 
-export async function fetchMe(cookie: string | null) {
-  if (!cookie) return null;
+export type WorkspaceOrganization = {
+  organization_id: string;
+  name: string;
+  active?: boolean;
+  status?: string;
+};
+
+export type WorkspaceMe = {
+  sub: string;
+  displayName: string;
+  tenantId: string;
+  organizationId: string;
+  organizations: WorkspaceOrganization[];
+  roles: string[];
+  entitlements: string[];
+  effectiveEntitlements?: string[];
+  entitlementState?: string;
+  csrfToken: string;
+  requestAccessUrl?: string;
+  decisionVersion?: string;
+};
+
+export type WorkspaceApp = {
+  productId: string;
+  displayName: string;
+  summary: string;
+  status: string;
+  category?: string;
+  appStatus?: "allowed" | "not_entitled" | "unavailable" | "not_connected";
+  reason?: string;
+  launchable?: boolean;
+  entitled?: boolean;
+};
+
+export type WorkspaceCatalog = {
+  organizationId: string;
+  apps: WorkspaceApp[];
+  discovery?: WorkspaceApp[];
+  recent?: { product_id: string; launched_at: string }[];
+  entitlements?: string[];
+  entitlementState?: string;
+  requestAccessUrl?: string;
+  decisionVersion?: string;
+};
+
+export type ApiResult<T> =
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number };
+
+async function fetchJsonResult<T>(path: string, cookie: string | null): Promise<ApiResult<T>> {
+  if (!cookie) return { ok: false, status: 401 };
   const host = await requestHost();
-  const response = await fetch(`${API_BASE}/api/me`, {
-    headers: internalHeaders(host, { Cookie: cookie }),
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
-  return response.json();
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      headers: internalHeaders(host, { Cookie: cookie }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return { ok: false, status: response.status };
+    return { ok: true, status: response.status, data: (await response.json()) as T };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}
+
+export async function fetchMeResult(cookie: string | null): Promise<ApiResult<WorkspaceMe>> {
+  return fetchJsonResult<WorkspaceMe>("/api/me", cookie);
+}
+
+export async function fetchAppsResult(cookie: string | null): Promise<ApiResult<WorkspaceCatalog>> {
+  return fetchJsonResult<WorkspaceCatalog>("/api/apps", cookie);
+}
+
+export async function fetchMe(cookie: string | null) {
+  const result = await fetchMeResult(cookie);
+  return result.ok ? result.data : null;
 }
 
 export async function fetchApps(cookie: string | null) {
-  if (!cookie) return null;
-  const host = await requestHost();
-  const response = await fetch(`${API_BASE}/api/apps`, {
-    headers: internalHeaders(host, { Cookie: cookie }),
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
-  return response.json();
+  const result = await fetchAppsResult(cookie);
+  return result.ok ? result.data : null;
 }
 
 export async function fetchAdminSites(cookie: string | null) {

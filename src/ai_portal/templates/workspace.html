@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>工作台 · 知习行</title>
+  <title>工作台 · 知习</title>
   <link rel="stylesheet" href="/static/portal.css">
 </head>
 <body>
@@ -17,7 +17,9 @@
           <label>当前组织
             <select name="organization_id" onchange="this.form.submit()">
               {% for org in me.organizations %}
-                <option value="{{ org.organization_id }}" {% if org.organization_id == me.organizationId %}selected{% endif %}>{{ org.name }}</option>
+                {% set org_status = (org.status if org.status is defined else 'active') | lower %}
+                {% set org_active = (org.active is not defined or org.active) and org_status in ['active', 'member', 'enabled'] %}
+                <option value="{{ org.organization_id }}" {% if org.organization_id == me.organizationId %}selected{% endif %} {% if not org_active %}disabled{% endif %}>{{ org.name }}{% if not org_active %}（已停用）{% endif %}</option>
               {% endfor %}
             </select>
           </label>
@@ -29,21 +31,34 @@
       </nav>
     </header>
     <main class="workspace">
-      <h1>已授权应用</h1>
-      {% if not apps %}
-        <p class="muted">当前组织没有可启动的应用。</p>
+      <h1>已授权与可发现应用</h1>
+      {% set items = discovery if discovery is defined and discovery else apps %}
+      {% if not items %}
+        <p class="muted">当前组织没有可展示的应用。</p>
       {% else %}
         <div class="grid">
-          {% for app in apps %}
+          {% for app in items %}
             <article class="tile">
               <h2>{{ app.displayName }}</h2>
               <p>{{ app.summary }}</p>
-              <p class="muted">状态：{{ app.status }}{% if not app.launchable %} · 待接入或无权启动{% endif %}</p>
+              <p class="muted">
+                状态：
+                {% if app.appStatus == 'allowed' %}可用
+                {% elif app.appStatus == 'not_entitled' %}待开通
+                {% elif app.appStatus == 'unavailable' %}暂不可用
+                {% elif app.appStatus == 'not_connected' %}即将接入
+                {% else %}{{ app.status }}{% endif %}
+                {% if not app.launchable %} · {{ app.reason or '不提供启动地址' }}{% endif %}
+              </p>
               {% if app.launchable %}
               <form method="post" action="/api/apps/{{ app.productId }}/launch">
                 <input type="hidden" name="csrf_token" value="{{ me.csrfToken }}">
                 <button class="btn secondary" type="submit">打开</button>
               </form>
+              {% elif app.appStatus == 'not_entitled' and me.requestAccessUrl %}
+              <a href="{{ me.requestAccessUrl }}">咨询开通</a>
+              {% else %}
+              <span class="muted">暂不提供启动地址</span>
               {% endif %}
             </article>
           {% endfor %}

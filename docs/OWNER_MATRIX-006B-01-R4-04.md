@@ -39,3 +39,12 @@ R4-03 完成情况：在可获得的工作区中未找到 R4-03 的独立实现�
 3. **AICourse 有既有 SSO 基础但不是 R4-04 已验收真实 RP**：不能将本地文件存在当作真实 staging 通过；且本地工作区无 git，无法提交可回滚 PR 到该仓。
 4. **DeepTutor 当前不是 OIDC RP**：必须独立实现真实 RP、注册精确 callback、真实会话撤销与 staging 联调；本轮不伪造。
 5. **任何本轮 Portal fixture 结果不填入真实 S01–S20 的 PASS**；真实 staging/真实 RP 计划保持 `BLOCKED` / `NOT_RUN`。
+
+## 4. 后续收口（ADR-007）
+
+- 运行时访问决策已收口到 `src/ai_portal/workspace_access.py`，列表/discovery/launch 共用 `sso_policy.decide` 结果；启动前仍为 fresh session + 当前组织 scoped entitlement。
+- Registry `portal-registry-v1` 增加可选 `allowedPaths`（精确 path/query allowlist）与 `category`；非 dev/test 启动额外执行 `exact_launch`；运营 CMS 仍不能写 registry。
+- 申请入口改为 `AI_PORTAL_REQUEST_ACCESS_URL` 配置；前端只接受受控 http(s)/同源相对 path。
+- Origin/CSRF/fresh 校验统一到 `verify_write_request`；审计带 `trace_id`/`decisionVersion`/`organizationId` 且不落 secret；删除遗留 `switch_organization`，session 插入复用同一 helper。
+- 工作台前端区分 401/403/503/网络错误、并行加载、registry 分类、受控组织选择、超时与退出失败提示；服务端模板同步 `discovery` 状态。
+- 权威统一（Portal Auth 目录 vs foundation-directory）、真实 AICourse/DeepTutor RP、真实撤销/事件/ staging S01–S20 仍保持前述 P0 `BLOCKED`，本轮未用 fixture 替代。

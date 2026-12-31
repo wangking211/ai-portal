@@ -1221,13 +1221,14 @@ class PortalStore:
             self._audit(audit)
         return {"host": host, "verificationState": "disabled"}
 
-    def create_session(
+    def _insert_session(
         self,
         *,
         subject_id: str,
         tenant_id: str,
         organization_id: str,
         id_token: str | None,
+        expires_at: int,
         issuer: str | None = None,
         sid: str | None = None,
         surface: str | None = None,
@@ -1247,7 +1248,7 @@ class PortalStore:
                 tenant_id,
                 organization_id,
                 id_token,
-                int(time.time()) + 8 * 3600,
+                expires_at,
                 secrets.token_urlsafe(24),
                 issuer,
                 sid,
@@ -1255,6 +1256,33 @@ class PortalStore:
                 host,
                 client_id,
             ),
+        )
+        return session_id
+
+    def create_session(
+        self,
+        *,
+        subject_id: str,
+        tenant_id: str,
+        organization_id: str,
+        id_token: str | None,
+        issuer: str | None = None,
+        sid: str | None = None,
+        surface: str | None = None,
+        host: str | None = None,
+        client_id: str | None = None,
+    ) -> str:
+        session_id = self._insert_session(
+            subject_id=subject_id,
+            tenant_id=tenant_id,
+            organization_id=organization_id,
+            id_token=id_token,
+            expires_at=int(time.time()) + 8 * 3600,
+            issuer=issuer,
+            sid=sid,
+            surface=surface,
+            host=host,
+            client_id=client_id,
         )
         self.conn.commit()
         return session_id
@@ -1277,13 +1305,6 @@ class PortalStore:
         self.conn.execute("UPDATE portal_sessions SET revoked = 1 WHERE subject_id = ?", (subject_id,))
         self.conn.commit()
 
-    def switch_organization(self, session_id: str, organization_id: str) -> None:
-        self.conn.execute(
-            "UPDATE portal_sessions SET organization_id = ? WHERE session_id = ?",
-            (organization_id, session_id),
-        )
-        self.conn.commit()
-
     def rotate_session(self, session_id: str, organization_id: str, *, audit: dict[str, Any] | None = None) -> str | None:
         """Atomically revoke the old session and issue a new id/CSRF session.
 
@@ -1300,7 +1321,6 @@ class PortalStore:
             if not row:
                 self.conn.rollback()
                 return None
-            new_session_id = uuid.uuid4().hex
             revoked = self.conn.execute(
                 "UPDATE portal_sessions SET revoked = 1 WHERE session_id = ? AND revoked = 0",
                 (session_id,),
@@ -1308,26 +1328,17 @@ class PortalStore:
             if revoked.rowcount != 1:
                 self.conn.rollback()
                 return None
-            self.conn.execute(
-                """
-                INSERT INTO portal_sessions (
-                  session_id, subject_id, tenant_id, organization_id, id_token, expires_at, revoked, csrf_token, issuer, sid, surface, host, client_id
-                ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    new_session_id,
-                    row["subject_id"],
-                    row["tenant_id"],
-                    organization_id,
-                    row["id_token"],
-                    row["expires_at"],
-                    secrets.token_urlsafe(24),
-                    row["issuer"] if "issuer" in row.keys() else None,
-                    row["sid"] if "sid" in row.keys() else None,
-                    row["surface"] if "surface" in row.keys() else None,
-                    row["host"] if "host" in row.keys() else None,
-                    row["client_id"] if "client_id" in row.keys() else None,
-                ),
+            new_session_id = self._insert_session(
+                subject_id=row["subject_id"],
+                tenant_id=row["tenant_id"],
+                organization_id=organization_id,
+                id_token=row["id_token"],
+                expires_at=row["expires_at"],
+                issuer=row["issuer"] if "issuer" in row.keys() else None,
+                sid=row["sid"] if "sid" in row.keys() else None,
+                surface=row["surface"] if "surface" in row.keys() else None,
+                host=row["host"] if "host" in row.keys() else None,
+                client_id=row["client_id"] if "client_id" in row.keys() else None,
             )
             self._audit(audit)
             self.conn.commit()

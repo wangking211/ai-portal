@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from .config import Settings
 from .paths import REPO_ROOT
-from .sso_policy import safe_launch_url
+from .sso_policy import exact_launch, launch_path_key, safe_launch_url
 
 
 class CatalogUntrusted(RuntimeError):
@@ -37,6 +37,15 @@ def _parse_time(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def _valid_launch_path(value: Any) -> bool:
+    if not isinstance(value, str) or not value.startswith("/") or value.startswith("//"):
+        return False
+    if any(ord(char) <= 32 or ord(char) == 127 or char in "\\%#" for char in value):
+        return False
+    path_part = value.split("?", 1)[0]
+    return bool(path_part) and "//" not in path_part and ".." not in path_part.split("/")
+
+
 def _local_products(settings: Settings) -> list[dict[str, Any]]:
     base = settings.portal_public_base
     products = [
@@ -44,6 +53,8 @@ def _local_products(settings: Settings) -> list[dict[str, Any]]:
             "productId": "aicourse",
             "displayName": "AICourse",
             "launchUrl": f"{base}/rp/aicourse" if settings.local_rp_enabled else None,
+            "allowedPaths": ["/rp/aicourse"] if settings.local_rp_enabled else None,
+            "category": "教育学习",
             "oidcClientId": "aicourse-local" if settings.local_rp_enabled else None,
             "audience": "aicourse-api",
             "entitlement": "aicourse.access",
@@ -55,6 +66,8 @@ def _local_products(settings: Settings) -> list[dict[str, Any]]:
             "productId": "deeptutor",
             "displayName": "DeepTutor",
             "launchUrl": f"{base}/rp/deeptutor" if settings.local_rp_enabled else None,
+            "allowedPaths": ["/rp/deeptutor"] if settings.local_rp_enabled else None,
+            "category": "教育学习",
             "oidcClientId": "deeptutor-local" if settings.local_rp_enabled else None,
             "audience": "deeptutor-api",
             "entitlement": "deeptutor.access",
@@ -66,6 +79,8 @@ def _local_products(settings: Settings) -> list[dict[str, Any]]:
             "productId": "reading-intelligence",
             "displayName": "Reading Intelligence",
             "launchUrl": None,
+            "allowedPaths": None,
+            "category": "知识智能",
             "oidcClientId": None,
             "audience": None,
             "entitlement": "ri.access",
@@ -83,6 +98,8 @@ def _pending_products() -> list[dict[str, Any]]:
             "productId": "aicourse",
             "displayName": "AICourse",
             "launchUrl": None,
+            "allowedPaths": None,
+            "category": "教育学习",
             "oidcClientId": None,
             "audience": "aicourse-api",
             "entitlement": "aicourse.access",
@@ -94,6 +111,8 @@ def _pending_products() -> list[dict[str, Any]]:
             "productId": "deeptutor",
             "displayName": "DeepTutor",
             "launchUrl": None,
+            "allowedPaths": None,
+            "category": "教育学习",
             "oidcClientId": None,
             "audience": "deeptutor-api",
             "entitlement": "deeptutor.access",
@@ -105,6 +124,8 @@ def _pending_products() -> list[dict[str, Any]]:
             "productId": "reading-intelligence",
             "displayName": "Reading Intelligence",
             "launchUrl": None,
+            "allowedPaths": None,
+            "category": "知识智能",
             "oidcClientId": None,
             "audience": None,
             "entitlement": "ri.access",
@@ -129,6 +150,8 @@ ALLOWED_PRODUCT_FIELDS = {
     "productId",
     "displayName",
     "launchUrl",
+    "allowedPaths",
+    "category",
     "oidcClientId",
     "audience",
     "entitlement",
@@ -201,11 +224,27 @@ def verify_snapshot(
         status = item.get("status")
         if not isinstance(status, str) or status not in ALLOWED_PRODUCT_STATUSES:
             raise CatalogUntrusted("product status invalid")
+        category = item.get("category")
+        if category is not None and (
+            not isinstance(category, str) or not category.strip() or len(category) > 80
+        ):
+            raise CatalogUntrusted("product category invalid")
         url = item.get("launchUrl")
         if url is not None and not isinstance(url, str):
             raise CatalogUntrusted("invalid launch url")
         if status in {"pending", "pending-real-integration"} and url:
             raise CatalogUntrusted("pending product must not expose launch url")
+        allowed_paths = item.get("allowedPaths")
+        if allowed_paths is not None:
+            if (
+                not isinstance(allowed_paths, list)
+                or not allowed_paths
+                or not all(_valid_launch_path(path) for path in allowed_paths)
+                or len(set(allowed_paths)) != len(allowed_paths)
+            ):
+                raise CatalogUntrusted("launch paths invalid")
+            if not url:
+                raise CatalogUntrusted("allowed paths require launch url")
         if not url:
             continue
         parsed = urlparse(url)
@@ -222,6 +261,11 @@ def verify_snapshot(
             raise CatalogUntrusted("invalid launch url")
         if ".." in parsed.path.split("/"):
             raise CatalogUntrusted("invalid launch url path")
+        path_key = launch_path_key(url)
+        if path_key is None:
+            raise CatalogUntrusted("invalid launch url path")
+        if allowed_paths is not None and path_key not in set(allowed_paths):
+            raise CatalogUntrusted("launch path is not allowlisted")
     return products
 
 
@@ -330,8 +374,35 @@ def entitled_products(settings: Settings, entitlements: list[str]) -> list[dict[
 def launch_allowed(settings: Settings, product: dict[str, Any]) -> bool:
     if product.get("status") in {"pending", "pending-real-integration"}:
         return False
-    return safe_launch_url(
-        product.get("launchUrl"),
+    url = product.get("launchUrl")
+    if not isinstance(url, str) or not url:
+        return False
+    raw_paths = product.get("allowedPaths")
+    if raw_paths is None:
+        path_key = launch_path_key(url)
+        if path_key is None:
+            return False
+        allowed_paths = [path_key]
+    elif (
+        not isinstance(raw_paths, (list, tuple))
+        or not raw_paths
+        or not all(isinstance(path, str) and path for path in raw_paths)
+    ):
+        return False
+    else:
+        allowed_paths = list(raw_paths)
+    if not safe_launch_url(
+        url,
         approved_origin=product.get("allowedOrigin"),
         dev_like=settings.is_dev_like,
-    )
+        allowed_paths=allowed_paths,
+    ):
+        return False
+    if not settings.is_dev_like:
+        origin = product.get("allowedOrigin")
+        if not isinstance(origin, str):
+            return False
+        approved = {f"{origin}{path}" for path in allowed_paths}
+        if not exact_launch(url, approved):
+            return False
+    return True
