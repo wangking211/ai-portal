@@ -92,6 +92,12 @@ class Settings:
     service_services_path: str = "/internal/portal/v1/my-services"
     service_exceptions_path: str = "/internal/portal/v1/service-exceptions"
     service_allowed_hosts: tuple[str, ...] = ()
+    # R4-06 isolated development/test growth source (Career API). Non-dev is fail-closed.
+    career_source_base: str = ""
+    career_source_jwt_secret: str = ""
+    career_source_jwt_issuer: str = ""
+    career_source_audience: str = "career-platform"
+    career_allowed_hosts: tuple[str, ...] = ()
 
     @property
     def is_dev_like(self) -> bool:
@@ -232,6 +238,11 @@ def load_settings() -> Settings:
         service_services_path=_env("AI_PORTAL_SERVICE_SERVICES_PATH", "/internal/portal/v1/my-services"),
         service_exceptions_path=_env("AI_PORTAL_SERVICE_EXCEPTIONS_PATH", "/internal/portal/v1/service-exceptions"),
         service_allowed_hosts=_split_csv("AI_PORTAL_SERVICE_ALLOWED_HOSTS"),
+        career_source_base=_env("AI_PORTAL_CAREER_SOURCE_BASE", "").rstrip("/"),
+        career_source_jwt_secret=_env("AI_PORTAL_CAREER_SOURCE_JWT_SECRET", ""),
+        career_source_jwt_issuer=_env("AI_PORTAL_CAREER_SOURCE_JWT_ISSUER", "").strip(),
+        career_source_audience=_env("AI_PORTAL_CAREER_SOURCE_AUDIENCE", "career-platform").strip() or "career-platform",
+        career_allowed_hosts=_split_csv("AI_PORTAL_CAREER_ALLOWED_HOSTS"),
     )
     if (
         not settings.request_access_url
@@ -278,6 +289,8 @@ def _assert_safe_boot(settings: Settings) -> None:
         problems.append("request access url must use https")
     if settings.service_source_base and not settings.service_source_token:
         problems.append("service source token is required when service source is configured")
+    if settings.career_source_base or settings.career_source_jwt_secret:
+        problems.append("career growth source is isolated development/test only")
     if settings.app_env == "staging" and not settings.staging_access_token:
         problems.append("AI_PORTAL_STAGING_ACCESS_TOKEN is required")
     if settings.demo_seed and settings.demo_password in WEAK_PASSWORDS:

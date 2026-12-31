@@ -14,6 +14,7 @@ WORKSPACE_PREFIXES = (
     "/",
     "/workspace",
     "/api/me",
+    "/api/me/growth",
     "/api/apps",
     "/api/my-services",
     "/api/org",
@@ -130,5 +131,7 @@ def surface_allows(surface: str, path: str, *, local_rp_enabled: bool, single_ho
             return True
         return _matches(path, WORKSPACE_PREFIXES)
     if surface == "admin":
+        if path == "/api/me/growth" or path.startswith("/api/me/growth/"):
+            return False
         return _matches(path, ADMIN_PREFIXES)
     return False

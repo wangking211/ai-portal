@@ -219,6 +219,7 @@ export default async function WorkspaceServicesPage() {
       </main>
       <nav className="ws-bottom-nav" aria-label="工作台底部导航">
         <a href="/workspace">工作台</a>
+        <a href="/workspace/growth">我的成长</a>
         <a href="/workspace/services" aria-current="page">我的服务</a>
         <a href="/workspace/works">我的成果</a>
       </nav>
