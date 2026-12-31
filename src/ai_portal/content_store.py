@@ -1162,6 +1162,13 @@ class ContentStore:
             self._assert_slug_free(site_id, entity["entity_id"], locale, target["slug"])
             if entity["entity_type"] == "faculty_profile":
                 self._assert_faculty_publishable(entity, revision_row, site_id)
+            if entity["entity_type"] == "case_study":
+                try:
+                    case_payload = json.loads(revision_row["typed_payload"]) if revision_row else {}
+                except (TypeError, ValueError):
+                    case_payload = {}
+                if not isinstance(case_payload, dict) or case_payload.get("permissionsStatus") != "approved":
+                    raise ContentConflict("case authorization not approved")
             pointer = self.get_pointer(site_id, entity["entity_id"], locale)
             generation = int(pointer["generation"]) + 1 if pointer else 1
             self.conn.execute(
@@ -1326,6 +1333,14 @@ class ContentStore:
         if entity["entity_type"] == "faculty_profile":
             revision = self.get_revision(entity["entity_id"], snapshot["revision"])
             self._assert_faculty_publishable(entity, revision, site_id)
+        if entity["entity_type"] == "case_study":
+            revision = self.get_revision(entity["entity_id"], snapshot["revision"])
+            try:
+                case_payload = json.loads(revision["typed_payload"]) if revision else {}
+            except (TypeError, ValueError):
+                case_payload = {}
+            if not isinstance(case_payload, dict) or case_payload.get("permissionsStatus") != "approved":
+                raise ContentConflict("case authorization not approved")
 
     def _assert_scope_and_media(self, site_id: str, entity: sqlite3.Row, media_refs: list[str]) -> None:
         site = self.conn.execute("SELECT tenant_id, organization_id FROM sites WHERE site_id = ?", (site_id,)).fetchone()
@@ -1530,6 +1545,10 @@ class ContentStore:
         override = json.loads(row["published_override"] or "{}")
         payload.update({key: value for key, value in override.items() if value})
         availability = self._public_availability(row["entity_type"], payload, row["availability"], site_id=site_id, row=row)
+        # Customer case authorization gate (defense in depth): even if a stale/tampered release exists,
+        # a case without explicit customer approval is never projected publicly.
+        if row["entity_type"] == "case_study" and payload.get("permissionsStatus") != "approved":
+            return None
         if row["entity_type"] == "faculty_profile":
             try:
                 grant = self.faculty_source.resolve(str(payload.get("consentGrant") or ""))

@@ -24,7 +24,7 @@
 | 产品矩阵 | 10 个产品，按 5 个能力域分组 | 004a 候选产品 12 个（可作为展示层素材），CMS 页面区块为自由卡片 | 内容包按任务包 10 个产品重写；`/products` 使用 `directory` 变体复用搜索/分类筛选 |
 | 解决方案结构 | 业务挑战 → 解决路径 → 产品组合 → 业务流程 → 可衡量结果建议 → 咨询 CTA | 页面区块可组合出该结构 | 内容包 5 个方案页均按该结构配置，结果指标仅写“衡量建议”，并显式声明不构成效果承诺 |
 | 品牌视觉 | 品牌蓝 `#0B5BFF`、辅助 `#00B2FF`、海潮 `#6AD4FF`、橙 `#FF8A00`、文字 `#102B59`/`#334155`、浅底 `#F3F8FF`、边框 `#DCE8F7` | 仅有 `corporate-blue`（`#102749`/`#1760c7`）等主题；`DESIGN.md` 记录的是青绿体系 | **已改进**：新增 `theme-mizhike-blue`（全部 token 落 CSS 变量，校验 AA 对比度），CMS 主题下拉可选 |
-| 客户案例 | 仅发布授权案例；`permissions_status=approved` 才能公开 | CMS 页面可写任意卡片，但没有案例内容类型与授权字段/门禁 | **缺口**：本轮 `/cases` 只呈现“典型应用场景（非客户案例）”与发布原则，不编造案例；案例内容类型/授权门禁列入后续阶段 |
+| 客户案例 | 仅发布授权案例；`permissions_status=approved` 才能公开 | CMS 页面可写任意卡片，但没有案例内容类型与授权字段/门禁 | **已补齐内容类型与门禁**：新增 `case_study` 内容类型（复用统一内容信封，无新表），字段按任务包建模并校验；`permissionsStatus` 仅允许 `pending/approved/withdrawn`，发布门禁（发布/回滚）与公开投影双层拒绝非 `approved` 案例，公开 payload 不含授权状态字段；公开路由 `/cases`（发布任一授权案例后由 `case_study_list` 覆盖官网占位页）与 `/cases/<slug>`、API `/api/public/content/cases[/slug]` 仅返回已授权案例。当前无真实授权案例，`/cases` 仍展示“典型应用场景（非客户案例）”占位页，不编造案例 |
 | 新闻与洞察 | 列表/详情/分类/搜索/分页、草稿+预览+发布+下线 | 通用 `article` 类型处于 `fixture_only`（需 fixture 开关），未作为正式官网内容启用；CMS 页面系统可建列表页与详情页 | **部分补齐**：本轮配置 `/insights` 列表 + 3 篇通用“实践方法”详情页（`/insights/<slug>`，走同一套 CMS 草稿/发布/回滚，进入 sitemap），不编造新闻/日期/作者；正式 `article` 类型、分类/搜索/分页与真实新闻稿件仍列入 Phase 3 |
 | 表单 | 姓名、公司、邮箱/电话、关注方向、需求说明、隐私同意；未接后端时标注演示状态 | `/contact` 已有 `LeadForm` + 服务端线索 API；原有表单仅含联系方式、咨询目的、隐私同意；同页还固定渲染 `PublicConsult`（咨询匹配表单） | **已改进**：`mizhike-blue` 主题下 `/contact` 仅保留 `LeadForm` 的 website 变体，按任务包提供姓名（必填）、公司/机构（选填）、工作邮箱或电话（必填）、关注方向（多选 7 项，服务端白名单校验）、需求说明、隐私同意；后端 `/api/public/leads` 新增可选结构化字段 `fullName`/`organization`/`interests`，由迁移 `024_portal.sql` 在既有 `leads` 表增加 3 个可空列（不新增表），幂等哈希、管理端 `GET /api/admin/leads` 与保留期清理（`purge_expired_leads`）同步覆盖；旧协议（仅 contact/purpose/consent）保持兼容；其他主题表单行为不变 |
 | SEO | 唯一 title/description/canonical、OG、sitemap、robots、Organization/WebSite/BreadcrumbList、`zh-CN` | title/description/canonical/hreflang/OG/robots/sitemap 已有；**无 JSON-LD 结构化数据**；无 OG image 资产 | **已改进**：首页输出 Organization + WebSite，内页输出 BreadcrumbList（安全序列化）；OG image 待真实品牌素材 |
@@ -55,6 +55,8 @@
 | `src/ai_portal/migrations/024_portal.sql`、`src/ai_portal/portal_app.py`、`src/ai_portal/lead_handoff.py` | `leads` 表追加 `full_name`/`organization`/`interests` 可空列；`/api/public/leads` 校验并保存结构化字段（未成年人站点拒绝）、幂等哈希覆盖新字段、管理端列表返回、保留期清理清空 |
 | `src/ai_portal/website_config.py`、`scripts/apply_website_bundle.py` | 复用严格导入校验与草稿写入的 CLI（默认 dry-run，只写草稿，不绕过审核发布） |
 | `src/ai_portal/website_redirects.py`、`content/website-v1/redirects.json`、`src/ai_portal/portal_app.py` | 官网旧路由 301 映射（14 条）：schema 校验（禁止循环/链式/外部/保留前缀路径）；仅在新站已发布、旧路由已移除且目标路由存在时生效；仅作用于 `corporate` 站点、GET/HEAD、非 API/管理路径 |
+| `content_types.py`、`content_authz.py`、`content_registry.py`、`content_store.py`、`content_public.py`、`content_routes.py`、`ContentAdmin.tsx`、`EntityEditor.tsx`、`TypedContent.tsx` | 新增 `case_study` 客户案例内容类型（复用既有内容表，无迁移）：字段校验、授权状态门禁（发布/回滚 + 公开投影 fail-closed）、公开列表/详情 API 与页面、CMS「客户案例」编辑页签与渲染组件 |
+| `tests/test_case_study.py` | 案例校验、授权门禁（pending 发布 409、公开 404、篡改修订仍 fail-closed）、站点隔离、公开 allowlist（不含 permissionsStatus）、前后端契约测试 |
 | `tests/test_website_v1.py` | 4 项测试：配置包与任务包一致性/合规约束、导入→审核→发布→公开 API/sitemap、CLI 模块 dry-run/apply、主题 token 与 SEO 契约 |
 
 ## 4. 资产缺口（上线前必须由业务/法务/运维提供）
@@ -68,7 +70,7 @@
 | ICP 备案号、版权信息 | 待提供 | CMS 站点配置 `icp`/`copyright` 现为默认占位 |
 | 产品正式访问 URL | 待逐项核准 | 内容包不含任何外链按钮 |
 | 真实产品截图/演示素材 | 缺失 | 不使用 `assetId`；页面标注“截图与演示材料将在真实素材审核确认后提供” |
-| 客户案例与授权 | 无 | `/cases` 仅显示“典型应用场景（非客户案例）”与发布原则 |
+| 客户案例与授权 | 无真实授权案例 | `case_study` 类型与授权门禁已上线；当前 `/cases` 仍显示“典型应用场景（非客户案例）”与发布原则，待业务取得客户授权后在 CMS「客户案例」录入并发布 |
 | 新闻/洞察文章 | 无真实稿件 | `/insights` 已配置 3 篇通用实践方法文章（CMS 页面）；真实新闻、行业洞察与作者署名待业务提供 |
 | 企业介绍/解决方案/产品资料下载文件 | 无 | 不出现下载入口 |
 | 隐私政策/用户协议定稿 | 待法务 | 占位稿并明确标注 |
@@ -79,7 +81,7 @@
 
 1. **旧路由 301（已实现受控映射）**：若生产 `corporate` 站已发布过 `content/004a` 的页面，`replace` 导入会删除旧路由；现由 `content/website-v1/redirects.json` + `website_redirects.py` 在公开路由层返回 301：仅当旧路由已不在已发布页面且目标路由已发布时生效（新站发布前旧页面保持 200，不提前跳转），不在映射表中的未知路径仍 404。上线前仍需核对映射表（如 `/products/skillseekers`、`/products/ai-platform` 暂导向 `/products`）是否符合业务预期。
 2. **域名**：`proposedDomain` 仅作建议，不会写入 Host 白名单；需管理员在后台域名管理中将 `mizhike.com`/`www.mizhike.com` 绑定到 `corporate` 站点并完成验证，否则按设计返回 404。
-3. **案例授权/文章发布**：现有 CMS 可保证草稿匿名不可读与发布门禁，但没有案例 `permissions_status=approved` 字段级门禁与正式文章分页/详情；在这些能力上线前不得把场景说明包装成客户案例或正式新闻。
+3. **案例授权/文章发布**：`case_study` 已有 `permissionsStatus=approved` 的字段级门禁（发布、回滚、公开投影均强制校验），未授权案例不能被发布或公开；正式文章类型（含分类/搜索/分页）仍未启用，`/insights` 目前是 CMS 页面配置的 3 篇实践方法。真实案例与新闻稿件到位前不得把场景说明包装成客户案例或正式新闻。
 4. **双表单（已对官网主题处理）**：`/contact` 原本同时渲染 `PublicConsult`（公开咨询匹配表单）与 `LeadForm`（咨询留资表单）。现已在 `[...route]/page.tsx` 对 `theme-mizhike-blue` 隐藏教育向的公开咨询匹配模块，官网只保留咨询留资表单；其他既有站点/主题行为不变。若官网后续也需要咨询匹配模块，可再按站点配置开启。
 5. **站点图标**：`frontend/app/icon.svg` 为文本“知”占位图标（非正式 Logo），用于消除 favicon 404 与提供基本站点标识；正式品牌 SVG 到位后替换。
 6. **证据等级**：本轮验证为本地自动化测试 + 本地 Next 生产构建与 Playwright 浏览器核对，不等于生产上线、真实 VI/法务审批或真实 AICourse/DeepTutor 接入。

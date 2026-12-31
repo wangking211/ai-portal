@@ -18,6 +18,7 @@ const TYPE_TABS = [
   { id: "faculty_profile", label: "师资档案" },
   { id: "project_template", label: "项目模板" },
   { id: "service_offer", label: "服务套餐" },
+  { id: "case_study", label: "客户案例" },
   { id: "review", label: "审核队列" },
 ];
 

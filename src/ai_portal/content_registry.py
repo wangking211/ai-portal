@@ -103,6 +103,13 @@ CONTENT_TYPES: dict[str, dict[str, Any]] = {
         "overrides": sorted(content_types.OVERRIDE_FIELDS["service_offer"]),
         "renderKey": "service-offer-detail",
     },
+    "case_study": {
+        "label": "客户案例",
+        "description": "经客户授权确认的案例展示；仅 permissionsStatus=approved 的案例可发布与公开，未授权案例不会出现在公开页面或 API。",
+        "publicPath": "/cases/{slug}",
+        "overrides": sorted(content_types.OVERRIDE_FIELDS["case_study"]),
+        "renderKey": "case-study-detail",
+    },
 }
 
 ARTICLE_METADATA: dict[str, Any] = {

@@ -60,6 +60,7 @@ function TypedBody({ typed, locale, youthGate }: { typed: TypedPayload; locale: 
   if (typed.kind === "faq") return <FaqDetail typed={typed} locale={locale} />;
   if (typed.kind === "article") return <ArticleDetail typed={typed} locale={locale} />;
   if (typed.kind === "service_offer") return <ServiceOfferDetail typed={typed} locale={locale} />;
+  if (typed.kind === "case_study") return <CaseStudyDetail typed={typed} locale={locale} />;
   return <FacultyDetail typed={typed} locale={locale} />;
 }
 
@@ -135,7 +136,9 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
                   ? "项目模板"
                   : typed.kind === "service_offer_list"
                     ? "服务套餐"
-                    : "课程目录"}
+                    : typed.kind === "case_study_list"
+                      ? "客户案例"
+                      : "课程目录"}
         </h1>
         {faculty ? <p className="typed-pending">师资安排待确认。当前仅展示角色职责，不展示未经授权的姓名、头像或资历。</p> : null}
         <form className="typed-filters" onSubmit={(event) => event.preventDefault()} role="search" aria-label="目录筛选">
@@ -234,13 +237,15 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
                   <p className="typed-meta">
                     {item.aiLabeled ? "AI 导师 · " : ""}
                     {item.hours ? `${item.hours} 学时 · ` : ""}
-                    {typed.kind === "service_offer_list"
-                      ? item.availability === "available"
-                        ? "可咨询"
-                        : "待审核 / 规划中"
-                      : item.availability === "available"
-                        ? "可咨询开班"
-                        : "规划中"}
+                    {typed.kind === "case_study_list"
+                      ? item.category || "客户案例"
+                      : typed.kind === "service_offer_list"
+                        ? item.availability === "available"
+                          ? "可咨询"
+                          : "待审核 / 规划中"
+                        : item.availability === "available"
+                          ? "可咨询开班"
+                          : "规划中"}
                   </p>
                   <h2>{item.title}</h2>
                   <p>{item.summary}</p>
@@ -674,6 +679,69 @@ function ArticleDetail({ typed, locale }: { typed: TypedPayload; locale: string 
 type ServiceOfferPath = { stage?: string; title: string; summary: string };
 type ServiceOfferModule = { title: string; summary: string };
 type ServiceOfferComponent = { product: string; componentType: string; title: string; summary: string };
+
+function CaseStudyDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
+  const item = typed.item!;
+  const payload = item.payload;
+  const outcomes = textList(payload.outcomes);
+  const productRefs = textList(payload.productRefs);
+  const publishedAt = typeof payload.publishedAt === "string" ? payload.publishedAt : "";
+  return (
+    <article className="typed-detail case-study-detail">
+      <section className="site-section">
+        <div className="site-wrap typed-detail-grid">
+          <div>
+            <p className="typed-kicker">客户案例{payload.industry ? ` · ${String(payload.industry)}` : ""}</p>
+            <h1>{item.title}</h1>
+            <p>{String(payload.summary || item.summary)}</p>
+            <Facts
+              rows={[
+                ["客户", payload.clientName],
+                ["行业", payload.industry],
+                ["公开日期", publishedAt],
+              ]}
+            />
+            <h2>业务挑战</h2>
+            <p>{String(payload.challenge || "")}</p>
+            <h2>解决方案</h2>
+            <p>{String(payload.solution || "")}</p>
+            {outcomes.length ? (
+              <>
+                <h2>成果</h2>
+                <ul>
+                  {outcomes.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {payload.quote ? (
+              <>
+                <h2>客户评价</h2>
+                <blockquote className="typed-quote">
+                  <p>{String(payload.quote)}</p>
+                </blockquote>
+              </>
+            ) : null}
+            {productRefs.length ? (
+              <>
+                <h2>关联产品</h2>
+                <p className="typed-meta">{productRefs.join(" · ")}</p>
+              </>
+            ) : null}
+          </div>
+          <aside className="typed-aside">
+            <h2>咨询类似方案</h2>
+            <p>本案例仅展示经客户授权确认并审核发布的内容，不包含未经确认的客户信息或效果数据。</p>
+            <OutLink className="site-btn" href="/contact" locale={locale}>
+              预约沟通
+            </OutLink>
+          </aside>
+        </div>
+      </section>
+    </article>
+  );
+}
 
 function ServiceOfferDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
   const item = typed.item!;

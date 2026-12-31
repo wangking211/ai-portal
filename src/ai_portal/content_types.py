@@ -15,7 +15,7 @@ ENTITY_TYPES = {
     "product", "course", "program", "faculty_role", "faculty_profile", "project_template",
     # Unified content envelope: FAQ and deterministic consultation rules are registered content
     # types stored in the existing content_entity/revision/binding/release tables (no new tables).
-    "faq", "consult_rule", "service_offer",
+    "faq", "consult_rule", "service_offer", "case_study",
 }
 ENTITY_STATES = {"draft", "submitted", "approved", "published", "withdrawn", "archived"}
 AVAILABILITY = {"planned", "reviewing", "available", "unavailable", "retired"}
@@ -29,6 +29,7 @@ OVERRIDE_FIELDS = {
     "faq": set(),
     "consult_rule": set(),
     "service_offer": {"summary"},
+    "case_study": set(),
 }
 
 
@@ -87,6 +88,8 @@ def validate_typed_payload(entity_type: str, payload: dict[str, Any], *, allow_v
         return _faq_record(payload)
     if entity_type == "service_offer":
         return _service_offer(payload)
+    if entity_type == "case_study":
+        return _case_study(payload)
     if entity_type == "consult_rule":
         return _consult_rule_record(payload)
     if entity_type == "article":
@@ -504,6 +507,72 @@ def _service_offer(payload: dict[str, Any]) -> dict[str, Any]:
         "offerRef": offer_ref or None,
         "offerVersion": offer_version or None,
         "purchaseMode": "consult_only",
+    }
+
+
+CASE_STUDY_FIELDS = {
+    "id", "slug", "title", "summary", "clientName", "industry", "challenge", "solution",
+    "productRefs", "outcomes", "quote", "permissionsStatus", "publishedAt", "seoTitle", "seoDescription",
+}
+CASE_PERMISSION_STATES = {"pending", "approved", "withdrawn"}
+CASE_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _case_study(payload: dict[str, Any]) -> dict[str, Any]:
+    """Authorized customer case display content.
+
+    `permissionsStatus` is the customer-authorization gate: only `approved` cases can be
+    published and projected publicly. Client names, outcomes and quotes are supplied by
+    the business owner after customer confirmation; the CMS never invents them.
+    """
+    unknown = set(payload) - CASE_STUDY_FIELDS
+    if unknown:
+        raise ValueError(f"unsupported case study fields: {sorted(unknown)}")
+    slug = _text(payload.get("slug"), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    permissions = payload.get("permissionsStatus")
+    if permissions not in CASE_PERMISSION_STATES:
+        raise ValueError("permissionsStatus must be pending, approved or withdrawn")
+    product_refs_raw = payload.get("productRefs")
+    product_refs: list[str] = []
+    if product_refs_raw is not None:
+        if not isinstance(product_refs_raw, list) or len(product_refs_raw) > 12:
+            raise ValueError("productRefs invalid")
+        for index, item in enumerate(product_refs_raw):
+            ref = _text(item, f"productRefs[{index}]", max_length=64, required=True)
+            if not ID_RE.fullmatch(ref):
+                raise ValueError(f"productRefs[{index}] invalid")
+            if ref not in product_refs:
+                product_refs.append(ref)
+    published_at = _text(payload.get("publishedAt") or "", "publishedAt", max_length=10)
+    if published_at:
+        if not CASE_DATE_RE.fullmatch(published_at):
+            raise ValueError("publishedAt invalid")
+        try:
+            from datetime import date
+
+            date.fromisoformat(published_at)
+        except ValueError as exc:
+            raise ValueError("publishedAt invalid") from exc
+    seo_title = _text(payload.get("seoTitle") or "", "seoTitle", max_length=160)
+    seo_description = _text(payload.get("seoDescription") or "", "seoDescription", max_length=300)
+    return {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "slug": slug,
+        "title": _text(payload.get("title"), "title", max_length=160, required=True),
+        "summary": _text(payload.get("summary"), "summary", max_length=400, required=True),
+        "clientName": _text(payload.get("clientName"), "clientName", max_length=120, required=True),
+        "industry": _text(payload.get("industry"), "industry", max_length=80, required=True),
+        "challenge": _text(payload.get("challenge"), "challenge", max_length=2000, required=True),
+        "solution": _text(payload.get("solution"), "solution", max_length=3000, required=True),
+        "productRefs": product_refs,
+        "outcomes": _text_list(payload.get("outcomes"), "outcomes", max_items=10, max_length=300),
+        "quote": _text(payload.get("quote") or "", "quote", max_length=600),
+        "permissionsStatus": permissions,
+        "publishedAt": published_at,
+        "seoTitle": seo_title,
+        "seoDescription": seo_description,
     }
 
 

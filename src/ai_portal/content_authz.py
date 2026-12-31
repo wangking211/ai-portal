@@ -497,6 +497,13 @@ PUBLIC_FIELDS: dict[str, dict[str, Any]] = {
         "modules": lambda value: _objects(value, _SERVICE_MODULE),
         "serviceComponents": lambda value: _objects(value, _SERVICE_COMPONENT),
     },
+    # permissionsStatus is an authorization gate, never part of the public payload:
+    # only approved cases can be published and projected (see ContentStore.public_from_release).
+    "case_study": {
+        "id": str, "slug": str, "title": str, "summary": str, "clientName": str, "industry": str,
+        "challenge": str, "solution": str, "productRefs": list, "outcomes": list, "quote": str,
+        "publishedAt": str, "seoTitle": str, "seoDescription": str,
+    },
 }
 
 

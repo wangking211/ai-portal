@@ -18,6 +18,7 @@ LIST_ROUTES = {
     "/faq": "faq",
     "/articles": "article",
     "/services": "service_offer",
+    "/cases": "case_study",
 }
 DETAIL_PREFIXES = (
     ("/courses/", "course"),
@@ -28,6 +29,7 @@ DETAIL_PREFIXES = (
     ("/faq/", "faq"),
     ("/articles/", "article"),
     ("/services/", "service_offer"),
+    ("/cases/", "case_study"),
 )
 
 
@@ -79,7 +81,7 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
             if not item or item["type"] not in {"faculty_role", "faculty_profile"}:
                 return None
             return _detail_payload(route, item)
-        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template", "faq": "faq", "article": "article", "service_offer": "service_offer"}[kind]
+        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template", "faq": "faq", "article": "article", "service_offer": "service_offer", "case_study": "case_study"}[kind]
         item = store.published_by_slug(site_id, locale, slug)
         if not item or item["type"] != expected:
             return None
@@ -354,6 +356,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "/faq": ("常见问题", "仅展示已审核、未过期且带来源引用的品牌/教育 FAQ。"),
         "/articles": ("文章", "统一内容模型发布的文章与专题内容。"),
         "/services": ("服务目录", "仅展示已审核发布的服务内容与交付说明；价格、订单、支付与权益以官方权威模块为准。"),
+        "/cases": ("客户案例", "仅展示经客户授权确认并审核发布的案例；未授权案例不会出现在此页面或公开接口。"),
     }
     title, description = titles[route]
     public_items = [_public_card(item) for item in items]
@@ -385,6 +388,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "faq": "faq_list",
         "article": "article_list",
         "service_offer": "service_offer_list",
+        "case_study": "case_study_list",
     }[entity_type]
     return {
         "seo": {"title": title, "description": description},
@@ -426,6 +430,27 @@ def _detail_payload(route: str, item: dict[str, Any]) -> dict[str, Any]:
                 "items": [{"title": f"{module['title']} · {module['hours']}学时", "body": module["summary"]} for module in payload.get("modules") or []],
             },
         )
+    if item["type"] == "case_study":
+        blocks = [
+            {
+                "id": "typed-hero",
+                "type": "hero",
+                "title": str(title)[:160],
+                "body": str(description)[:1200],
+                "variant": "split",
+                "actions": [{"label": "咨询类似方案", "href": "/contact"}],
+            },
+            {"id": "typed-challenge", "type": "feature_split", "title": "业务挑战", "body": str(payload.get("challenge") or "")[:2000]},
+            {"id": "typed-solution", "type": "feature_split", "title": "解决方案", "body": str(payload.get("solution") or "")[:2000]},
+            {
+                "id": "typed-cta",
+                "type": "cta",
+                "title": "想了解适合你的方案？",
+                "body": "欢迎联系团队，结合业务场景交流落地路径。",
+                "href": "/contact",
+                "label": "预约沟通",
+            },
+        ]
     if item["type"] == "service_offer":
         consult_href = str(payload.get("consultHref") or "/contact")
         blocks = [
@@ -475,10 +500,11 @@ def _public_card(item: dict[str, Any]) -> dict[str, Any]:
         "faq": f"/faq/{slug}",
         "article": f"/articles/{slug}",
         "service_offer": f"/services/{slug}",
+        "case_study": f"/cases/{slug}",
     }.get(entity_type, f"/{slug}")
     title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or payload.get("question") or slug
     summary = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("outcome") or payload.get("brief") or payload.get("approvedAnswer") or ""
-    category = payload.get("direction") or payload.get("kind") or entity_type
+    category = payload.get("direction") or payload.get("industry") or payload.get("kind") or entity_type
     return {
         "entityId": item["entityId"],
         "type": entity_type,

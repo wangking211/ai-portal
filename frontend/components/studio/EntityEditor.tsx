@@ -54,6 +54,11 @@ const TABS: Record<string, Tab[]> = {
     { id: "components", label: "服务组成" },
     { id: "source", label: "来源与边界" },
   ],
+  case_study: [
+    { id: "basic", label: "案例基础" },
+    { id: "story", label: "挑战与方案" },
+    { id: "proof", label: "成果与授权" },
+  ],
   article: [
     { id: "basic", label: "文章基础" },
     { id: "blocks", label: "内容组件" },
@@ -70,6 +75,7 @@ const REQUIRED: Record<string, string[]> = {
   faq: ["question", "approvedAnswer", "approvedAt", "expiry", "reviewStatus"],
   consult_rule: ["title", "version", "goal"],
   service_offer: ["title", "summary", "audience"],
+  case_study: ["id", "slug", "title", "summary", "clientName", "industry", "challenge", "solution", "permissionsStatus"],
   article: ["title", "summary"],
 };
 
@@ -102,6 +108,9 @@ function normalize(type: string, draft: Draft): Draft {
   if (type === "service_offer") {
     for (const key of ["outcomes", "deliverables"]) if (key in next) next[key] = cleanList(next[key]);
   }
+  if (type === "case_study") {
+    for (const key of ["productRefs", "outcomes"]) if (key in next) next[key] = cleanList(next[key]);
+  }
   return next;
 }
 
@@ -130,6 +139,12 @@ function validate(type: string, draft: Draft): string[] {
     if (!Array.isArray(draft.modules)) errors.push("内容大纲必须为 JSON 数组");
     const href = str(draft.consultHref).trim() || "/contact";
     if (!href.startsWith("/") || href.startsWith("//") || href !== href.trim()) errors.push("咨询入口必须为站内相对路径（例如 /contact）");
+  }
+  if (type === "case_study") {
+    const status = str(draft.permissionsStatus).trim();
+    if (!["pending", "approved", "withdrawn"].includes(status)) errors.push("客户授权状态必须为 pending / approved / withdrawn");
+    if (!Array.isArray(draft.productRefs)) errors.push("关联产品必须为 JSON 数组");
+    if (!Array.isArray(draft.outcomes)) errors.push("成果必须为 JSON 数组");
   }
   if (type === "article") {
     if (!draft.seo || typeof draft.seo !== "object") errors.push("SEO 必须为 JSON 对象");
@@ -571,6 +586,31 @@ export function EntityEditor({
           text("offerRef", "正式目录引用（可选）", { maxLength: 128 }),
           text("offerVersion", "正式目录版本（可选）", { maxLength: 64 }),
           <p key="note" className="muted">正式服务目录、价格与履约由权威模块维护；此引用仅用于后续绑定，CMS 不能修改价格、权益或订单。</p>,
+        ];
+      case "case_study:basic":
+        return [
+          text("id", "实体 ID（小写字母/数字/-）", { maxLength: 60 }),
+          text("slug", "URL slug（小写字母/数字/-）", { maxLength: 60 }),
+          text("title", "案例标题", { maxLength: 160 }),
+          text("summary", "案例摘要", { multiline: true, maxLength: 400 }),
+          text("clientName", "客户名称（须经客户确认可公开）", { maxLength: 120 }),
+          text("industry", "所属行业", { maxLength: 80 }),
+          text("publishedAt", "公开日期（YYYY-MM-DD，可选）", { maxLength: 10 }),
+        ];
+      case "case_study:story":
+        return [
+          text("challenge", "业务挑战", { multiline: true, maxLength: 2000 }),
+          text("solution", "解决方案", { multiline: true, maxLength: 3000 }),
+          <JsonField key="productRefs" label="关联产品 ID（JSON 数组，可选）" value={draft.productRefs ?? []} onChange={set("productRefs")} disabled={readOnly} />,
+        ];
+      case "case_study:proof":
+        return [
+          list("outcomes", "成果（仅客户确认可公开的内容）", 10, 300),
+          text("quote", "客户评价（可选，须经授权）", { multiline: true, maxLength: 600 }),
+          text("permissionsStatus", "客户授权状态（pending / approved / withdrawn）", { maxLength: 20 }),
+          text("seoTitle", "SEO 标题（可选）", { maxLength: 160 }),
+          text("seoDescription", "SEO 描述（可选）", { maxLength: 300 }),
+          <p key="note" className="muted">仅 permissionsStatus=approved 的案例可发布与公开；pending/withdrawn 案例发布会被服务端拒绝且不会出现在公开页面或 API。客户名称、成果与评价必须由业务负责人取得客户授权后填写。</p>,
         ];
       case "article:basic":
         return [
