@@ -229,3 +229,9 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     assert "buildStructuredData" in helper and '"@type": "Organization"' in helper and '"@type": "BreadcrumbList"' in helper
     assert "\\u003c" in helper
     assert "fetchPublicSite" in route and '"/privacy"' in route and '"/terms"' in route
+    # 官网品牌主题的联系页只保留留资表单，不再混入教育向的公开咨询匹配模块
+    assert 'payload.site.theme !== "mizhike-blue"' in route and "showPublicConsult" in route
+    # 文本占位站点图标（非正式 Logo）；正式品牌 SVG 到位后替换
+    icon = (ROOT / "frontend" / "app" / "icon.svg").read_text(encoding="utf-8")
+    assert "<svg" in icon and "知" in icon
+    assert "#0B5BFF" in icon

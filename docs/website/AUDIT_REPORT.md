@@ -58,7 +58,7 @@
 
 | 资产 | 状态 | 处理方式（本轮） |
 |---|---|---|
-| 正式 LOGO SVG（横版/竖版/反白） | 缺失 | 暂用文本品牌名“知习行”占位，不生成假 Logo |
+| 正式 LOGO SVG（横版/竖版/反白） | 缺失 | 暂用文本品牌名“知习行”占位，`app/icon.svg` 为文本“知”占位图标，不生成假 Logo |
 | 正式 VI 色值 / 字体授权 | 草案 | 使用任务包暂定色值并集中在 `theme-mizhike-blue`，正式 VI 确认后仅改 token |
 | 公司英文法定名称 | 待核准 | 未在页面展示英文名 |
 | 联系方式、地址、商务联系人 | 待提供 | 仅使用咨询表单，不写虚构邮箱/电话/地址 |
@@ -77,5 +77,6 @@
 1. **不要直接发布到生产而不核对旧路由**：若生产 `corporate` 站已发布过 `content/004a` 的页面，`replace` 导入会删除旧路由（`/products/ai-course`、`/products/deeptutor-platform`、`/products/mind-os`、`/products/ai-talent`、`/products/ai-platform`、`/products/skillseekers`，以及 `/solutions/k12|college|training|study-abroad|education-ops|enterprise-talent|knowledge-ai`、`/partners`）。上线前需配置 301 重定向方案（当前 Portal 未实现公开 301 表）。
 2. **域名**：`proposedDomain` 仅作建议，不会写入 Host 白名单；需管理员在后台域名管理中将 `mizhike.com`/`www.mizhike.com` 绑定到 `corporate` 站点并完成验证，否则按设计返回 404。
 3. **案例授权/文章发布**：现有 CMS 可保证草稿匿名不可读与发布门禁，但没有案例 `permissions_status=approved` 字段级门禁与正式文章分页/详情；在这些能力上线前不得把场景说明包装成客户案例或正式新闻。
-4. **双表单**：`/contact` 同时渲染 `PublicConsult`（公开咨询匹配表单）与 `LeadForm`（咨询留资表单），是 005/006A 既有实现；官网如只需一个表单需产品决策并在不破坏既有咨询流程的前提下调整。
-5. **证据等级**：本轮验证为本地自动化测试 + 本地 Next 生产构建与渲染核对，不等于生产上线、真实 VI/法务审批或真实 AICourse/DeepTutor 接入。
+4. **双表单（已对官网主题处理）**：`/contact` 原本同时渲染 `PublicConsult`（公开咨询匹配表单）与 `LeadForm`（咨询留资表单）。现已在 `[...route]/page.tsx` 对 `theme-mizhike-blue` 隐藏教育向的公开咨询匹配模块，官网只保留咨询留资表单；其他既有站点/主题行为不变。若官网后续也需要咨询匹配模块，可再按站点配置开启。
+5. **站点图标**：`frontend/app/icon.svg` 为文本“知”占位图标（非正式 Logo），用于消除 favicon 404 与提供基本站点标识；正式品牌 SVG 到位后替换。
+6. **证据等级**：本轮验证为本地自动化测试 + 本地 Next 生产构建与 Playwright 浏览器核对，不等于生产上线、真实 VI/法务审批或真实 AICourse/DeepTutor 接入。

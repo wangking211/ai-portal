@@ -93,6 +93,8 @@ export default async function PublicRoute({
       </div>
     </nav>
   );
+  // 官网 V1.0 品牌主题只保留咨询留资表单；既有教育/其他站点继续展示公开咨询匹配模块。
+  const showPublicConsult = path === "/contact" && payload.site.theme !== "mizhike-blue";
   return (
     <>
       <script
@@ -101,7 +103,7 @@ export default async function PublicRoute({
       />
       <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath={path} footerLinks={footerLinks}>
       {crumbs}
-      {path === "/contact" ? <PublicConsult locale={payload.locale} /> : null}
+      {showPublicConsult ? <PublicConsult locale={payload.locale} /> : null}
       {payload.typed || page.typed ? (
         <TypedContent typed={(payload.typed || page.typed)!} locale={payload.locale} youthGate={payload.site.youthGate} />
       ) : (
