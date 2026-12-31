@@ -6,8 +6,12 @@ import hmac
 import html as html_lib
 import json
 import os
+import re
 import secrets
+import sqlite3
 import time
+import uuid
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
@@ -41,10 +45,16 @@ from .config import Settings, load_settings
 from .crypto import ensure_text_secret
 from .db import apply_migrations, thread_connection
 from .keys import active_kid, load_keyset, public_jwks, rotate_jwks
-from .passwords import verify_password
+from .passwords import PasswordPolicyError, hash_password, validate_password, verify_password
+from .account_pages import render_admin_invites, render_change_password, render_message, render_register
 from .seed import seed_identity
 
 AUTH_SESSION_COOKIE = "auth_session"
+ACCOUNT_ROLES = ("learner", "site_editor", "site_reviewer", "operator", "tenant_admin", "platform_admin")
+USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
+TENANT_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+ENTITLEMENT_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+INVITE_EXPIRY_DAYS = {1, 3, 7, 14, 30}
 LOGIN_PAGE = """
 <!doctype html>
 <html lang="zh-CN">
@@ -62,6 +72,8 @@ LOGIN_PAGE = """
     button { margin-top: 1.25rem; padding: 0.75rem 1.1rem; border: 0; background: #c46b2c; color: #fff; cursor: pointer; }
     .err { color: #ffb4a8; }
     p { color: #d5e0de; line-height: 1.5; }
+    a { color: #ffd08a; }
+    .muted { color: #a9bfbc; font-size: 0.9rem; }
   </style>
 </head>
 <body>
@@ -77,15 +89,21 @@ LOGIN_PAGE = """
       <input id="password" name="password" type="password" autocomplete="current-password" required>
       <button type="submit">登录</button>
     </form>
+    <p><a href="/login?next=/account/password">修改密码</a></p>
+    <p class="muted">首次使用？请打开管理员提供的邀请注册链接完成注册。</p>
   </main>
 </body>
 </html>
 """
 
 
-def _render_login(error: str | None, csrf_token: str) -> str:
-    error_html = f'<p class="err">{html_lib.escape(error)}</p>' if error else ""
-    return LOGIN_PAGE.replace("__ERROR__", error_html).replace("__CSRF__", html_lib.escape(csrf_token))
+def _render_login(error: str | None, csrf_token: str, notice: str | None = None) -> str:
+    messages = ""
+    if error:
+        messages += f'<p class="err" role="alert">{html_lib.escape(error)}</p>'
+    if notice:
+        messages += f'<p class="ok" role="status">{html_lib.escape(notice)}</p>'
+    return LOGIN_PAGE.replace("__ERROR__", messages).replace("__CSRF__", html_lib.escape(csrf_token))
 
 
 def _b64encode(raw: bytes) -> str:
@@ -691,7 +709,12 @@ def create_auth_app(settings: Settings | None = None) -> FastAPI:
     def login_get(request: Request):
         session_data = load_session(request)
         csrf_token = session_csrf(session_data)
-        response = HTMLResponse(_render_login(None, csrf_token))
+        notice = None
+        if request.query_params.get("registered"):
+            notice = "账号已创建，请使用新账号和密码登录。"
+        elif request.query_params.get("password_changed"):
+            notice = "密码已修改，所有旧会话已失效，请重新登录。"
+        response = HTMLResponse(_render_login(None, csrf_token, notice=notice))
         return save_session(response, session_data)
 
     @app.post("/login", response_class=HTMLResponse)
@@ -744,6 +767,405 @@ def create_auth_app(settings: Settings | None = None) -> FastAPI:
             nxt = "/"
         response = RedirectResponse(nxt, status_code=302)
         return save_session(response, session_data)
+
+    def _posted_csrf_ok(session_data: dict[str, Any], form: FormData) -> bool:
+        expected = str(session_data.get("login_csrf") or "")
+        posted = str(form.get("csrf_token") or "")
+        return bool(expected and posted and secrets.compare_digest(posted, expected))
+
+    def _invite_token_hash(token: str) -> str:
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def _invite_state(row) -> str:
+        if row["used_at"]:
+            return "used"
+        if row["revoked_at"]:
+            return "revoked"
+        if int(row["expires_at"]) <= int(time.time()):
+            return "expired"
+        return "pending"
+
+    def _invite_view(row) -> dict[str, Any]:
+        data = dict(row)
+        try:
+            data["roles"] = ", ".join(str(item) for item in json.loads(data.get("roles") or "[]"))
+        except (TypeError, ValueError):
+            data["roles"] = ""
+        data["state"] = _invite_state(row)
+        data["expires_at"] = datetime.fromtimestamp(int(row["expires_at"]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        data["created_at"] = str(row["created_at"] or "").replace("T", " ")[:19]
+        return data
+
+    def _list_invites() -> list[dict[str, Any]]:
+        rows = conn.execute(
+            "SELECT * FROM account_invitations ORDER BY created_at DESC LIMIT 200"
+        ).fetchall()
+        return [_invite_view(row) for row in rows]
+
+    def _invite_by_token(token: str):
+        if not token or len(token) > 256:
+            return None
+        return conn.execute(
+            "SELECT * FROM account_invitations WHERE token_hash = ?",
+            (_invite_token_hash(token),),
+        ).fetchone()
+
+    def _admin_context(request: Request):
+        session_data = load_session(request)
+        user = current_user(session_data)
+        if user is None:
+            return session_data, None, RedirectResponse(
+                "/login?" + urlencode({"next": "/admin/invites"}), status_code=302
+            )
+        if "platform_admin" not in user.roles:
+            return session_data, user, HTMLResponse(
+                render_message("无权限", "仅平台管理员可以管理账号邀请。", links=[("/login", "返回登录")]),
+                status_code=403,
+            )
+        return session_data, user, None
+
+    def _render_admin_invites(session_data: dict[str, Any], user: User, *, status: int = 200, **kwargs) -> Response:
+        csrf_token = session_csrf(session_data)
+        html = render_admin_invites(csrf_token, user.display_name, _list_invites(), **kwargs)
+        return save_session(HTMLResponse(html, status_code=status), session_data)
+
+    @app.get("/account/password", response_class=HTMLResponse)
+    def account_password_get(request: Request):
+        session_data = load_session(request)
+        user = current_user(session_data)
+        if user is None:
+            return RedirectResponse(
+                "/login?" + urlencode({"next": "/account/password"}), status_code=302
+            )
+        csrf_token = session_csrf(session_data)
+        response = HTMLResponse(render_change_password(csrf_token, user.display_name))
+        return save_session(response, session_data)
+
+    @app.post("/account/password", response_class=HTMLResponse)
+    async def account_password_post(request: Request):
+        session_data = load_session(request)
+        user = current_user(session_data)
+        if user is None:
+            return RedirectResponse(
+                "/login?" + urlencode({"next": "/account/password"}), status_code=302
+            )
+        form = await request.form()
+        csrf_token = session_csrf(session_data)
+        if not _posted_csrf_ok(session_data, form):
+            response = HTMLResponse(
+                render_change_password(csrf_token, user.display_name, error="请求无效，请重试"),
+                status_code=400,
+            )
+            return save_session(response, session_data)
+        if rate_limited(f"pwchange:{user.subject_id}"):
+            response = HTMLResponse(
+                render_change_password(csrf_token, user.display_name, error="尝试过多，请稍后再试"),
+                status_code=429,
+            )
+            return save_session(response, session_data)
+        current_password = str(form.get("current_password") or "")
+        new_password = str(form.get("new_password") or "")
+        confirm_password = str(form.get("confirm_password") or "")
+        row = conn.execute(
+            "SELECT password_hash FROM users WHERE subject_id = ? AND status = 'active'",
+            (user.subject_id,),
+        ).fetchone()
+        error: str | None = None
+        if not row or not verify_password(current_password, row["password_hash"]):
+            error = "当前密码不正确"
+        elif new_password != confirm_password:
+            error = "两次输入的新密码不一致"
+        elif new_password == current_password:
+            error = "新密码不能与当前密码相同"
+        elif len(new_password) > 128:
+            error = "新密码过长"
+        else:
+            try:
+                validate_password(new_password)
+            except PasswordPolicyError as exc:
+                error = str(exc)
+        if error:
+            response = HTMLResponse(
+                render_change_password(csrf_token, user.display_name, error=error),
+                status_code=400,
+            )
+            return save_session(response, session_data)
+        new_hash = hash_password(new_password)
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE subject_id = ?",
+            (new_hash, user.subject_id),
+        )
+        conn.execute("DELETE FROM auth_sessions WHERE subject_id = ?", (user.subject_id,))
+        conn.execute("DELETE FROM oauth_codes WHERE subject_id = ?", (user.subject_id,))
+        conn.execute("UPDATE oauth_tokens SET revoked = 1 WHERE subject_id = ?", (user.subject_id,))
+        write_audit(
+            conn,
+            actor=user.subject_id,
+            tenant_id=user.tenant_id,
+            resource="auth",
+            action="password_changed",
+            commit=False,
+        )
+        conn.commit()
+        response = RedirectResponse("/login?password_changed=1", status_code=302)
+        return save_session(response, {})
+
+    def _register_invalid(status: int = 404, message: str = "该邀请不存在、已过期或已使用。"):
+        return HTMLResponse(
+            render_message("邀请无效", message, links=[("/login", "返回登录")]),
+            status_code=status,
+        )
+
+    @app.get("/register", response_class=HTMLResponse)
+    def register_get(request: Request):
+        session_data = load_session(request)
+        row = _invite_by_token(request.query_params.get("invite") or "")
+        if row is None or _invite_state(row) != "pending":
+            return _register_invalid()
+        csrf_token = session_csrf(session_data)
+        response = HTMLResponse(render_register(dict(row), csrf_token))
+        return save_session(response, session_data)
+
+    @app.post("/register", response_class=HTMLResponse)
+    async def register_post(request: Request):
+        session_data = load_session(request)
+        form = await request.form()
+        csrf_token = session_csrf(session_data)
+        row = _invite_by_token(request.query_params.get("invite") or "")
+        if row is None or _invite_state(row) != "pending":
+            return _register_invalid()
+        if not _posted_csrf_ok(session_data, form):
+            response = HTMLResponse(render_register(dict(row), csrf_token, error="请求无效，请重试"), status_code=400)
+            return save_session(response, session_data)
+        password = str(form.get("password") or "")
+        confirm_password = str(form.get("confirm_password") or "")
+        error: str | None = None
+        if password != confirm_password:
+            error = "两次输入的密码不一致"
+        elif len(password) > 128:
+            error = "密码过长"
+        else:
+            try:
+                validate_password(password)
+            except PasswordPolicyError as exc:
+                error = str(exc)
+        if error:
+            response = HTMLResponse(render_register(dict(row), csrf_token, error=error), status_code=400)
+            return save_session(response, session_data)
+        password_hash = hash_password(password)
+        subject_id = f"user-invite-{row['invite_id']}"
+        used_at = datetime.now(timezone.utc).isoformat()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            current = conn.execute(
+                "SELECT * FROM account_invitations WHERE invite_id = ?", (row["invite_id"],)
+            ).fetchone()
+            if current is None or _invite_state(current) != "pending":
+                conn.rollback()
+                return _register_invalid()
+            if conn.execute("SELECT 1 FROM users WHERE username = ?", (current["username"],)).fetchone():
+                conn.rollback()
+                response = HTMLResponse(
+                    render_register(dict(current), csrf_token, error="该用户名已存在，请联系管理员重新创建邀请。"),
+                    status_code=409,
+                )
+                return save_session(response, session_data)
+            conn.execute(
+                "INSERT INTO users (subject_id, username, password_hash, display_name, email, tenant_id, status, roles, entitlements, organizations) "
+                "VALUES (?, ?, ?, ?, NULL, ?, 'active', ?, ?, ?)",
+                (
+                    subject_id,
+                    current["username"],
+                    password_hash,
+                    current["display_name"],
+                    current["tenant_id"],
+                    current["roles"],
+                    current["entitlements"],
+                    current["organizations"],
+                ),
+            )
+            updated = conn.execute(
+                "UPDATE account_invitations SET used_at = ?, used_subject_id = ? "
+                "WHERE invite_id = ? AND used_at IS NULL AND revoked_at IS NULL",
+                (used_at, subject_id, current["invite_id"]),
+            )
+            if updated.rowcount != 1:
+                conn.rollback()
+                return _register_invalid()
+            write_audit(
+                conn,
+                actor=subject_id,
+                tenant_id=current["tenant_id"],
+                resource="account_invitation",
+                action="invitation.registered",
+                detail=json.dumps({"inviteId": current["invite_id"], "username": current["username"]}),
+                commit=False,
+            )
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            response = HTMLResponse(
+                render_register(dict(row), csrf_token, error="账号创建冲突，请联系管理员重新创建邀请。"),
+                status_code=409,
+            )
+            return save_session(response, session_data)
+        return RedirectResponse("/login?registered=1", status_code=302)
+
+    def _validate_invite_form(form: FormData) -> tuple[dict[str, Any] | None, str | None]:
+        username = str(form.get("username") or "").strip().lower()
+        display_name = str(form.get("display_name") or "").strip()
+        tenant_id = str(form.get("tenant_id") or "").strip()
+        role = str(form.get("role") or "learner").strip()
+        organization_id = str(form.get("organization_id") or "").strip()
+        organization_name = str(form.get("organization_name") or "").strip()
+        entitlements_raw = str(form.get("entitlements") or "").strip()
+        expiry_raw = str(form.get("expiry_days") or "7").strip()
+        if not re.fullmatch(USERNAME_PATTERN, username):
+            return None, "用户名必须为 3-32 位小写字母、数字、点、下划线或连字符"
+        if not display_name or len(display_name) > 80 or any(ord(c) < 32 for c in display_name):
+            return None, "显示名称必须为 1-80 个字符"
+        if not re.fullmatch(TENANT_PATTERN, tenant_id):
+            return None, "租户 ID 格式无效"
+        if role not in ACCOUNT_ROLES:
+            return None, "角色无效"
+        if not re.fullmatch(TENANT_PATTERN, organization_id):
+            return None, "组织 ID 格式无效"
+        if not organization_name or len(organization_name) > 80 or any(ord(c) < 32 for c in organization_name):
+            return None, "组织名称必须为 1-80 个字符"
+        entitlements: list[str] = []
+        if entitlements_raw:
+            for part in entitlements_raw.split(","):
+                item = part.strip()
+                if not item:
+                    continue
+                if not re.fullmatch(ENTITLEMENT_PATTERN, item):
+                    return None, "权益标识格式无效"
+                if item not in entitlements:
+                    entitlements.append(item)
+            if len(entitlements) > 20:
+                return None, "权益数量不能超过 20 项"
+        try:
+            expiry_days = int(expiry_raw)
+        except ValueError:
+            return None, "有效期无效"
+        if expiry_days not in INVITE_EXPIRY_DAYS:
+            return None, "有效期无效"
+        return {
+            "username": username,
+            "display_name": display_name,
+            "tenant_id": tenant_id,
+            "role": role,
+            "organization_id": organization_id,
+            "organization_name": organization_name,
+            "entitlements": entitlements,
+            "expiry_days": expiry_days,
+        }, None
+
+    @app.get("/admin/invites", response_class=HTMLResponse)
+    def admin_invites_get(request: Request):
+        session_data, user, early = _admin_context(request)
+        if early is not None:
+            return early
+        ok = "邀请已撤销。" if request.query_params.get("revoked") else None
+        return _render_admin_invites(session_data, user, ok=ok)
+
+    @app.post("/admin/invites", response_class=HTMLResponse)
+    async def admin_invites_create(request: Request):
+        session_data, user, early = _admin_context(request)
+        if early is not None:
+            return early
+        form = await request.form()
+        if not _posted_csrf_ok(session_data, form):
+            return _render_admin_invites(session_data, user, status=400, error="请求无效，请重试")
+        data, error = _validate_invite_form(form)
+        if error or data is None:
+            return _render_admin_invites(session_data, user, status=400, error=error or "表单无效")
+        now = time.time()
+        if conn.execute("SELECT 1 FROM users WHERE username = ?", (data["username"],)).fetchone():
+            return _render_admin_invites(session_data, user, status=409, error="用户名已存在")
+        pending = conn.execute(
+            "SELECT 1 FROM account_invitations WHERE username = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?",
+            (data["username"], int(now)),
+        ).fetchone()
+        if pending:
+            return _render_admin_invites(session_data, user, status=409, error="该用户名已有待使用邀请")
+        token = secrets.token_urlsafe(32)
+        invite_id = uuid.uuid4().hex
+        roles_json = json.dumps([data["role"]], ensure_ascii=False)
+        entitlements_json = json.dumps(data["entitlements"], ensure_ascii=False)
+        organizations_json = json.dumps(
+            [{"organization_id": data["organization_id"], "name": data["organization_name"]}],
+            ensure_ascii=False,
+        )
+        created_at = datetime.now(timezone.utc).isoformat()
+        expires_at = int(now) + data["expiry_days"] * 86400
+        try:
+            conn.execute(
+                "INSERT INTO account_invitations (invite_id, token_hash, username, display_name, tenant_id, roles, entitlements, organizations, created_by, created_at, expires_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    invite_id,
+                    _invite_token_hash(token),
+                    data["username"],
+                    data["display_name"],
+                    data["tenant_id"],
+                    roles_json,
+                    entitlements_json,
+                    organizations_json,
+                    user.subject_id,
+                    created_at,
+                    expires_at,
+                ),
+            )
+            write_audit(
+                conn,
+                actor=user.subject_id,
+                tenant_id=user.tenant_id,
+                resource="account_invitation",
+                action="invitation.created",
+                detail=json.dumps(
+                    {"inviteId": invite_id, "username": data["username"], "role": data["role"], "tenantId": data["tenant_id"]},
+                    ensure_ascii=False,
+                ),
+                commit=False,
+            )
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            return _render_admin_invites(session_data, user, status=409, error="邀请创建冲突，请重试")
+        link = f"{settings.auth_issuer.rstrip('/')}/register?invite={token}"
+        return _render_admin_invites(
+            session_data,
+            user,
+            created_link=link,
+            created_username=data["username"],
+        )
+
+    @app.post("/admin/invites/{invite_id}/revoke", response_class=HTMLResponse)
+    async def admin_invites_revoke(request: Request, invite_id: str):
+        session_data, user, early = _admin_context(request)
+        if early is not None:
+            return early
+        form = await request.form()
+        if not _posted_csrf_ok(session_data, form):
+            return _render_admin_invites(session_data, user, status=400, error="请求无效，请重试")
+        revoked_at = datetime.now(timezone.utc).isoformat()
+        updated = conn.execute(
+            "UPDATE account_invitations SET revoked_at = ? WHERE invite_id = ? AND used_at IS NULL AND revoked_at IS NULL",
+            (revoked_at, invite_id),
+        )
+        if updated.rowcount:
+            write_audit(
+                conn,
+                actor=user.subject_id,
+                tenant_id=user.tenant_id,
+                resource="account_invitation",
+                action="invitation.revoked",
+                detail=json.dumps({"inviteId": invite_id}),
+                commit=False,
+            )
+            conn.commit()
+        return RedirectResponse("/admin/invites?revoked=1", status_code=302)
 
     @app.api_route("/oauth/authorize", methods=["GET", "POST"])
     async def authorize(request: Request):

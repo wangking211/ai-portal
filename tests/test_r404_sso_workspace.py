@@ -562,4 +562,4 @@ def test_r404_frontend_workspace_states_and_no_schema_expansion():
     assert ".ws-status.is-not-entitled" in css and ".ws-status.is-unavailable" in css and ".ws-action-status.ws-error" in css
     assert ".ws-error-panel" in css
     migrations = sorted(path.name for path in (root / "src/ai_portal/migrations").glob("*.sql"))
-    assert len(migrations) == 25 and migrations[-1] == "023_portal.sql"
+    assert len(migrations) == 26 and migrations[-1] == "023_portal.sql"
