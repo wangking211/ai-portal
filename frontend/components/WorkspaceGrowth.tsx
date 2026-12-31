@@ -18,7 +18,7 @@ import {
   workCategoryLabel,
   workStateLabel,
 } from "@/lib/works";
-import type { GrowthWorkItem, GrowthWorksSummary } from "@/lib/works";
+import type { GrowthWorkItem, GrowthWorksSummary, WorkListing } from "@/lib/works";
 import {
   ACTION_KINDS,
   ACTION_PROVIDERS,
@@ -329,7 +329,7 @@ function OverviewPanel({
           <ul className="gr-timeline">
             {overview.recent_events.map((event) => (
               <li key={event.id}>
-                <div className="gr-card-head"><strong>{event.title}</strong><span className={`gr-badge ${event.verified ? "is-ok" : "is-muted"}`}>{event.verified ? "来源已验证" : "自我申报"}</span></div>
+                <div className="gr-card-head"><strong>{event.title}</strong><span className={`gr-badge ${event.verified ? "is-ok" : "is-muted"}`}>{event.source === "works" ? "Portal 审计记录" : event.verified ? "来源已验证" : "自我申报"}</span></div>
                 <p className="gr-muted">{event.detail} · {formatGrowthTime(event.occurred_at)}</p>
               </li>
             ))}
@@ -342,7 +342,21 @@ function OverviewPanel({
   );
 }
 
-function ActionCard({ action, planActive, busy, onProgress }: { action: GrowthAction; planActive: boolean; busy: boolean; onProgress: (action: GrowthAction, payload: Record<string, unknown>) => void }) {
+function ActionCard({
+  action,
+  planActive,
+  busy,
+  works,
+  onProgress,
+  onBind,
+}: {
+  action: GrowthAction;
+  planActive: boolean;
+  busy: boolean;
+  works: WorkListing[];
+  onProgress: (action: GrowthAction, payload: Record<string, unknown>) => void;
+  onBind: (action: GrowthAction, work: WorkListing) => void;
+}) {
   const nextStates = ACTION_TRANSITIONS[action.state] || [];
   return (
     <article className="gr-milestone">
@@ -353,6 +367,15 @@ function ActionCard({ action, planActive, busy, onProgress }: { action: GrowthAc
       <p className="gr-muted">{action.kind} · {action.provider}{action.due_date ? ` · 截止 ${formatGrowthTime(action.due_date)}` : ""}{action.check_in ? ` · 记录：${action.check_in}` : ""}</p>
       {action.details ? <p>{action.details}</p> : null}
       {action.resource_ref ? <p className="gr-muted">来源引用：{action.resource_ref}{action.resource_grant_ref ? ` · 授权 ${action.resource_grant_ref}` : ""}</p> : null}
+      {action.bindings?.length ? (
+        <div className="gr-binding-list">
+          {action.bindings.map((binding) => (
+            <p key={binding.id} className="gr-muted">
+              资源绑定：{binding.provider} · {binding.resource_ref} · {binding.status} · {binding.verification || "未标注验证"}
+            </p>
+          ))}
+        </div>
+      ) : null}
       {planActive ? (
         <>
           <div className="gr-inline-form">
@@ -375,6 +398,37 @@ function ActionCard({ action, planActive, busy, onProgress }: { action: GrowthAc
               <button type="submit" className="gr-link" disabled={busy}>保存记录</button>
             </form>
           </details>
+          <details className="gr-reflect">
+            <summary>引用作品（source_ref）</summary>
+            {works.length === 0 ? (
+              <p className="gr-muted">暂无可引用的已发布作品；作品发布且来源可核验后才会出现在这里。</p>
+            ) : (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const selected = works.find((item) => item.listingId === String(data.get("work") || ""));
+                  if (selected) onBind(action, selected);
+                }}
+              >
+                <label>
+                  已发布作品
+                  <select name="work" required>
+                    {works.map((work) => (
+                      <option key={work.listingId} value={work.listingId}>
+                        {work.title} · revision {work.revisionId}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="gr-check">
+                  <input type="checkbox" name="confirm" required />
+                  <span>我确认将该作品引用到当前行动（人工确认，仅保存 source_ref，不代表来源验证）</span>
+                </label>
+                <button type="submit" className="gr-link" disabled={busy}>保存作品引用</button>
+              </form>
+            )}
+          </details>
         </>
       ) : <p className="gr-muted">计划确认生效后才能更新行动状态。</p>}
     </article>
@@ -396,6 +450,8 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
   const [timelineSource, setTimelineSource] = useState("all");
   const [evidence, setEvidence] = useState<GrowthEvidenceItem[] | null>(null);
   const [grants, setGrants] = useState<GrowthGrant[] | null>(null);
+  const [bindableWorks, setBindableWorks] = useState<WorkListing[]>([]);
+  const [bindableNote, setBindableNote] = useState("");
   const [grantType, setGrantType] = useState("ADVISOR");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -465,6 +521,29 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     }
   }, [fail]);
 
+  const loadBindableWorks = useCallback(async () => {
+    try {
+      const response = await fetch("/api/workspace/works", { cache: "no-store", credentials: "same-origin" });
+      if (!response.ok) {
+        setBindableWorks([]);
+        setBindableNote(response.status === 404 ? "作品中心当前未启用，无法选择作品引用。" : "作品来源暂不可用，未展示可引用作品。");
+        return;
+      }
+      const payload = (await response.json().catch(() => null)) as { items?: WorkListing[]; sourceStatus?: string } | null;
+      if (payload?.sourceStatus !== "AVAILABLE") {
+        setBindableWorks([]);
+        setBindableNote("作品来源暂不可用，未展示可引用作品。");
+        return;
+      }
+      const published = (payload?.items || []).filter((item) => item.state === "published" && item.sourceStatus === "AVAILABLE");
+      setBindableWorks(published);
+      setBindableNote(published.length ? "" : "暂无可引用的已发布作品；发布前不会自动引用或验证。");
+    } catch {
+      setBindableWorks([]);
+      setBindableNote("网络不可用，无法读取可引用作品。");
+    }
+  }, []);
+
   const loadPlanDetail = useCallback(async (planId: string) => {
     if (!planId) {
       setPlanDetail(null);
@@ -520,11 +599,14 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
   useEffect(() => {
     if (tab === "profile") void loadProfile();
     if (tab === "goals") void loadGoals();
-    if (tab === "plans") void loadPlans();
+    if (tab === "plans") {
+      void loadPlans();
+      void loadBindableWorks();
+    }
     if (tab === "timeline") void loadTimeline();
     if (tab === "evidence") void loadEvidence();
     if (tab === "grants") void loadGrants();
-  }, [tab, loadProfile, loadGoals, loadPlans, loadTimeline, loadEvidence, loadGrants]);
+  }, [tab, loadProfile, loadGoals, loadPlans, loadBindableWorks, loadTimeline, loadEvidence, loadGrants]);
 
   useEffect(() => {
     if (tab === "plans" && selectedPlanId) void loadPlanDetail(selectedPlanId);
@@ -658,6 +740,24 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     if (!result.ok) return fail(result.status, result.detail);
     succeed("行动进展已更新。");
     await Promise.all([loadPlanDetail(plan.id), loadPlans(), loadOverview(false)]);
+  }
+
+  async function bindWork(plan: GrowthPlan, action: GrowthAction, work: WorkListing) {
+    setBusy(`bind-${action.id}`);
+    const result = await write(
+      "POST",
+      `/api/me/growth/actions/${action.id}/bindings`,
+      {
+        provider: "MANUAL",
+        resource_ref: `portal-work:${work.listingId}:revision:${work.revisionId}`,
+        confirmed: true,
+      },
+      { idempotencyKey: newIdempotencyKey() },
+    );
+    setBusy("");
+    if (!result.ok) return fail(result.status, result.detail);
+    succeed("已保存作品引用（人工确认，仅保存 source_ref，不代表来源验证）。");
+    await Promise.all([loadPlanDetail(plan.id), loadOverview(false)]);
   }
 
   async function createGrant(event: FormEvent<HTMLFormElement>) {
@@ -878,8 +978,17 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
                         </div>
                         <div className="gr-phase">
                           <h4>{planActive ? "可更新行动" : "修订中的行动"}</h4>
+                          {planActive && bindableNote ? <p className="gr-muted">{bindableNote}</p> : null}
                           {displayRevision.actions.length === 0 ? <p className="gr-muted">暂无行动。</p> : displayRevision.actions.map((action) => (
-                            <ActionCard key={action.id} action={action} planActive={planActive} busy={Boolean(busy)} onProgress={(item, payload) => void progressAction(selectedPlan, item, payload)} />
+                            <ActionCard
+                              key={action.id}
+                              action={action}
+                              planActive={planActive}
+                              busy={Boolean(busy)}
+                              works={bindableWorks}
+                              onProgress={(item, payload) => void progressAction(selectedPlan, item, payload)}
+                              onBind={(item, work) => void bindWork(selectedPlan, item, work)}
+                            />
                           ))}
                         </div>
                       </>

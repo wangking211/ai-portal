@@ -261,6 +261,28 @@ def _put_scope(source: MemoryGrowthSource, scope: Scope, *, org_tag: str = "a", 
         headers={"ETag": '"2"'},
     )
     source.put(
+        "GET",
+        f"/v1/growth/actions/{ACTION_ID}/bindings",
+        scope,
+        {"action_id": ACTION_ID, "items": []},
+    )
+    source.put(
+        "POST",
+        f"/v1/growth/actions/{ACTION_ID}/bindings",
+        scope,
+        {
+            "id": "abababab-abab-4bab-8bab-abababababab",
+            "action_id": ACTION_ID,
+            "provider": "MANUAL",
+            "resource_ref": "portal-work:12121212-1212-4121-8121-121212121212:revision:rev-1",
+            "grant_ref": None,
+            "status": "AVAILABLE",
+            "verification": "USER_CONFIRMED",
+            "version": 1,
+        },
+        status=201,
+    )
+    source.put(
         "POST",
         "/v1/growth/grants",
         scope,
@@ -442,6 +464,25 @@ def test_r406_growth_bff_maps_cp_growth_contract_and_preserves_security(settings
     action_call = next(call for call in source.calls if call["method"] == "PATCH" and call["path"] == f"/v1/growth/actions/{ACTION_ID}")
     assert action_call["if_match"] == '"1"'
     assert action_call["body"] == {"state": "IN_PROGRESS"}
+
+    bindings = client.get(f"/api/me/growth/actions/{ACTION_ID}/bindings", cookies={SESSION_COOKIE: session_a})
+    assert bindings.status_code == 200 and bindings.json()["items"] == []
+    denied_bind = client.post(
+        f"/api/me/growth/actions/{ACTION_ID}/bindings",
+        cookies={SESSION_COOKIE: session_a},
+        json={"provider": "MANUAL", "resource_ref": "portal-work:demo", "confirmed": True},
+    )
+    assert denied_bind.status_code == 403
+    linked = client.post(
+        f"/api/me/growth/actions/{ACTION_ID}/bindings",
+        cookies={SESSION_COOKIE: session_a},
+        headers={"X-CSRF-Token": csrf, "Idempotency-Key": "growth-bind-idem-01", "Origin": "http://testserver"},
+        json={"provider": "MANUAL", "resource_ref": "portal-work:12121212-1212-4121-8121-121212121212:revision:rev-1", "confirmed": True},
+    )
+    assert linked.status_code == 201, linked.text
+    bind_call = next(call for call in source.calls if call["method"] == "POST" and call["path"] == f"/v1/growth/actions/{ACTION_ID}/bindings")
+    assert bind_call["idempotency_key"] == "growth-bind-idem-01"
+    assert bind_call["body"]["provider"] == "MANUAL" and bind_call["body"]["confirmed"] is True
 
     evidence = client.get("/api/me/growth/evidence", cookies={SESSION_COOKIE: session_a})
     assert evidence.status_code == 200

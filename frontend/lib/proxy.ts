@@ -26,7 +26,7 @@ export const PREVIEW_HANDLE_PATH = /^\/api\/admin\/content-preview\/[A-Za-z0-9_-
 const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|my-services|csrf|public\/site|public\/pages|public\/talent-directory|public\/canonical|public\/works(?:\/[a-z0-9-]+)?|public\/profiles\/[a-z0-9-]+|public\/orgs\/[a-z0-9-]+\/works)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/me\/growth(?:\/[a-z0-9-]+)*$/ },
-  { methods: new Set(["POST"]), pattern: /^\/api\/me\/growth\/(?:goals|plans|grants|plans\/[0-9a-f-]+\/revisions|revisions\/[0-9a-f-]+\/(?:submit|accept|reject)|grants\/[0-9a-f-]+\/revoke)$/ },
+  { methods: new Set(["POST"]), pattern: /^\/api\/me\/growth\/(?:goals|plans|grants|plans\/[0-9a-f-]+\/revisions|revisions\/[0-9a-f-]+\/(?:submit|accept|reject)|grants\/[0-9a-f-]+\/revoke|actions\/[0-9a-f-]+\/bindings)$/ },
   { methods: new Set(["PATCH"]), pattern: /^\/api\/me\/growth\/(?:profile|goals\/[0-9a-f-]+|actions\/[0-9a-f-]+)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/workspace\/works(?:\/eligible)?$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/workspace\/works(?:\/[0-9a-f-]+\/(submit|withdraw))?$/ },

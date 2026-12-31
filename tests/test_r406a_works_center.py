@@ -405,6 +405,12 @@ def test_r406a_frontend_and_proxy_contracts():
         "待完善",
         "GrowthWorksSummary",
         "value=\"works\"",
+        "/api/me/growth/actions/",
+        "/bindings",
+        "引用作品（source_ref）",
+        "MANUAL",
+        "不代表来源验证",
+        "bindableWorks",
     ):
         assert token in growth_component
     for forbidden in ("localStorage", "sessionStorage", "document.cookie", "dangerouslySetInnerHTML", "as any", "@ts-ignore"):
@@ -415,7 +421,7 @@ def test_r406a_frontend_and_proxy_contracts():
         assert token in helper
     proxy = (root / "frontend/lib/proxy.ts").read_text(encoding="utf-8")
     assert 'methods: new Set(["PATCH"]), pattern: /^\\/api\\/workspace\\/works\\/[0-9a-f-]+$/' in proxy
-    assert "If-Match" in proxy and "Idempotency-Key" in proxy
+    assert "bindings" in proxy and "If-Match" in proxy and "Idempotency-Key" in proxy
     css = (root / "frontend/app/globals.css").read_text(encoding="utf-8")
     for token in (".wc-shell", ".wc-summary", ".wc-import-layout", ".gr-works-grid", ".gr-tab-link", ":focus-visible", "@media (max-width: 600px)"):
         assert token in css

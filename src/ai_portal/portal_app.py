@@ -2082,6 +2082,14 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     async def growth_action_update(request: Request, action_id: uuid.UUID):
         return await growth_proxy(request, "PATCH", f"/v1/growth/actions/{action_id}", read_body=True)
 
+    @app.get("/api/me/growth/actions/{action_id}/bindings")
+    async def growth_action_bindings(request: Request, action_id: uuid.UUID):
+        return await growth_proxy(request, "GET", f"/v1/growth/actions/{action_id}/bindings", expect_items=True)
+
+    @app.post("/api/me/growth/actions/{action_id}/bindings")
+    async def growth_action_bind(request: Request, action_id: uuid.UUID):
+        return await growth_proxy(request, "POST", f"/v1/growth/actions/{action_id}/bindings", read_body=True)
+
     @app.get("/api/me/growth/timeline")
     async def growth_timeline(request: Request):
         _session, user, scope, _payload = await growth_prepare(request, "GET")

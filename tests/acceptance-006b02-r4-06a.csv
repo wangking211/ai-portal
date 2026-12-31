@@ -17,5 +17,6 @@ A15,functional,来源筛选覆盖 AICourse/DeepTutor/RI/Content Intelligence/外
 A16,functional,导入前展示来源版本权限与可用性且仅创建草稿,PASS_FIXTURE,"EligibleWork 返回 work/revision/public_showcase/成年/团队授权/导师评价；导入前核验面板；create_draft 不自动发布","真实 AICourse eligible API BLOCKED_REAL_SOURCE"
 A17,integration,AICourse 真实不可变 revision 与 purpose grant 源接口,BLOCKED_REAL_SOURCE,"ai-course 未发现 /internal/v1/showcase/* 或 /internal/innovation/v1/* 实现；Portal 保留既有 HTTP adapter 契约但未联调","需 AICourse 实现并完成真实 HTTP/身份/授权联调"
 A18,integration,Career CP-GROWTH 作品证据引用/任务绑定与成长时间线真实联调,BLOCKED_REAL_SOURCE,"Portal 时间线已组合 Portal 审计作品事件并测试；CP-GROWTH 真实 resource_ref 绑定未联调","AICourse→Career 事件/绑定与真实 Career 进程 E2E 未做"
-A19,integration,真实浏览器 PC/Mobile 360/390/430/1440 截图与用户/导师/机构走查,NOT_RUN,"typecheck/build 与响应式 CSS 通过；无浏览器执行证据","需隔离环境真实浏览器 E2E 与截图"
+A19,integration,真实浏览器 PC/Mobile 360/390/430/1440 截图与用户/导师/机构走查,PARTIAL_FIXTURE,"隔离 fixture Chromium E2E 通过：作品中心/成长总览 1440 与 390 无横向溢出并输出 005r5a-growth-works-desktop.png / 005r5a-growth-works-mobile.png / 005r5a-works-center-mobile.png；网站路由矩阵 320/390/768/1440 共 128 张","作品中心/成长 360/430/768 单独截图、真实用户/导师/机构走查未执行"
 A20,security,生产部署/迁移/flag 开启与安全负责人批准,BLOCKED,"本任务未部署、未执行生产迁移、未打开 AI_PORTAL_SHOWCASE_ENABLED；无新增 migration","需另行明确授权并完成 ADR/安全/真实源门禁"
+A21,functional,成长计划行动可引用已发布作品 source_ref 且不冒充来源验证,PASS_FIXTURE,"GET/POST /api/me/growth/actions/{id}/bindings BFF + proxy 白名单测试；WorkspaceGrowth 仅列已发布且来源可核验作品，MANUAL+confirmed 绑定并明确 USER_CONFIRMED 不代表来源验证","真实 AICourse/Career provider 绑定与能力证据事件 BLOCKED_REAL_SOURCE"

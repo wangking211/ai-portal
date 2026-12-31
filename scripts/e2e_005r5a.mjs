@@ -197,8 +197,8 @@ async function publicCheck(browser, url) {
   }
 }
 
-async function openWorkspace(browser, username, targetPath = "/workspace/works") {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "zh-CN" });
+async function openWorkspace(browser, username, targetPath = "/workspace/works", viewport = { width: 1440, height: 1000 }) {
+  const context = await browser.newContext({ viewport, locale: "zh-CN" });
   const page = await context.newPage();
   page.on("dialog", (dialog) => dialog.accept().catch(() => undefined));
   await page.goto(`http://app.r5.portal.test:3010${targetPath}`, { waitUntil: "domcontentloaded", timeout: 45000 });
@@ -987,28 +987,39 @@ try {
   // A5-01/A5-03: synthetic adult grant is the only eligible source; minor/team/age/contributor negatives are rejected.
   await step("R5A-A5-01-workspace-draft", async () => {
     const { context, page } = await openWorkspace(browser, "r5a_learner");
-    await page.locator("h1", { hasText: "我的成果展示" }).waitFor({ timeout: 20000 });
-    await page.getByText("源状态：可回源").first().waitFor({ timeout: 15000 });
-    const eligibleSelect = page.locator('form.works-filters select[name="eligible"]');
+    await page.locator("h1", { hasText: "作品中心" }).waitFor({ timeout: 20000 });
+    await page.getByText("AICourse：可回源核验").first().waitFor({ timeout: 15000 });
+    const importForm = page.locator("form.wc-import-form");
+    const eligibleSelect = importForm.locator('select[name="eligible"]');
     await page.waitForFunction(
-      () => document.querySelectorAll('form.works-filters select[name="eligible"] option').length > 1,
+      () => document.querySelectorAll('form.wc-import-form select[name="eligible"] option').length > 1,
       null,
       { timeout: 15000 },
     );
     showcaseState.eligibleOptions = await eligibleSelect.locator("option").allInnerTexts();
-    await page.locator('form.works-filters input[name="siteId"]').fill("education");
+    await importForm.locator('select[name="siteId"]').selectOption("education");
     await eligibleSelect.selectOption({ index: 1 });
-    await page.locator('form.works-filters input[name="slug"]').fill(showcaseState.slug);
-    await page.locator('form.works-filters input[name="title"]').fill(showcaseState.title);
-    await page.locator('form.works-filters input[name="summary"]').fill("R5A 隔离 fixture 合成作品摘要（非真实学员成果、学校案例或商业产品）。");
-    await page.getByRole("button", { name: "保存草稿", exact: true }).click();
-    const created = page.locator("li", { hasText: showcaseState.slug }).first();
+    await page.locator(".wc-preview").waitFor({ timeout: 15000 });
+    const previewText = await page.locator(".wc-preview").innerText();
+    const previewOk = previewText.includes("导入前核验") && previewText.includes("public_showcase") && previewText.includes("成年已验证") && previewText.includes("团队授权完整");
+    await importForm.locator('input[name="slug"]').fill(showcaseState.slug);
+    await importForm.locator('input[name="title"]').fill(showcaseState.title);
+    await importForm.locator('textarea[name="summary"]').fill("R5A 隔离 fixture 合成作品摘要（非真实学员成果、学校案例或商业产品）。");
+    await importForm.locator('input[name="confirm"]').check();
+    await page.getByRole("button", { name: "创建展示草稿", exact: true }).click();
+    const created = page.locator(".wc-work-item", { hasText: showcaseState.slug }).first();
     await created.waitFor({ timeout: 15000 });
     await page.waitForFunction(
-      (slug) => Array.from(document.querySelectorAll(".works-admin-list li")).some((item) => item.textContent.includes(slug) && item.textContent.includes("draft")),
+      (slug) => Array.from(document.querySelectorAll(".wc-work-item")).some((item) => item.getAttribute("data-slug") === slug && item.getAttribute("data-state") === "draft"),
       showcaseState.slug,
       { timeout: 15000 },
     );
+    await created.getByRole("button", { name: "编辑信息", exact: true }).click();
+    const editForm = created.locator("form.wc-edit-form");
+    await editForm.locator('textarea[name="summary"]').fill("R5A 隔离 fixture 合成作品摘要（编辑后，非真实学员成果、学校案例或商业产品）。");
+    await editForm.locator('select[name="category"]').selectOption("software");
+    await editForm.getByRole("button", { name: "保存修改", exact: true }).click();
+    await created.getByText("编辑后").first().waitFor({ timeout: 15000 });
     await page.screenshot({ path: path.join(evidenceDir, "005r5a-showcase-workspace.png"), fullPage: true });
     const csrf = JSON.parse((await browserFetch(page, "/api/csrf")).body).csrfToken;
     secrets.add(csrf);
@@ -1035,7 +1046,7 @@ try {
     }
     await created.getByRole("button", { name: "提交审核", exact: true }).click();
     await page.waitForFunction(
-      (slug) => Array.from(document.querySelectorAll(".works-admin-list li")).some((item) => item.textContent.includes(slug) && item.textContent.includes("in_review")),
+      (slug) => Array.from(document.querySelectorAll(".wc-work-item")).some((item) => item.getAttribute("data-slug") === slug && item.getAttribute("data-state") === "in_review"),
       showcaseState.slug,
       { timeout: 15000 },
     );
@@ -1043,7 +1054,7 @@ try {
     await context.close();
     const optionList = showcaseState.eligibleOptions.join(" | ");
     const onlyAdult = showcaseState.eligibleOptions.length === 2 && optionList.includes("合成作品：校园节能数据看板") && !optionList.includes("未成年人") && !optionList.includes("缺成员") && !optionList.includes("未核验") && !optionList.includes("他人");
-    record("R5A-A5-01-workspace-draft", showcaseState.draftSubmitted && onlyAdult, `eligibleOptions=${showcaseState.eligibleOptions.length}; onlySyntheticAdult=${onlyAdult}; draftSubmittedToReview=${showcaseState.draftSubmitted}`);
+    record("R5A-A5-01-workspace-draft", showcaseState.draftSubmitted && onlyAdult && previewOk, `eligibleOptions=${showcaseState.eligibleOptions.length}; onlySyntheticAdult=${onlyAdult}; importPreview=${previewOk}; draftEditedAndSubmittedToReview=${showcaseState.draftSubmitted}`);
   });
 
   await step("R5A-A5-03-age-team-negative", async () => {
@@ -1089,8 +1100,48 @@ try {
     const profileOk = profile.status === 200 && profile.title === "R5A 合成学习者" && profile.text.includes(showcaseState.title) && profile.text.includes("仅展示已获准公开的昵称与作品");
     const orgOk = org.status === 200 && org.title.includes("作品展厅") && org.text.includes(showcaseState.title);
     showcaseState.publishedVisible = worksOk && noNegatives && queryOk && detailOk && profileOk && orgOk;
-    const ok = showcaseState.draftSubmitted && showcaseState.publishedVisible;
-    record("R5A-A5-02-showcase-publish-public", ok, `works=${works.status}/${worksOk}; noNegativeLeaks=${noNegatives}; queryFilterEmpty=${queryOk}; detail=${detail.status}/${detailOk}; profile=${profile.status}/${profileOk}; org=${org.status}/${orgOk}`);
+    const detailEdited = detail.text.includes("编辑后");
+    const ok = showcaseState.draftSubmitted && showcaseState.publishedVisible && detailEdited;
+    record("R5A-A5-02-showcase-publish-public", ok, `works=${works.status}/${worksOk}; noNegativeLeaks=${noNegatives}; queryFilterEmpty=${queryOk}; detail=${detail.status}/${detailOk}; detailEdited=${detailEdited}; profile=${profile.status}/${profileOk}; org=${org.status}/${orgOk}`);
+  });
+
+  // R4-06A: growth overview shows work summary and links to the single Works Center; mobile layouts stay within viewport.
+  await step("R4-06A-A5-05-growth-works-summary", async () => {
+    const { context, page } = await openWorkspace(browser, "r5a_learner", "/workspace/growth");
+    await page.locator("#growth-works-title").waitFor({ timeout: 20000 });
+    await page.waitForFunction(
+      (title) => {
+        const section = document.querySelector('section[aria-labelledby="growth-works-title"]');
+        return Boolean(section && section.textContent.includes("已发布 1") && section.textContent.includes(title));
+      },
+      showcaseState.title,
+      { timeout: 20000 },
+    );
+    const worksSection = page.locator('section[aria-labelledby="growth-works-title"]');
+    const worksText = await worksSection.innerText();
+    const hasColumns = worksText.includes("精选作品") && worksText.includes("最近更新") && worksText.includes("待完善");
+    const hasWorksCenterLink = await worksSection.locator('a[href="/workspace/works"]').count() > 0;
+    const hasTabLink = await page.locator('nav.gr-tabs a[href="/workspace/works"]').count() > 0;
+    const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await page.screenshot({ path: path.join(evidenceDir, "005r5a-growth-works-desktop.png"), fullPage: true });
+    await page.goto("http://app.r5.portal.test:3010/workspace/works", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.locator(".wc-work-item", { hasText: showcaseState.title }).first().waitFor({ timeout: 20000 });
+    const worksCenterText = await page.locator("body").innerText();
+    const worksCenterOk = worksCenterText.includes("作品中心") && worksCenterText.includes("精选作品") && worksCenterText.includes("我的作品") && worksCenterText.includes(showcaseState.title);
+    await context.close();
+
+    const mobile = await openWorkspace(browser, "r5a_learner", "/workspace/growth", { width: 390, height: 844 });
+    await mobile.page.locator("#growth-works-title").waitFor({ timeout: 20000 });
+    await mobile.page.locator(".gr-works-grid").waitFor({ timeout: 20000 });
+    const mobileGrowthOverflow = await mobile.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await mobile.page.screenshot({ path: path.join(evidenceDir, "005r5a-growth-works-mobile.png"), fullPage: true });
+    await mobile.page.goto("http://app.r5.portal.test:3010/workspace/works", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await mobile.page.locator(".wc-work-item", { hasText: showcaseState.title }).first().waitFor({ timeout: 20000 });
+    const mobileWorksOverflow = await mobile.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await mobile.page.screenshot({ path: path.join(evidenceDir, "005r5a-works-center-mobile.png"), fullPage: true });
+    await mobile.context.close();
+    const ok = hasColumns && hasWorksCenterLink && hasTabLink && desktopOverflow <= 1 && worksCenterOk && mobileGrowthOverflow <= 1 && mobileWorksOverflow <= 1;
+    record("R4-06A-A5-05-growth-works-summary", ok, `overviewColumns=${hasColumns}; worksCenterLinks=${hasWorksCenterLink}/${hasTabLink}; desktopOverflow=${desktopOverflow}; worksCenter=${worksCenterOk}; mobileOverflow=${mobileGrowthOverflow}/${mobileWorksOverflow}`);
   });
 
   // A5-04: revoking the synthetic source grant hides listing, detail, profile, org and API; revocation is permanent.
@@ -1126,6 +1177,28 @@ try {
     showcaseState.revokedHidden = worksHidden && detailHidden && profileHidden && orgHidden && apiHidden;
     const ok = showcaseState.publishedVisible && showcaseState.revokedHidden && permanent;
     record("R5A-A5-04-revocation-recheck", ok, `revoked=${revokedState.adultGrantState}; worksHidden=${worksHidden}; detail404=${detailHidden}(${detail.status}); profile404=${profileHidden}(${profile.status}); orgHidden=${orgHidden}; apiHidden=${apiHidden}; restoreRemainsRevoked=${permanent}`);
+  });
+
+  // R4-06A: revoked grant does not show cached work title in growth summary.
+  await step("R4-06A-A5-06-revoked-growth-summary", async () => {
+    const { context, page } = await openWorkspace(browser, "r5a_learner", "/workspace/growth");
+    await page.locator("#growth-works-title").waitFor({ timeout: 20000 });
+    await page.waitForFunction(
+      () => {
+        const section = document.querySelector('section[aria-labelledby="growth-works-title"]');
+        return Boolean(section && section.textContent.includes("授权失效 1"));
+      },
+      null,
+      { timeout: 20000 },
+    );
+    const sectionText = await page.locator('section[aria-labelledby="growth-works-title"]').innerText();
+    const titleLeaked = sectionText.includes(showcaseState.title);
+    const emptyRevokedNotice = sectionText.includes("源授权失效") || sectionText.includes("授权失效");
+    const api = await browserFetch(page, "/api/me/growth/works");
+    const apiTitleLeaked = api.body.includes(showcaseState.title);
+    await context.close();
+    const ok = api.status === 200 && emptyRevokedNotice && !titleLeaked && !apiTitleLeaked;
+    record("R4-06A-A5-06-revoked-growth-summary", ok, `apiStatus=${api.status}; emptyNotice=${emptyRevokedNotice}; titleLeaked=${titleLeaked}; apiTitleLeaked=${apiTitleLeaked}`);
   });
 
   // A3-07: cross-scope and foreign-org access rejected in browser/API.

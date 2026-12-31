@@ -468,7 +468,7 @@ export function WorkspaceWorks({ csrfToken }: { csrfToken: string }) {
             </div>
             <label>
               已授权源作品
-              <select value={picked} onChange={(event) => setPicked(event.target.value)} required>
+              <select name="eligible" value={picked} onChange={(event) => setPicked(event.target.value)} required>
                 <option value="">{eligible.length ? "选择本人已获授权的成年作品" : "暂无可导入的已授权源作品"}</option>
                 {eligible.map((item) => (
                   <option key={`${item.ownerProduct}-${item.workId}-${item.revisionId}`} value={`${item.ownerProduct}::${item.workId}::${item.revisionId}`}>
@@ -661,7 +661,7 @@ export function WorkspaceWorks({ csrfToken }: { csrfToken: string }) {
               const canWithdraw = item.state !== "withdrawn";
               const busyHere = busy.endsWith(`-${item.listingId}`);
               return (
-                <li className="wc-work-item" key={item.listingId}>
+                <li className="wc-work-item" key={item.listingId} data-state={item.state} data-slug={item.slug}>
                   <div className="wc-card-head">
                     <div>
                       <h3>{item.title}</h3>

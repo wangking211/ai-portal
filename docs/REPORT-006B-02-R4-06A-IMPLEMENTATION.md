@@ -25,6 +25,7 @@
   - 导出 `showcase_lifecycle_events`：仅从 Portal `audit_events` 联表当前作者自己的 listing，投影 `showcase_draft/update/submit/approved/rejected/published/withdraw` 生命周期事件；不复制源作品正文/授权引用/审核人。
 - `src/ai_portal/portal_app.py`
   - 成长总览和成长时间线在 `AI_PORTAL_SHOWCASE_ENABLED` 开启时合并上述 Portal 作品生命周期事件；关闭时不读取 Showcase。
+  - 新增成长行动资源绑定 BFF：`GET/POST /api/me/growth/actions/{action_id}/bindings`，透传 Career CP-GROWTH 绑定的 `Idempotency-Key`、CSRF 与 scope 校验；不修改 Career 证据/绑定权威数据。
   - 修复成长时间线中目标/计划/行动/证据详情的中文占位符乱码。
 - `src/ai_portal/showcase_source.py`
   - 将 `recruitment_share` 纳入显式 `PURPOSES` 常量，维持五种用途独立；公开 Showcase 仍只接受 `public_showcase`，`commercial` 在公开校验中继续拒绝。
@@ -44,23 +45,28 @@
 - `frontend/components/WorkspaceGrowth.tsx`
   - 成长总览新增「作品成果」模块：加载 `/api/me/growth/works`，展示状态摘要、精选/最近/待完善三列与「查看作品中心」；来源关闭/不可用时显示诚实状态且不展示缓存。
   - 成长页签加入「作品中心」链接；时间线来源筛选加入作品中心，事件徽标标明“Portal 审计记录”。
+  - 在已生效计划的行动卡片中加入「引用作品（source_ref）」：只列出当前作者已发布且来源可回源核验的 work listing，经用户显式确认后调用 Career binding API（`provider=MANUAL`、`confirmed=true`，保存 `portal-work:{listingId}:revision:{revisionId}`）。界面明确标注这是人工确认引用，`verification=USER_CONFIRMED`，**不代表外部来源验证或能力证据**；真实 AICourse/Career provider 事件绑定仍保持 `BLOCKED_REAL_SOURCE`。
 - `frontend/lib/works.ts`（新文件，供作品页与成长总览共享）
   - 作品/导入/摘要类型、状态/分类/来源/用途/来源状态中文标签与时间格式化。
 - `frontend/lib/growth.ts`
   - 时间线来源名称补充 `works: 作品中心`。
 - `frontend/lib/proxy.ts`
-  - 代理白名单新增 `PATCH /api/workspace/works/{uuid}`；沿用 `If-Match`/`Idempotency-Key` 透传。
+  - 代理白名单新增 `PATCH /api/workspace/works/{uuid}` 与 `POST /api/me/growth/actions/{uuid}/bindings`；沿用 `If-Match`/`Idempotency-Key` 透传。
 - `frontend/app/workspace/page.tsx`、`services/page.tsx`、`growth/page.tsx`
   - 底部导航统一使用「作品中心」；移除工作台重复的“我的学习/我的成果”双入口歧义。
 - `frontend/app/globals.css`
-  - 新增 `.wc-*` 作品中心与 `.gr-works-*` 成长作品摘要样式，包含 1023px/600px 响应式单列与焦点可见样式。
+  - 新增 `.wc-*` 作品中心与 `.gr-works-*` 成长作品摘要样式，包含 1023px/600px 响应式单列与焦点可见样式；补充行动作品引用的复选框/下拉样式。
+- `scripts/e2e_005r5a.mjs`
+  - 同步升级隔离 fixture 浏览器测试到新作品中心（导入前核验、创建草稿、编辑摘要/分类、提交审核、运营发布、公开展示、撤回/撤权 hidden）。
+  - 新增成长总览「作品成果」桌面/移动检查（无横向溢出、精选/最近/待完善、作品中心入口）与 grant 撤销后成长摘要不泄露旧作品标题检查。
+  - 证据输出：`evidence/005r5a-*.png`、`evidence/005r5a-e2e-results.json`、`evidence/scan-summary-005r5a.json`（均为测试 fixture，不代表真实源）。
 
 ### 1.3 明确的未实现/边界
 
 - **真实 AICourse 源**：`ai-course` 仓库未发现任务包建议的 `/internal/v1/showcase/eligible-works` 等接口；现有 Portal HTTP adapter 路径仍为 `/internal/innovation/v1/*`，仅作为未验证契约，保持 `BLOCKED_REAL_SOURCE`。
 - **DeepTutor / Reading Intelligence / Content Intelligence / 外部链接**：无服务间最小投影契约，页面只展示“未接入”，不导入、不伪造。
 - **导师分配/跨机构访问**：现有 Showcase 只实现作者/租户/机构/运营边界；导师按分配关系访问仍 `BLOCKED_REAL_SOURCE`。
-- **完整 Phase 3 证据/任务绑定**：CP-GROWTH 有 `resource_ref` 与证据投影契约，但 AICourse 授权 grant/binding 真实联调未做；本轮只投影 Portal 自己的作品生命周期事件。
+- **完整 Phase 3 证据/任务绑定**：CP-GROWTH 有 `resource_ref` 与证据投影契约；本轮已接通行动 `MANUAL` 人工确认作品引用（只保存 `portal-work:{listingId}:revision:{revisionId}`，`USER_CONFIRMED`），但不把它当作来源验证或能力证据。AICourse 授权 grant/binding/真实证据事件联调未做，仍为 `BLOCKED_REAL_SOURCE`。
 - **未做**：真实浏览器 PC/Mobile 截图套件、真实源联调、生产部署、生产迁移、生产 flag 开启、Robot 商品/订单联调、ADR-003 批准。
 
 ## 2. 验证记录
@@ -71,12 +77,13 @@
 |---|---|---|
 | R4-06A 专项 | `python -m pytest tests/test_r406a_works_center.py -q` | **3 passed** |
 | Showcase/成长/工作台回归 | `python -m pytest tests/test_r406a_works_center.py tests/test_r406_growth.py tests/test_006a_showcase.py tests/test_innovation_ap01.py tests/test_005.py tests/test_006b01r3a_b02b1.py tests/test_006b01r3a_b02b2b1.py tests/test_r402_visual_contract.py tests/test_r404_sso_workspace.py tests/test_r405_my_services.py -q` | **55 passed** |
-| Portal 全量回归 | `python -m pytest -q` | **429 passed, 5 skipped, 61 subtests passed**（本地 test 环境） |
+| Portal 全量回归（Phase 1 提交 `fb600ff` 后） | `python -m pytest -q` | **429 passed, 5 skipped, 61 subtests passed**（本地 test 环境） |
 | 前端类型 | `npm run typecheck` | 通过 |
 | 前端构建 | `npm run build` | 通过；路由包含 `/workspace`、`/workspace/growth`、`/workspace/services`、`/workspace/works`、`/works`、`/works/[slug]` 等 |
+| 隔离 fixture 浏览器 E2E（含 R4-06A） | `AI_PORTAL_E2E_SCRIPT=e2e_005r5a.mjs AI_PORTAL_E2E_SKIP_BUILD=1 python scripts/run_e2e.py` | **21 PASS_FIXTURE + 128 路由矩阵通过 + evidence scan passed（exit 0）**；输出 `005r5a-growth-works-desktop.png`、`005r5a-growth-works-mobile.png`、`005r5a-works-center-mobile.png` 等；fixture 不等同真实源 |
 | 真实 AICourse HTTP 联调 | 隔离环境未提供 | **BLOCKED_REAL_SOURCE** |
-| 真实浏览器 360/390/430/1440 截图与走查 | 未执行 | **NOT_RUN** |
-| 真实源授权撤销/超时 E2E | 仅 Memory fixture 验证 | **NOT_RUN**（fixture 不等同真实） |
+| 真实浏览器 360/390/430/1440 各视口与用户走查 | 隔离 fixture 已完成作品中心/成长总览 1440 与 390；真实走查未执行 | **PARTIAL_FIXTURE**（remainder NOT_RUN） |
+| 真实源授权撤销/超时 E2E | 隔离 fixture 已覆盖撤权后公共页/成长摘要隐藏与 503 无缓存；真实源未联调 | **PARTIAL_FIXTURE / NOT_RUN（真实）** |
 
 ## 3. 验收矩阵
 
