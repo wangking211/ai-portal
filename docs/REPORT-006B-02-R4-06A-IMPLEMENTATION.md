@@ -72,7 +72,7 @@
     - 要求 `SHOWCASE_SOURCE_ENABLED`（默认关闭）、`AI_PORTAL_SHOWCASE_SERVICE_TOKEN` Bearer 与 `X-Portal-Audience: ai-course`；返回原始 JSON 且 `Cache-Control: no-store`，不信任浏览器 Cookie。
   - 作者 grant API（AICourse 会话认证）：`GET/POST /api/showcase/grants`、`POST /api/showcase/grants/{grantId}/revoke`；创建前校验作业归属/租户、已批改（`graded` + `gradedById`）、`IdentityLink` active、组织成员成年生日（`>=18`）；团队/未知年龄/缺 link/未批改 fail closed；撤销幂等并递增 version，使 Portal 固定版本失效。
   - 真实 PostgreSQL 16（隔离临时实例）验证：baseline + 新迁移、双租户/双机构隔离、真实 route handler 输出与撤权；未运行生产迁移或真实 Portal HTTP 部署链条。
-- **Portal ↔ AICourse 真实进程 HTTP 联调 / JOINT-01**：源端已实现并有隔离 PG 路由测试，但尚未在隔离环境同时启动 Portal、Auth、AICourse 做 live HTTP E2E；AICourse 作者 grant UI、团队成员逐人授权 UI、预览媒体审批/公开主页绑定未实现，仍为 `PARTIAL_FIXTURE` / `NOT_RUN`。
+- **Portal ↔ AICourse HTTP 联调 / JOINT-01**：已完成隔离 loopback HTTP 联调：Portal `HttpShowcaseSource` 真实调用 AICourse route handler（真实 `NextRequest/NextResponse` + 隔离 PG16），完成 workspace eligible → 创建 listing → 提交/审核/发布 → 公开读取；随后将 grant 撤权后公开详情 404、列表隐藏、workspace `sourceStatus=DENIED`、成长摘要 `source_denied=1` 且无旧标题。尚未在完整 Next 生产构建 + staging 双租户/双机构 + Portal/Auth/AICourse 独立进程链路跑 JOINT-01；AICourse 作者 grant UI、团队成员逐人授权 UI、预览媒体审批/公开主页绑定未实现，整体仍为 `PARTIAL_FIXTURE`，真实 staging Gate 保持 `NOT_RUN`。
 - **DeepTutor / Reading Intelligence / Content Intelligence / 外部链接**：无服务间最小投影契约，页面只展示“未接入”，不导入、不伪造。
 - **导师分配/跨机构访问**：现有 Showcase 只实现作者/租户/机构/运营边界；导师按分配关系访问仍 `BLOCKED_REAL_SOURCE`。
 - **完整 Phase 3 证据/任务绑定**：CP-GROWTH 有 `resource_ref` 与证据投影契约；本轮已接通行动 `MANUAL` 人工确认作品引用（只保存 `portal-work:{listingId}:revision:{revisionId}`，`USER_CONFIRMED`），但不把它当作来源验证或能力证据。AICourse→Career 真实 provider 绑定/证据事件联调未做，仍为 `BLOCKED_REAL_SOURCE`。
@@ -93,7 +93,8 @@
 | AICourse showcase source 单元/契约测试（`f769913`） | `vitest run apps/pc/src/services/__tests__/showcase-source.service.test.ts apps/pc/src/services/__tests__/showcase-source.integration.test.ts`（隔离 PG 环境变量） | **8 passed**（含 7 个服务/路由测试 + 1 个真实 PG 集成测试） |
 | AICourse 真实 PG 隔离集成（`f769913`） | embedded PostgreSQL 16 + 临时库 `ai_course_test_r406a` + `SHOWCASE_INTEGRATION_GUARD=isolated-test` | 通过：baseline + 迁移、双租户/双机构、grant 创建/解析/列表/撤权、真实 Next route handler；随后销毁临时目录 |
 | AICourse 类型/迁移检查（`f769913`） | `tsc -p apps/pc/tsconfig.json --noEmit`、`prisma validate`、`check-migration-manifest`、`check-baseline`、eslint 新文件 | 全部通过；manifest 71 migrations，baseline 与 schema 一致 |
-| 真实 Portal↔AICourse HTTP 联调 / JOINT-01 | 源端路由已在隔离 PG 验证；尚未同时启动 Portal/Auth/AICourse | **PARTIAL_FIXTURE / NOT_RUN（live HTTP）** |
+| Portal↔AICourse 隔离 loopback HTTP 联调 | Portal `HttpShowcaseSource` → 真实 AICourse route handler（loopback HTTP + 隔离 PG16）：eligible、创建/审核/发布、公开读取、撤权后 404/列表隐藏/workspace DENIED/growth source_denied=1 | **PASS_FIXTURE**（非完整 Next 构建/staging） |
+| 生产级 JOINT-01 双租户/双机构 staging 联调 | 尚未启动 Portal/Auth/AICourse 独立部署进程链路与 ADR/安全评审 | **NOT_RUN / BLOCKED** |
 | 真实浏览器 360/390/430/1440 各视口与用户走查 | 隔离 fixture 已完成作品中心/成长总览 1440 与 390；真实走查未执行 | **PARTIAL_FIXTURE**（remainder NOT_RUN） |
 | 真实源授权撤销/超时 E2E | 隔离 fixture 与 AICourse 隔离 PG 已覆盖撤权后隐藏/拒绝；真实 live HTTP 未联调 | **PARTIAL_FIXTURE / NOT_RUN（真实）** |
 
@@ -103,7 +104,7 @@
 
 ## 4. 上线前剩余门禁
 
-1. 在隔离环境启动 Portal + Auth + AICourse（`SHOWCASE_SOURCE_ENABLED=true`、Portal `AI_PORTAL_SHOWCASE_ENABLED=true` 与 `AI_PORTAL_SHOWCASE_COURSE_BASE`/service token），完成真实 live HTTP E2E / JOINT-01 双租户双机构测试；补齐 AICourse 作者 grant UI、团队成员逐人授权 UI、预览媒体与公开主页绑定。
+1. 在隔离环境启动完整 Next 构建的 Portal + Auth + AICourse 独立进程（`SHOWCASE_SOURCE_ENABLED=true`、Portal `AI_PORTAL_SHOWCASE_ENABLED=true` 与 `AI_PORTAL_SHOWCASE_COURSE_BASE`/service token），完成 staging 级 JOINT-01 双租户双机构测试（当前仅完成 loopback HTTP route handler 联调）；补齐 AICourse 作者 grant UI、团队成员逐人授权 UI、预览媒体与公开主页绑定。
 2. ADR-003 批准、安全负责人评审、真实租户/机构/导师分配测试；生产 `AI_PORTAL_SHOWCASE_ENABLED` 与服务端 flag 保持关闭直到门禁通过。
 3. 真实 staging 浏览器 E2E 与 360/430/768 单独视口截图、用户走查；真实 AICourse→Career provider 证据引用与任务绑定验证。
 4. 确认生产部署/迁移需另行明确授权，本任务未执行 Portal 或 AICourse 生产部署/生产迁移。
