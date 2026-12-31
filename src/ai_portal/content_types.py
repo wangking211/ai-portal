@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Any
 
 from .consult import validate_faq, validate_rule
-from .content_schema import ID_RE, validate_locale
+from .content_schema import ID_RE, normalize_route, validate_locale
 from .sanitize import sanitize_text
 
 ENTITY_TYPES = {
     "product", "course", "program", "faculty_role", "faculty_profile", "project_template",
     # Unified content envelope: FAQ and deterministic consultation rules are registered content
     # types stored in the existing content_entity/revision/binding/release tables (no new tables).
-    "faq", "consult_rule",
+    "faq", "consult_rule", "service_offer",
 }
 ENTITY_STATES = {"draft", "submitted", "approved", "published", "withdrawn", "archived"}
 AVAILABILITY = {"planned", "reviewing", "available", "unavailable", "retired"}
@@ -27,6 +28,7 @@ OVERRIDE_FIELDS = {
     "project_template": {"brief"},
     "faq": set(),
     "consult_rule": set(),
+    "service_offer": {"summary"},
 }
 
 
@@ -83,6 +85,8 @@ def validate_typed_payload(entity_type: str, payload: dict[str, Any], *, allow_v
         return _faculty_profile(payload, allow_verified=allow_verified)
     if entity_type == "faq":
         return _faq_record(payload)
+    if entity_type == "service_offer":
+        return _service_offer(payload)
     if entity_type == "consult_rule":
         return _consult_rule_record(payload)
     if entity_type == "article":
@@ -367,6 +371,139 @@ def _faculty_profile(payload: dict[str, Any], *, allow_verified: bool = False) -
         "aiTeacherRef": payload.get("aiTeacherRef"),
         "courseRevision": payload.get("courseRevision"),
         "knowledgeRevision": payload.get("knowledgeRevision"),
+    }
+
+
+SERVICE_OFFER_FIELDS = {
+    "id", "slug", "title", "summary", "audience", "durationText", "format",
+    "outcomes", "learningPath", "modules", "deliverables", "serviceComponents",
+    "prerequisites", "consultHref", "offerRef", "offerVersion", "purchaseMode",
+}
+_SERVICE_PRODUCT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_SERVICE_COMPONENT_TYPE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_SERVICE_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+
+
+def _service_internal_href(value: Any, field: str) -> str:
+    href = _text(value or "/contact", field, max_length=200, required=True)
+    try:
+        if normalize_route(href) != href:
+            raise ValueError("not normalized")
+    except ValueError as exc:
+        raise ValueError(f"{field} invalid") from exc
+    return href
+
+
+def _service_learning_path(value: Any) -> list[dict[str, str]]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 16:
+        raise ValueError("learningPath invalid")
+    items: list[dict[str, str]] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            raise ValueError(f"learningPath[{index}] invalid")
+        extra = set(item) - {"stage", "title", "summary"}
+        if extra:
+            raise ValueError(f"learningPath[{index}] invalid fields")
+        entry = {
+            "stage": _text(item.get("stage") or "", f"learningPath[{index}].stage", max_length=60),
+            "title": _text(item.get("title"), f"learningPath[{index}].title", max_length=120, required=True),
+            "summary": _text(item.get("summary"), f"learningPath[{index}].summary", max_length=400, required=True),
+        }
+        items.append(entry)
+    return items
+
+
+def _service_modules(value: Any) -> list[dict[str, str]]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 24:
+        raise ValueError("modules invalid")
+    items: list[dict[str, str]] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            raise ValueError(f"modules[{index}] invalid")
+        extra = set(item) - {"title", "summary"}
+        if extra:
+            raise ValueError(f"modules[{index}] invalid fields")
+        items.append(
+            {
+                "title": _text(item.get("title"), f"modules[{index}].title", max_length=160, required=True),
+                "summary": _text(item.get("summary"), f"modules[{index}].summary", max_length=500, required=True),
+            }
+        )
+    return items
+
+
+def _service_components(value: Any) -> list[dict[str, str]]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 12:
+        raise ValueError("serviceComponents invalid")
+    items: list[dict[str, str]] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            raise ValueError(f"serviceComponents[{index}] invalid")
+        extra = set(item) - {"product", "componentType", "title", "summary"}
+        if extra:
+            raise ValueError(f"serviceComponents[{index}] invalid fields")
+        product = _text(item.get("product"), f"serviceComponents[{index}].product", max_length=64, required=True)
+        if not _SERVICE_PRODUCT_RE.fullmatch(product):
+            raise ValueError(f"serviceComponents[{index}].product invalid")
+        component_type = _text(item.get("componentType"), f"serviceComponents[{index}].componentType", max_length=64, required=True)
+        if not _SERVICE_COMPONENT_TYPE_RE.fullmatch(component_type):
+            raise ValueError(f"serviceComponents[{index}].componentType invalid")
+        items.append(
+            {
+                "product": product,
+                "componentType": component_type,
+                "title": _text(item.get("title"), f"serviceComponents[{index}].title", max_length=160, required=True),
+                "summary": _text(item.get("summary"), f"serviceComponents[{index}].summary", max_length=400, required=True),
+            }
+        )
+    return items
+
+
+def _service_offer(payload: dict[str, Any]) -> dict[str, Any]:
+    """Configurable service display content only.
+
+    Price, payment, order, checkout, entitlement and grant fields are
+    deliberately not part of this CMS type; those remain authoritative in
+    AICourse and future integration modules.
+    """
+    unknown = set(payload) - SERVICE_OFFER_FIELDS
+    if unknown:
+        raise ValueError(f"unsupported service offer fields: {sorted(unknown)}")
+    if payload.get("purchaseMode") not in {None, "consult_only"}:
+        raise ValueError("service offer purchaseMode must be consult_only")
+    slug = _text(payload.get("slug"), "slug", max_length=64, required=True)
+    if not ID_RE.fullmatch(slug):
+        raise ValueError("invalid slug")
+    offer_ref = _text(payload.get("offerRef") or "", "offerRef", max_length=128)
+    if offer_ref and not _SERVICE_REF_RE.fullmatch(offer_ref):
+        raise ValueError("offerRef invalid")
+    offer_version = _text(payload.get("offerVersion") or "", "offerVersion", max_length=64)
+    if offer_version and not offer_ref:
+        raise ValueError("offerVersion requires offerRef")
+    return {
+        "id": _text(payload.get("id"), "id", max_length=64, required=True),
+        "slug": slug,
+        "title": _text(payload.get("title"), "title", max_length=160, required=True),
+        "summary": _text(payload.get("summary"), "summary", max_length=800, required=True),
+        "audience": _text(payload.get("audience"), "audience", max_length=240, required=True),
+        "durationText": _text(payload.get("durationText") or "", "durationText", max_length=80),
+        "format": _text(payload.get("format") or "", "format", max_length=80),
+        "outcomes": _text_list(payload.get("outcomes"), "outcomes", max_items=12, max_length=240),
+        "learningPath": _service_learning_path(payload.get("learningPath")),
+        "modules": _service_modules(payload.get("modules")),
+        "deliverables": _text_list(payload.get("deliverables"), "deliverables", max_items=12, max_length=240),
+        "serviceComponents": _service_components(payload.get("serviceComponents")),
+        "prerequisites": _text(payload.get("prerequisites") or "", "prerequisites", max_length=300),
+        "consultHref": _service_internal_href(payload.get("consultHref"), "consultHref"),
+        "offerRef": offer_ref or None,
+        "offerVersion": offer_version or None,
+        "purchaseMode": "consult_only",
     }
 
 

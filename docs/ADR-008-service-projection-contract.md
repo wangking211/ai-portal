@@ -60,9 +60,19 @@ source 返回必须包含匹配的 `scope`、`sourceVersion`、`services` 列表
 - 只读展示；页面明确声明价格、订单、支付、退款与权益以 AICourse/产品为准。
 - 新增移动端网格/键盘焦点样式；未运行真实 R4-05 浏览器 360/390/430/1440 验收。
 
+## 5. 可配置服务套餐内容类型（本轮增量）
+
+Portal CMS 新增内置 `service_offer` 类型，支持运营管理员配置服务详情展示，但不做价格/订单：
+
+- 字段：`id`、`slug`、`title`、`summary`、`audience`、`durationText`、`format`、`prerequisites`、`outcomes`、`learningPath`、`modules`、`deliverables`、`serviceComponents`、`consultHref`、可选 `offerRef`/`offerVersion`、固定 `purchaseMode=consult_only`。
+- 严格校验：`price`、`amount`、`currency`、`orderId`、`checkoutUrl`、`payment`、`entitlement`、`grant` 等未知/财务/权益字段直接 422；`consultHref` 仅允许规范化站内路径；`serviceComponents.product`/`componentType` 限定格式。
+- 复用现有 CMS 信封/草稿/审核/发布/回滚/站点绑定流程；`/admin/content` 自动出现“服务套餐”Tab（`EntityEditor` 提供基本、路径交付、服务组成、来源边界分区）。
+- 公开投影：`/services`、`/services/{slug}`、`/api/public/content/services[/{slug}]`，仅输出审核发布且绑定当前站点的白名单字段；`offerRef`/`offerVersion` 与任何未来内部映射不公开；未绑定站点 404/空列表。
+- 页面展示服务组成、学习路径、内容大纲、交付标准与咨询入口，并明确“不提供在线价格、下单或权益配置”；未来对接 AICourse/其他交易履约模块时，价格、订单、支付、退款、权益仍由权威模块提供。
+
 ## 2. 未包含/真实阻塞（不得用本 ADR 冒充）
 
-- T01 正式服务目录/CMS `service_offer` 内容类型与 AICourse 正式 offer 版本：未做；无真实 offer/SKU/sourceRef/价格/审批，示例 `offers.example.json` 未导入 runtime。
+- T01 正式服务目录与 AICourse 正式 offer 版本：未做真实 offer/SKU/sourceRef/价格/审批；Portal 仅提供可配置展示类型和可选 `offerRef`/`offerVersion` 字段，示例 `offers.example.json` 未导入 runtime。价格/订单/支付相关能力本轮按用户决策暂不实现，未来对接权威模块。
 - T02 真实报价/幂等下单/沙箱支付/回调签名与并发 fence：未做（AICourse 无 git 基线，不能安全改动与回滚）。
 - T03 多组件履约/撤权/outbox/retry/dead-letter/reconcile：未做；DeepTutor 无真实服务 grant/usage/revoke 契约。
 - T05 真实退款分配/撤来源/运营审批：未做；仅有只读异常投影 API。

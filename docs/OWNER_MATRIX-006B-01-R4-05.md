@@ -43,3 +43,11 @@ R4-03 完成情况：工作区内未找到 R4-03 已合并/已实测的完成证
 2. **DeepTutor / Assessment / Career / RI / MindOS / AITalent 尚未提供可验证的服务授权契约**；不能为未确认组件显示 active 或开放购买。
 3. **不新增 Portal 交易/订单/履约表**：本轮无 Portal SQL 迁移（保持 25 个 migration，最后 `023_portal.sql`）；未来必要 schema 最小增量应落在 AICourse 既有模型/通用履约记录，且先解决 AICourse 无 git 基线与 owner/PR 流程。
 4. **真实 Gate 仍 BLOCKED**：无真实 offer/SKU 映射、无定价/条款/退款审批、无真实 AICourse/DeepTutor staging 与 sandbox 支付证据、无真实 R4-04 SSO/组织隔离验收；不得宣告 A01–A22 通过。
+
+## 5. 本轮可配置能力增量（不含价格/订单）
+
+- Portal CMS 新增内置内容类型 `service_offer`（“服务套餐”）：管理员在 `/admin/content` 的“服务套餐”Tab 配置服务名称、摘要、适用对象、周期、交付方式、先修要求、预期成果、学习路径、内容大纲、交付标准、服务组成、咨询入口及可选的 `offerRef`/`offerVersion`。
+- `service_offer` **明确禁止** price/amount/currency/orderId/checkoutUrl/payment/entitlement/grant 等字段（未知字段 422），固定 `purchaseMode=consult_only`；CMS 只保存展示投影，不保存价格/订单/权益。
+- 公开页面通过既有统一 CMS 发布/回滚、站点绑定与多语言机制输出：`/services` 列表、`/services/{slug}` 详情、`/api/public/content/services[/{slug}]`；未绑定站点不可见，`offerRef`/`offerVersion` 等内部引用不进入公开 payload。
+- 详情页明确告知“不提供在线价格、下单或权益配置”，咨询入口仅接受站内路径；未来对接 AICourse 等交易/履约模块时再以权威字段映射，不在 CMS 内伪造成交或授权。
+- 价格、订单、支付、退款、履约仍由 AICourse/未来权威模块负责，本轮未实现、未测试真实交易。

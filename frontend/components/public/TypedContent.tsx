@@ -59,6 +59,7 @@ function TypedBody({ typed, locale, youthGate }: { typed: TypedPayload; locale: 
   if (typed.kind === "project_template") return <ProjectDetail typed={typed} locale={locale} />;
   if (typed.kind === "faq") return <FaqDetail typed={typed} locale={locale} />;
   if (typed.kind === "article") return <ArticleDetail typed={typed} locale={locale} />;
+  if (typed.kind === "service_offer") return <ServiceOfferDetail typed={typed} locale={locale} />;
   return <FacultyDetail typed={typed} locale={locale} />;
 }
 
@@ -132,7 +133,9 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
                 ? "产品目录"
                 : typed.kind === "project_list"
                   ? "项目模板"
-                  : "课程目录"}
+                  : typed.kind === "service_offer_list"
+                    ? "服务套餐"
+                    : "课程目录"}
         </h1>
         {faculty ? <p className="typed-pending">师资安排待确认。当前仅展示角色职责，不展示未经授权的姓名、头像或资历。</p> : null}
         <form className="typed-filters" onSubmit={(event) => event.preventDefault()} role="search" aria-label="目录筛选">
@@ -231,7 +234,13 @@ function TypedDirectory({ typed, locale }: { typed: TypedPayload; locale: string
                   <p className="typed-meta">
                     {item.aiLabeled ? "AI 导师 · " : ""}
                     {item.hours ? `${item.hours} 学时 · ` : ""}
-                    {item.availability === "available" ? "可咨询开班" : "规划中"}
+                    {typed.kind === "service_offer_list"
+                      ? item.availability === "available"
+                        ? "可咨询"
+                        : "待审核 / 规划中"
+                      : item.availability === "available"
+                        ? "可咨询开班"
+                        : "规划中"}
                   </p>
                   <h2>{item.title}</h2>
                   <p>{item.summary}</p>
@@ -658,6 +667,118 @@ function ArticleDetail({ typed, locale }: { typed: TypedPayload; locale: string 
         }
         return null;
       })}
+    </article>
+  );
+}
+
+type ServiceOfferPath = { stage?: string; title: string; summary: string };
+type ServiceOfferModule = { title: string; summary: string };
+type ServiceOfferComponent = { product: string; componentType: string; title: string; summary: string };
+
+function ServiceOfferDetail({ typed, locale }: { typed: TypedPayload; locale: string }) {
+  const item = typed.item!;
+  const payload = item.payload;
+  const outcomes = textList(payload.outcomes);
+  const deliverables = textList(payload.deliverables);
+  const learningPath = Array.isArray(payload.learningPath) ? (payload.learningPath as ServiceOfferPath[]) : [];
+  const modules = Array.isArray(payload.modules) ? (payload.modules as ServiceOfferModule[]) : [];
+  const components = Array.isArray(payload.serviceComponents) ? (payload.serviceComponents as ServiceOfferComponent[]) : [];
+  const consultHref =
+    typeof payload.consultHref === "string" && payload.consultHref.startsWith("/") && !payload.consultHref.startsWith("//")
+      ? payload.consultHref
+      : "/contact";
+  return (
+    <article className="typed-detail service-offer-detail">
+      <section className="site-section">
+        <div className="site-wrap typed-detail-grid">
+          <div>
+            <p className="typed-kicker">
+              服务套餐
+              {payload.durationText ? ` · ${String(payload.durationText)}` : ""}
+              {payload.format ? ` · ${String(payload.format)}` : ""}
+            </p>
+            <h1>{item.title}</h1>
+            <p>{String(payload.summary || item.summary)}</p>
+            <Facts
+              rows={[
+                ["适用对象", payload.audience],
+                ["先修 / 基础", payload.prerequisites],
+                ["交付方式", payload.format],
+                ["开放方式", payload.purchaseMode === "consult_only" ? "仅展示与服务咨询（不含价格、订单或权益配置）" : "以官方渠道为准"],
+              ]}
+            />
+            {components.length ? (
+              <>
+                <h2>服务组成</h2>
+                <ul className="typed-grid">
+                  {components.map((component) => (
+                    <li className="typed-card" key={`${component.product}-${component.componentType}-${component.title}`}>
+                      <p className="typed-meta">
+                        {component.product} · {component.componentType}
+                      </p>
+                      <h3>{component.title}</h3>
+                      <p>{component.summary}</p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {outcomes.length ? (
+              <>
+                <h2>预期成果</h2>
+                <ul>
+                  {outcomes.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {learningPath.length ? (
+              <>
+                <h2>学习路径</h2>
+                <ol className="typed-timeline">
+                  {learningPath.map((entry, index) => (
+                    <li key={`${entry.title}-${index}`}>
+                      <strong>{entry.stage ? `${entry.stage} · ` : ""}{entry.title}</strong>
+                      <p>{entry.summary}</p>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : null}
+            {modules.length ? (
+              <>
+                <h2>内容大纲</h2>
+                <div className="typed-modules">
+                  {modules.map((module, index) => (
+                    <details key={`${module.title}-${index}`}>
+                      <summary>{module.title}</summary>
+                      <p>{module.summary}</p>
+                    </details>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            {deliverables.length ? (
+              <>
+                <h2>交付标准</h2>
+                <ul>
+                  {deliverables.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+          <aside className="typed-aside">
+            <h2>咨询与开通</h2>
+            <p>本页仅展示已审核发布的服务内容与交付说明，不展示或配置价格、订单、支付、退款与权益。正式价格、开班或服务安排以官方权威渠道为准。</p>
+            <OutLink className="site-btn typed-cta" href={consultHref} locale={locale}>
+              咨询服务安排
+            </OutLink>
+          </aside>
+        </div>
+      </section>
     </article>
   );
 }

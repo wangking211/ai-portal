@@ -96,6 +96,13 @@ CONTENT_TYPES: dict[str, dict[str, Any]] = {
         "renderKey": None,
         "internalOnly": True,
     },
+    "service_offer": {
+        "label": "服务套餐",
+        "description": "可配置服务详情展示（内容、对象、学习路径、课程大纲、交付标准、咨询入口）；不含价格、订单、支付或权益字段，正式交易由 AICourse 等权威模块负责。",
+        "publicPath": "/services/{slug}",
+        "overrides": sorted(content_types.OVERRIDE_FIELDS["service_offer"]),
+        "renderKey": "service-offer-detail",
+    },
 }
 
 ARTICLE_METADATA: dict[str, Any] = {

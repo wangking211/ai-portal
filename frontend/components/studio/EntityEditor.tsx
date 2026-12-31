@@ -48,6 +48,12 @@ const TABS: Record<string, Tab[]> = {
     { id: "basic", label: "规则基础" },
     { id: "refs", label: "候选与排除" },
   ],
+  service_offer: [
+    { id: "basic", label: "基本与服务对象" },
+    { id: "delivery", label: "路径与交付" },
+    { id: "components", label: "服务组成" },
+    { id: "source", label: "来源与边界" },
+  ],
   article: [
     { id: "basic", label: "文章基础" },
     { id: "blocks", label: "内容组件" },
@@ -63,6 +69,7 @@ const REQUIRED: Record<string, string[]> = {
   project_template: ["title", "brief"],
   faq: ["question", "approvedAnswer", "approvedAt", "expiry", "reviewStatus"],
   consult_rule: ["title", "version", "goal"],
+  service_offer: ["title", "summary", "audience"],
   article: ["title", "summary"],
 };
 
@@ -92,6 +99,9 @@ function normalize(type: string, draft: Draft): Draft {
   if (type === "product" && Array.isArray(next.features)) {
     next.features = (next.features as Feature[]).filter((item) => item.text.trim());
   }
+  if (type === "service_offer") {
+    for (const key of ["outcomes", "deliverables"]) if (key in next) next[key] = cleanList(next[key]);
+  }
   return next;
 }
 
@@ -112,6 +122,14 @@ function validate(type: string, draft: Draft): string[] {
   if (type === "consult_rule") {
     if (!Array.isArray(draft.audience) || !draft.audience.length) errors.push("受众必须为非空 JSON 数组");
     if (!Array.isArray(draft.publishedEntityRefs) || !draft.publishedEntityRefs.length) errors.push("至少一个已发布候选引用");
+  }
+  if (type === "service_offer") {
+    const components = draft.serviceComponents;
+    if (!Array.isArray(components) || !components.length) errors.push("至少配置一个服务组成");
+    if (!Array.isArray(draft.learningPath)) errors.push("学习路径必须为 JSON 数组");
+    if (!Array.isArray(draft.modules)) errors.push("内容大纲必须为 JSON 数组");
+    const href = str(draft.consultHref).trim() || "/contact";
+    if (!href.startsWith("/") || href.startsWith("//") || href !== href.trim()) errors.push("咨询入口必须为站内相对路径（例如 /contact）");
   }
   if (type === "article") {
     if (!draft.seo || typeof draft.seo !== "object") errors.push("SEO 必须为 JSON 对象");
@@ -506,6 +524,53 @@ export function EntityEditor({
           <JsonField key="publishedEntityRefs" label="已发布候选引用（JSON：entityId / revision）" value={draft.publishedEntityRefs ?? []} onChange={set("publishedEntityRefs")} disabled={readOnly} />,
           <JsonField key="exclusions" label="排除项（JSON 数组，可空）" value={draft.exclusions ?? []} onChange={set("exclusions")} disabled={readOnly} />,
           <p key="note" className="muted">规则仅从已发布候选选择并返回 consultOnly，不承诺费用/班期/录取；发布后由公开咨询 API 使用。</p>,
+        ];
+      case "service_offer:basic":
+        return [
+          text("title", "服务名称", { maxLength: 160 }),
+          text("summary", "服务摘要", { multiline: true, maxLength: 800 }),
+          text("audience", "适用对象", { maxLength: 240 }),
+          text("durationText", "周期说明（例如 8 周）", { maxLength: 80 }),
+          text("format", "交付方式（例如 课程 + 项目辅导）", { maxLength: 80 }),
+          text("prerequisites", "先修 / 基础要求", { maxLength: 300 }),
+          text("consultHref", "咨询入口（站内路径，例如 /contact）", { maxLength: 200 }),
+          <p key="note" className="muted">本类型仅配置展示内容；价格、订单、支付、退款与权益字段不允许写入，正式交易由权威模块负责。</p>,
+        ];
+      case "service_offer:delivery":
+        return [
+          list("outcomes", "预期成果", 12, 240),
+          list("deliverables", "交付标准", 12, 240),
+          <JsonField
+            key="learningPath"
+            label="学习路径 JSON（stage / title / summary）"
+            value={draft.learningPath ?? []}
+            onChange={set("learningPath")}
+            disabled={readOnly}
+          />,
+          <JsonField
+            key="modules"
+            label="内容大纲 JSON（title / summary）"
+            value={draft.modules ?? []}
+            onChange={set("modules")}
+            disabled={readOnly}
+          />,
+        ];
+      case "service_offer:components":
+        return [
+          <JsonField
+            key="serviceComponents"
+            label="服务组成 JSON（product / componentType / title / summary）"
+            value={draft.serviceComponents ?? []}
+            onChange={set("serviceComponents")}
+            disabled={readOnly}
+          />,
+          <p key="note" className="muted">只描述服务组成与展示说明；不包含价格、支付、订单、权益或授权字段。</p>,
+        ];
+      case "service_offer:source":
+        return [
+          text("offerRef", "正式目录引用（可选）", { maxLength: 128 }),
+          text("offerVersion", "正式目录版本（可选）", { maxLength: 64 }),
+          <p key="note" className="muted">正式服务目录、价格与履约由权威模块维护；此引用仅用于后续绑定，CMS 不能修改价格、权益或订单。</p>,
         ];
       case "article:basic":
         return [

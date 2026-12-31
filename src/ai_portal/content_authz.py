@@ -367,6 +367,9 @@ def _feature(value: Any) -> list[dict[str, Any]]:
 
 
 _MODULE = {"id": str, "title": str, "hours": str, "summary": str, "objectives": list, "practice": str}
+_SERVICE_PATH = {"stage": str, "title": str, "summary": str}
+_SERVICE_MODULE = {"title": str, "summary": str}
+_SERVICE_COMPONENT = {"product": str, "componentType": str, "title": str, "summary": str}
 _STAGE = {"id": str, "title": str, "goal": str, "courseRefs": list, "required": bool}
 _RUBRIC = {"criterion": str, "description": str}
 _FAQ = {"q": str, "a": str}
@@ -485,6 +488,14 @@ PUBLIC_FIELDS: dict[str, dict[str, Any]] = {
         "id": str, "slug": str, "title": str, "version": str,
         "audience": lambda value: [str(item) for item in value] if isinstance(value, list) else ([str(value)] if isinstance(value, str) else []),
         "goal": str, "prerequisites": list, "publishedEntityRefs": _rule_refs, "exclusions": list,
+    },
+    "service_offer": {
+        "id": str, "slug": str, "title": str, "summary": str, "audience": str,
+        "durationText": str, "format": str, "outcomes": list, "deliverables": list,
+        "prerequisites": str, "consultHref": str, "purchaseMode": str,
+        "learningPath": lambda value: _objects(value, _SERVICE_PATH),
+        "modules": lambda value: _objects(value, _SERVICE_MODULE),
+        "serviceComponents": lambda value: _objects(value, _SERVICE_COMPONENT),
     },
 }
 

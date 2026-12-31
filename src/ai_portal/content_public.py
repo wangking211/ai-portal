@@ -17,6 +17,7 @@ LIST_ROUTES = {
     "/faculty": "faculty_role",
     "/faq": "faq",
     "/articles": "article",
+    "/services": "service_offer",
 }
 DETAIL_PREFIXES = (
     ("/courses/", "course"),
@@ -26,6 +27,7 @@ DETAIL_PREFIXES = (
     ("/faculty/", "faculty"),
     ("/faq/", "faq"),
     ("/articles/", "article"),
+    ("/services/", "service_offer"),
 )
 
 
@@ -77,7 +79,7 @@ def overlay_public_typed(store: ContentStore, site_id: str, locale: str, route: 
             if not item or item["type"] not in {"faculty_role", "faculty_profile"}:
                 return None
             return _detail_payload(route, item)
-        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template", "faq": "faq", "article": "article"}[kind]
+        expected = {"course": "course", "program": "program", "product": "product", "project_template": "project_template", "faq": "faq", "article": "article", "service_offer": "service_offer"}[kind]
         item = store.published_by_slug(site_id, locale, slug)
         if not item or item["type"] != expected:
             return None
@@ -351,6 +353,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "/faculty": ("师资与导师角色", "当前仅展示已审核角色。真实姓名与头像须另行授权；未确认前显示师资安排待确认。"),
         "/faq": ("常见问题", "仅展示已审核、未过期且带来源引用的品牌/教育 FAQ。"),
         "/articles": ("文章", "统一内容模型发布的文章与专题内容。"),
+        "/services": ("服务目录", "仅展示已审核发布的服务内容与交付说明；价格、订单、支付与权益以官方权威模块为准。"),
     }
     title, description = titles[route]
     public_items = [_public_card(item) for item in items]
@@ -381,6 +384,7 @@ def _list_payload(route: str, entity_type: str, items: list[dict[str, Any]]) -> 
         "faculty_role": "faculty_list",
         "faq": "faq_list",
         "article": "article_list",
+        "service_offer": "service_offer_list",
     }[entity_type]
     return {
         "seo": {"title": title, "description": description},
@@ -422,6 +426,19 @@ def _detail_payload(route: str, item: dict[str, Any]) -> dict[str, Any]:
                 "items": [{"title": f"{module['title']} · {module['hours']}学时", "body": module["summary"]} for module in payload.get("modules") or []],
             },
         )
+    if item["type"] == "service_offer":
+        consult_href = str(payload.get("consultHref") or "/contact")
+        blocks = [
+            {"id": "typed-hero", "type": "hero", "title": str(title)[:160], "body": str(description)[:1200], "variant": "split", "actions": [{"label": "咨询服务安排", "href": consult_href}]},
+            {
+                "id": "typed-cta",
+                "type": "cta",
+                "title": "服务价格与开通以官方渠道为准",
+                "body": "本页仅展示服务内容与交付标准，不提供在线价格、下单或权益配置；具体安排请通过官方咨询渠道确认。",
+                "href": consult_href,
+                "label": "提交咨询",
+            },
+        ]
     return {"seo": {"title": str(title)[:120], "description": str(description)[:300]}, "blocks": blocks, "typed": typed}
 
 
@@ -457,6 +474,7 @@ def _public_card(item: dict[str, Any]) -> dict[str, Any]:
         "project_template": f"/projects/{slug}",
         "faq": f"/faq/{slug}",
         "article": f"/articles/{slug}",
+        "service_offer": f"/services/{slug}",
     }.get(entity_type, f"/{slug}")
     title = payload.get("title") or payload.get("name") or payload.get("publicDisplayName") or payload.get("question") or slug
     summary = payload.get("description") or payload.get("summary") or payload.get("expertise") or payload.get("approvedBio") or payload.get("outcome") or payload.get("brief") or payload.get("approvedAnswer") or ""
