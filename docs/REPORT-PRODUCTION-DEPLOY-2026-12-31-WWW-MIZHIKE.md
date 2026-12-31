@@ -50,9 +50,19 @@
   - `https://portal.mizhike.com/` → 308 `https://www.mizhike.com/`；`http://www.mizhike.com/` → 308 https；`http://mizhike.com/` → 301 https://www.mizhike.com/
 - 其他站点回归：`https://edu.mizhike.com/` 200、`https://youth.mizhike.com/programs/ai-literacy` 200、`https://auth.mizhike.com/health` 200、`https://admin.mizhike.com/admin` 307 登录、`https://app.mizhike.com/workspace` 307 登录。
 
+## 追加排查与根因修复（2026-12-31 22:19–22:26 CST）
+
+用户反馈 `https://www.mizhike.com/` 似乎未指向官网。检查 edge 访问日志与配置后定位到两个原因：
+
+1. **浏览器旧页面缓存**：22:05 的浏览器请求仍在加载部署前 `www.mizhike.com` 上的 teacher 平台资源（`/assets/TeacherCard-*`、`/api/v1/marketplace/*`）；22:10 切换后新请求（含外部 webfetch 校验）已返回官网 V1.0（`theme-mizhike-blue`、title「知习行｜让 AI 连接知识、学习、人才与业务」）。旧标签页需强制刷新/重新打开。
+2. **apex `https://mizhike.com/` 落入 443 默认站点**：此前 `mizhike.com` 没有独立 443 server 块，被 nginx 默认站点（Assessment 管理页，467 bytes）接管；且现有 `*.mizhike.com` 通配证书不覆盖 apex。
+   - 处理：在 edge 用 acme.sh webroot（`/var/www/acme`，apex 80 不跳转 `/.well-known/acme-challenge/`）为 `mizhike.com` 签发 Let's Encrypt 证书，安装到 `/etc/nginx/ssl/mizhike-apex/{fullchain.pem,privkey.pem}` 并配置 `acme.sh --cron` 自动续期（cron 已装）；在 `zz-ai-portal-mizhike.conf` 新增 `mizhike.com` 的 443 server 块返回 301 → `https://www.mizhike.com$request_uri`；80 端口保留 ACME 路径并 301 到 www。
+   - 验证（curl 系统证书校验 `ssl_verify_result=0`）：`https://mizhike.com/` 301 → `https://www.mizhike.com/`；`http://mizhike.com/` 301；`http://www.mizhike.com/` 308；`https://portal.mizhike.com/` 308；`https://www.mizhike.com/` 200；`edu.mizhike.com` / `youth.mizhike.com/programs/ai-literacy` 200；`auth.mizhike.com/health` 200。
+   - 注：为让 Next.js 生产页面上的旧路由（如 `/products/ai-course`）生效，`/api/public/canonical` 返回旧路由目标绝对地址，由 Next proxy 返回 308（直接访问 FastAPI 仍为 301）。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
 - 内容仍为配置包内置内容：正式 Logo/VI、联系方式/地址、ICP 备案号、真实产品截图与产品外链、真实授权案例、新闻稿件、隐私政策/用户协议法务定稿均未提供；页面中相关占位文本/“备案信息待配置”仍按原样展示，需在 CMS 中替换。
-- `https://mizhike.com/`（apex HTTPS）证书仍不匹配：现有证书仅覆盖 `*.mizhike.com`，`http://mizhike.com/` 已 301 到 `https://www.mizhike.com/`；如需 apex HTTPS，需要单独签发含 `mizhike.com` 的证书。
+- `https://mizhike.com/`（apex HTTPS）已追加修复：使用独立 Let's Encrypt 证书（SAN `DNS:mizhike.com`，有效期至 2027-03-31，acme.sh cron 自动续期）301 到 `https://www.mizhike.com/`。
 - 本次未执行生产数据恢复演练；回退路径：恢复 `/opt/ai-portal-backups/predeploy-www-mizhike-20261231-220900/portal.sqlite`（需停 api）与 original `portal_app.py`、edge/app nginx 备份并 reload；CMS 可通过发布指针回滚到 revision 2。
