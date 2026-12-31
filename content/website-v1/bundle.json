@@ -1,0 +1,2921 @@
+{
+  "schemaVersion": "portal.cms/v2",
+  "publicationState": "draft",
+  "sites": [
+    {
+      "id": "corporate",
+      "brand": "知习行",
+      "theme": "mizhike-blue",
+      "locale": "zh-CN",
+      "proposedDomain": "mizhike.com",
+      "state": "draft",
+      "navigation": [
+        {
+          "label": "首页",
+          "path": "/"
+        },
+        {
+          "label": "产品",
+          "path": "/products"
+        },
+        {
+          "label": "解决方案",
+          "path": "/solutions"
+        },
+        {
+          "label": "行业应用",
+          "path": "/industries"
+        },
+        {
+          "label": "客户案例",
+          "path": "/cases"
+        },
+        {
+          "label": "新闻洞察",
+          "path": "/insights"
+        },
+        {
+          "label": "关于我们",
+          "path": "/about"
+        },
+        {
+          "label": "预约演示",
+          "path": "/contact"
+        }
+      ],
+      "pages": {
+        "/": {
+          "seo": {
+            "title": "知习行｜让 AI 连接知识、学习、人才与业务",
+            "description": "广州市知习行信息科技有限公司专注 AI 驱动的学习、人才与企业智能化整体解决方案，连接知识、学习、人才与业务，帮助个人持续成长、组织持续进化。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "让 AI 连接知识、学习、人才与业务",
+              "body": "知习行以企业 AI OS 与知识智能为基础，连接学习发展、人才管理和业务系统，帮助个人持续成长、组织持续进化。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "了解解决方案",
+                  "href": "/solutions"
+                }
+              ],
+              "kicker": "知习行 · AI + 学习 + 人才"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "客户正在面对的挑战",
+              "items": [
+                {
+                  "title": "知识分散",
+                  "body": "知识分散在个人与系统中，难以沉淀和复用。"
+                },
+                {
+                  "title": "学习与业务脱节",
+                  "body": "学习与岗位能力、业务结果脱节，培训价值难以体现。"
+                },
+                {
+                  "title": "人才环节割裂",
+                  "body": "人才测评、培养与职业发展割裂，缺少连贯的发展路径。"
+                },
+                {
+                  "title": "AI 难以融入流程",
+                  "body": "AI 工具分散，难以融入真实业务流程并形成持续价值。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "整体能力链",
+              "items": [
+                {
+                  "title": "知识获取与理解",
+                  "body": "采集、阅读、理解并沉淀知识。"
+                },
+                {
+                  "title": "学习与能力发展",
+                  "body": "以课程、辅导与训练促进能力成长。"
+                },
+                {
+                  "title": "测评与人才发展",
+                  "body": "以测评与盘点支持人才发展与继任。"
+                },
+                {
+                  "title": "AI 协作与业务执行",
+                  "body": "以 Agent 协作连接系统、工具与设备，推动任务执行。"
+                },
+                {
+                  "title": "数据反馈与持续优化",
+                  "body": "基于执行反馈持续优化知识与流程。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "product_matrix",
+              "title": "产品矩阵",
+              "variant": "featured",
+              "items": [
+                {
+                  "title": "MindOS",
+                  "body": "面向：面向企业管理者、业务团队与 IT 负责人｜企业 AI OS：连接人员、知识、Agent、工具、系统与设备。｜能力：知识与系统连接、Agent 与人员协作、任务调度与协同",
+                  "category": "企业智能与协作",
+                  "status": "产品",
+                  "href": "/products/mindos",
+                  "productId": "mind-os"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "面向：面向知识工作者、教研团队与内容团队｜知识智能引擎：把书籍、论文与资料转化为可复用知识资产。｜能力：资料解析与结构化、知识组织与检索、知识资产沉淀",
+                  "category": "知识与内容智能",
+                  "status": "产品",
+                  "href": "/products/reading-intelligence",
+                  "productId": "reading-intelligence"
+                },
+                {
+                  "title": "AICourse",
+                  "body": "面向：面向院校、职业培训机构与企业培训部门｜在线学习与培训平台：支持课程、教学交付与机构运营。｜能力：课程建设与目录、教学交付与学习服务、机构运营",
+                  "category": "学习与教育",
+                  "status": "产品",
+                  "href": "/products/aicourse",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "面向：面向学习者、教师与教研人员｜AI 学习引擎：支持 AI 教师、学习辅导与个性化学习。｜能力：AI 教师与学习辅导、学习过程记录、个性化学习路径",
+                  "category": "学习与教育",
+                  "status": "产品",
+                  "href": "/products/deeptutor",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "ROBOT",
+                  "body": "面向：面向品牌商家、电商运营与供应链团队｜AI 电商平台：面向商品、订单、店铺与供应链协同。｜能力：商品与店铺管理、订单与履约协同、供应链协同",
+                  "category": "产业与商业应用",
+                  "status": "产品",
+                  "href": "/products/robot",
+                  "productId": "robot"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "solutions",
+              "title": "解决方案",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "教育机构智能化",
+                  "body": "面向院校与职业培训机构，覆盖招生咨询、教研教务、教学交付与学习服务。",
+                  "href": "/solutions/education"
+                },
+                {
+                  "title": "企业学习与人才发展",
+                  "body": "连接岗位能力、学习交付、测评与人才发展，让培训更贴近业务目标。",
+                  "href": "/solutions/enterprise-learning"
+                },
+                {
+                  "title": "企业 AI 与智能协作",
+                  "body": "以企业 AI OS 连接知识、Agent、工具与系统，融入真实业务流程。",
+                  "href": "/solutions/enterprise-ai"
+                },
+                {
+                  "title": "知识智能与内容生产",
+                  "body": "把资料转化为可复用知识资产，并支撑持续的内容生产工作流。",
+                  "href": "/solutions/knowledge-intelligence"
+                },
+                {
+                  "title": "AI 电商与供应链协同",
+                  "body": "连接商品、店铺、订单与供应链，提升电商业务协同效率。",
+                  "href": "/solutions/commerce"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "feature_list",
+              "title": "交付与生态能力",
+              "items": [
+                {
+                  "title": "开放集成",
+                  "body": "以标准接口连接企业既有系统与工具，具体支持范围以项目评估与工程确认为准。"
+                },
+                {
+                  "title": "Agent 协作",
+                  "body": "在权限边界内让 Agent 参与信息处理、任务拆解与流程执行。"
+                },
+                {
+                  "title": "知识复用",
+                  "body": "把资料与经验沉淀为可检索、可复用的知识资产。"
+                },
+                {
+                  "title": "系统连接",
+                  "body": "连接学习、人才与业务系统，减少重复录入与信息孤岛。"
+                },
+                {
+                  "title": "设备执行",
+                  "body": "在授权范围内把设备能力接入业务流程与 Agent 协作。"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cards",
+              "title": "典型应用场景",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "教育机构",
+                  "body": "AI 课程建设、教学交付与学习辅导协同，配合测评了解学习起点与进展。",
+                  "status": "典型场景 · 非客户案例"
+                },
+                {
+                  "title": "企业学习",
+                  "body": "从岗位能力要求出发设计学习路径，把课程、辅导与测评结合。",
+                  "status": "典型场景 · 非客户案例"
+                },
+                {
+                  "title": "企业 AI 协作",
+                  "body": "连接企业知识与业务系统，在授权边界内引入 Agent 协作。",
+                  "status": "典型场景 · 非客户案例"
+                },
+                {
+                  "title": "产业协同",
+                  "body": "面向内容生产与电商供应链场景，连接内容、商品、订单与履约环节。",
+                  "status": "典型场景 · 非客户案例"
+                }
+              ]
+            },
+            {
+              "id": "b08",
+              "type": "cta",
+              "title": "从一个真实业务场景开始",
+              "body": "探索 AI 如何创造价值。预约产品演示或商务咨询，我们将基于你的业务场景梳理可行路径。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/about": {
+          "seo": {
+            "title": "关于我们｜知习行",
+            "description": "了解广州市知习行信息科技有限公司的定位、品牌理念、发展方向与产品生态。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "关于知习行",
+              "body": "广州市知习行信息科技有限公司专注于 AI 与学习、人才及企业智能化的融合创新，围绕知识智能、学习发展、人才管理和企业 AI 协作构建产品与解决方案。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "了解产品矩阵",
+                  "href": "/products"
+                },
+                {
+                  "label": "联系我们",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "关于我们"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "知 · 习 · 行",
+              "items": [
+                {
+                  "title": "知",
+                  "body": "知识、洞察、认知与智能：让知识可理解、可检索、可复用。"
+                },
+                {
+                  "title": "习",
+                  "body": "学习、成长、能力发展与持续进化：让学习有成效。"
+                },
+                {
+                  "title": "行",
+                  "body": "实践、执行、协同与价值创造：让能力创造价值。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "发展方向",
+              "items": [
+                {
+                  "title": "AI + 学习",
+                  "body": "以 AI 学习引擎与在线学习平台支持个人持续成长。"
+                },
+                {
+                  "title": "AI + 人才",
+                  "body": "连接测评、人才管理与职业发展，支持组织激活人才。"
+                },
+                {
+                  "title": "AI + 企业智能化",
+                  "body": "以企业 AI OS 与知识智能连接人员、知识、系统与业务。"
+                },
+                {
+                  "title": "开放协同",
+                  "body": "以开放集成与生态合作，推动解决方案在真实场景中落地。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "feature_split",
+              "title": "产品与技术生态",
+              "body": "知习行以统一的企业 AI 与知识底座为支撑，围绕组织智能、知识智能、学习发展、人才发展与产业应用形成产品矩阵。各产品既可以独立部署，也可以按业务场景组合交付；具体集成方式与技术支持范围以项目评估和工程确认为准。"
+            },
+            {
+              "id": "b05",
+              "type": "cta",
+              "title": "想进一步了解知习行？",
+              "body": "欢迎预约产品演示或商务咨询，与我们交流你的业务场景。",
+              "label": "联系我们",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products": {
+          "seo": {
+            "title": "产品中心｜知习行",
+            "description": "按业务能力了解知习行产品矩阵：MindOS、Reading Intelligence、DeepTutor、AICourse、Assessment、AITalent、Career Platform、Content Intelligence、Device Control 与 ROBOT。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "产品中心",
+              "body": "按业务能力了解知习行的产品矩阵：从企业智能与协作、知识与内容智能、学习与教育，到人才与职业发展、产业与商业应用。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "产品矩阵"
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "全部产品",
+              "variant": "directory",
+              "items": [
+                {
+                  "title": "MindOS",
+                  "body": "面向：面向企业管理者、业务团队与 IT 负责人｜企业 AI OS：连接人员、知识、Agent、工具、系统与设备，支持组织协作与任务执行。",
+                  "category": "企业智能与协作",
+                  "status": "产品",
+                  "href": "/products/mindos",
+                  "productId": "mind-os"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "面向：面向知识工作者、教研团队与内容团队｜知识智能引擎：将书籍、论文和资料转化为可检索、可管理、可复用的知识资产。",
+                  "category": "知识与内容智能",
+                  "status": "产品",
+                  "href": "/products/reading-intelligence",
+                  "productId": "reading-intelligence"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "面向：面向学习者、教师与教研人员｜AI 学习引擎：支持 AI 教师、学习辅导、学习过程分析与个性化学习。",
+                  "category": "学习与教育",
+                  "status": "产品",
+                  "href": "/products/deeptutor",
+                  "productId": "deeptutor-platform"
+                },
+                {
+                  "title": "AICourse",
+                  "body": "面向：面向院校、职业培训机构与企业培训部门｜在线学习与培训平台：支持课程、教学交付、机构运营及 AI 学习能力。",
+                  "category": "学习与教育",
+                  "status": "产品",
+                  "href": "/products/aicourse",
+                  "productId": "ai-course"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "面向：面向院校、企业与个人学习者｜智能测评：支持测评、能力分析与发展建议，聚焦专业测评能力本身。",
+                  "category": "人才与职业发展",
+                  "status": "产品",
+                  "href": "/products/assessment",
+                  "productId": "assessment"
+                },
+                {
+                  "title": "AITalent",
+                  "body": "面向：面向企业 HR、业务管理者与组织发展负责人｜AI 人才管理：面向组织的人才盘点、测评、发展、继任与培养。",
+                  "category": "人才与职业发展",
+                  "status": "产品",
+                  "href": "/products/aitalent",
+                  "productId": "ai-talent"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "面向：面向个人学习者、高校学生与企业员工｜职业发展平台：面向个人职业成长与企业内部人才市场。",
+                  "category": "人才与职业发展",
+                  "status": "产品",
+                  "href": "/products/career-platform",
+                  "productId": "career-platform"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "面向：面向市场、品牌、内容运营与行业研究团队｜内容智能：覆盖内容采集、理解、加工和内容生产工作流。",
+                  "category": "知识与内容智能",
+                  "status": "产品",
+                  "href": "/products/content-intelligence",
+                  "productId": "content-intelligence"
+                },
+                {
+                  "title": "Device Control",
+                  "body": "面向：面向园区、实验室、门店与仓储等设备使用场景｜设备控制：提供设备接入、能力抽象和远程操作能力。",
+                  "category": "企业智能与协作",
+                  "status": "产品",
+                  "href": "/products/device-control",
+                  "productId": "device-control"
+                },
+                {
+                  "title": "ROBOT",
+                  "body": "面向：面向品牌商家、电商运营与供应链团队｜AI 电商平台：面向商品、订单、店铺及供应链协同的电商业务平台。",
+                  "category": "产业与商业应用",
+                  "status": "产品",
+                  "href": "/products/robot",
+                  "productId": "robot"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "不确定哪款产品适合你的场景？",
+              "body": "告诉我们你的目标与现状，我们将帮助你梳理合适的产品组合与落地路径。",
+              "label": "预约产品演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/mindos": {
+          "seo": {
+            "title": "MindOS｜企业智能与协作｜知习行",
+            "description": "MindOS：企业 AI OS：连接人员、知识、Agent、工具、系统与设备，支持组织协作与任务执行。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "MindOS",
+              "body": "企业 AI OS：连接人员、知识、Agent、工具、系统与设备，支持组织协作与任务执行。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "企业智能与协作 · 面向企业管理者、业务团队与 IT 负责人"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "入口分散：知识、工具与系统各自分散，员工需要在多个入口之间切换；难以融入流程：AI 能力难以嵌入真实业务流程，缺少统一的任务与权限边界；经验难沉淀：个人经验难以沉淀为组织可复用的知识与协作方式。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "知识与系统连接",
+                  "body": "接入组织内外部知识与业务系统，形成可检索、可调用的工作上下文。"
+                },
+                {
+                  "title": "Agent 与人员协作",
+                  "body": "把 Agent 作为团队协作者，参与信息整理、任务拆解与执行。"
+                },
+                {
+                  "title": "任务调度与协同",
+                  "body": "围绕目标组织任务、角色与进度，让协作过程可追踪。"
+                },
+                {
+                  "title": "工具与设备连接",
+                  "body": "通过开放集成连接常用工具与设备能力。"
+                },
+                {
+                  "title": "权限与边界",
+                  "body": "按角色与场景控制可访问的知识、工具与操作范围。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "明确目标",
+                  "body": "明确业务目标、参与角色与期望产出。"
+                },
+                {
+                  "title": "连接资源",
+                  "body": "连接知识、系统与工具，形成统一的协作上下文。"
+                },
+                {
+                  "title": "配置协作",
+                  "body": "配置 Agent 协作方式与任务流程。"
+                },
+                {
+                  "title": "反馈优化",
+                  "body": "在执行过程中收集反馈并持续优化。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "企业知识助手",
+                  "body": "基于已授权的内部资料提供信息检索与问答支持。"
+                },
+                {
+                  "title": "跨部门项目协同",
+                  "body": "围绕项目目标组织任务、进度与协作记录。"
+                },
+                {
+                  "title": "流程中的 Agent 协作",
+                  "body": "在研发、运营与管理流程中引入 Agent 协助处理信息与任务。"
+                },
+                {
+                  "title": "系统与设备编排",
+                  "body": "把系统与设备能力组织到统一的业务流程中。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "Reading Intelligence",
+                  "body": "将书籍、论文与内部资料转化为可复用知识资产，为 MindOS 提供知识来源。",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "AICourse · DeepTutor",
+                  "body": "把学习路径、课程与 AI 辅导接入组织学习场景。",
+                  "href": "/products/aicourse"
+                },
+                {
+                  "title": "Device Control",
+                  "body": "为设备接入与远程操作提供连接能力。",
+                  "href": "/products/device-control"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 MindOS 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/reading-intelligence": {
+          "seo": {
+            "title": "Reading Intelligence｜知识与内容智能｜知习行",
+            "description": "Reading Intelligence：知识智能引擎：将书籍、论文和资料转化为可检索、可管理、可复用的知识资产。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Reading Intelligence",
+              "body": "知识智能引擎：将书籍、论文和资料转化为可检索、可管理、可复用的知识资产。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "知识与内容智能 · 面向知识工作者、教研团队与内容团队"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "资料越积越多：资料数量持续增长，但阅读、整理与复用仍依赖个人经验；知识难以检索：关键知识散落在文档、笔记与对话中，难以检索和沉淀；新人上手慢：新成员难以快速获取组织已有的知识积累。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "资料解析与结构化",
+                  "body": "对书籍、论文与业务资料进行解析和结构化整理。"
+                },
+                {
+                  "title": "知识组织与检索",
+                  "body": "以主题、概念与关联组织知识，支持快速定位与理解。"
+                },
+                {
+                  "title": "知识资产沉淀",
+                  "body": "把阅读与整理结果沉淀为团队可复用的知识资产。"
+                },
+                {
+                  "title": "知识复用与协作",
+                  "body": "让知识在课程、内容与业务场景中被持续引用和更新。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "导入资料",
+                  "body": "导入已获授权的书籍、论文与业务资料。"
+                },
+                {
+                  "title": "解析整理",
+                  "body": "完成解析、结构化与要点整理。"
+                },
+                {
+                  "title": "建立关联",
+                  "body": "建立知识主题、概念与来源之间的关联。"
+                },
+                {
+                  "title": "复用更新",
+                  "body": "在学习与业务场景中复用，并根据反馈持续更新。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "企业知识库",
+                  "body": "对内部资料进行整理、检索与复用。"
+                },
+                {
+                  "title": "专业文献研读",
+                  "body": "支持论文与专业资料的阅读理解和知识整理。"
+                },
+                {
+                  "title": "课程内容支撑",
+                  "body": "为课程与培训内容提供知识依据。"
+                },
+                {
+                  "title": "内容研究",
+                  "body": "在内容生产前完成资料研究与素材整理。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "MindOS",
+                  "body": "为智能协作提供可追溯的知识来源。",
+                  "href": "/products/mindos"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "共同支撑从资料到内容的生产流程。",
+                  "href": "/products/content-intelligence"
+                },
+                {
+                  "title": "AICourse · DeepTutor",
+                  "body": "为课程建设与 AI 学习辅导提供知识依据。",
+                  "href": "/products/aicourse"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 Reading Intelligence 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/deeptutor": {
+          "seo": {
+            "title": "DeepTutor｜学习与教育｜知习行",
+            "description": "DeepTutor：AI 学习引擎：支持 AI 教师、学习辅导、学习过程分析与个性化学习。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "DeepTutor",
+              "body": "AI 学习引擎：支持 AI 教师、学习辅导、学习过程分析与个性化学习。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "学习与教育 · 面向学习者、教师与教研人员"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "进度难以适配：统一进度难以适配每位学习者的基础与节奏；反馈不够及时：学习过程缺少及时反馈，问题容易累积；过程难以掌握：教师与辅导员难以掌握学习过程并给出针对性支持。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "AI 教师与学习辅导",
+                  "body": "以对话和分步提示支持概念理解与练习。"
+                },
+                {
+                  "title": "学习过程记录",
+                  "body": "记录学习活动与阶段表现，帮助回顾与调整。"
+                },
+                {
+                  "title": "个性化学习路径",
+                  "body": "根据学习目标与基础组织学习内容与练习。"
+                },
+                {
+                  "title": "教师与机构协同",
+                  "body": "为教师提供学习过程反馈，教学决策由教师负责。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "设定目标",
+                  "body": "明确学习目标，并了解学习起点。"
+                },
+                {
+                  "title": "生成路径",
+                  "body": "组织学习内容、练习与阶段目标。"
+                },
+                {
+                  "title": "辅导练习",
+                  "body": "通过 AI 辅导与即时反馈完成学习。"
+                },
+                {
+                  "title": "复盘调整",
+                  "body": "结合阶段表现进行复盘并调整学习路径。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "课前预习与课后巩固",
+                  "body": "围绕课程内容进行预习、练习与复习。"
+                },
+                {
+                  "title": "语言与学科学习",
+                  "body": "提供分步辅导与练习反馈。"
+                },
+                {
+                  "title": "岗位学习伴随",
+                  "body": "在企业岗位学习中提供随时可用的辅导支持。"
+                },
+                {
+                  "title": "教师教学辅助",
+                  "body": "帮助教师了解学习过程并辅助教学设计。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "提供课程体系、教学交付与机构运营支撑。",
+                  "href": "/products/aicourse"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "为学习起点与阶段评价提供测评支持。",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "为学习内容提供知识来源。",
+                  "href": "/products/reading-intelligence"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 DeepTutor 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/aicourse": {
+          "seo": {
+            "title": "AICourse｜学习与教育｜知习行",
+            "description": "AICourse：在线学习与培训平台：支持课程、教学交付、机构运营及 AI 学习能力。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AICourse",
+              "body": "在线学习与培训平台：支持课程、教学交付、机构运营及 AI 学习能力。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "学习与教育 · 面向院校、职业培训机构与企业培训部门"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "课程管理分散：课程资源分散，教学过程与运营数据难以统一管理；缺少在线交付能力：培训机构与院校缺少可配置的在线教学与学习服务能力；AI 能力难接入：传统课程平台缺少 AI 辅导与学习过程支持。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "课程建设与目录",
+                  "body": "组织课程、章节、学时与学习目标。"
+                },
+                {
+                  "title": "教学交付与学习服务",
+                  "body": "支持线上学习、练习与学习过程管理。"
+                },
+                {
+                  "title": "机构运营",
+                  "body": "面向课程运营、班级组织与教学协同。"
+                },
+                {
+                  "title": "AI 学习能力接入",
+                  "body": "结合 DeepTutor 提供学习辅导与学习过程支持。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "规划课程体系",
+                  "body": "围绕培养目标与岗位要求规划课程体系。"
+                },
+                {
+                  "title": "建设课程内容",
+                  "body": "组织课程、章节、学时与学习资源。"
+                },
+                {
+                  "title": "组织教学",
+                  "body": "开展教学交付、学习服务与机构运营。"
+                },
+                {
+                  "title": "持续迭代",
+                  "body": "基于学习反馈持续优化课程与教学。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "院校 AI 课程建设",
+                  "body": "面向院校与职业院校建设 AI 相关课程。"
+                },
+                {
+                  "title": "企业培训项目",
+                  "body": "承载企业培训与岗位学习项目。"
+                },
+                {
+                  "title": "职业培训交付",
+                  "body": "支持职业培训机构的在线课程交付。"
+                },
+                {
+                  "title": "课程运营管理",
+                  "body": "支持教育机构的课程与教学运营。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "DeepTutor",
+                  "body": "提供 AI 辅导与学习过程支持。",
+                  "href": "/products/deeptutor"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "为学习起点与培训效果评价提供测评支持。",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "支持教研、课程运营与跨团队协作。",
+                  "href": "/products/mindos"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 AICourse 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/assessment": {
+          "seo": {
+            "title": "Assessment｜人才与职业发展｜知习行",
+            "description": "Assessment：智能测评：支持测评、能力分析与发展建议，聚焦专业测评能力本身。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Assessment",
+              "body": "智能测评：支持测评、能力分析与发展建议，聚焦专业测评能力本身。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "人才与职业发展 · 面向院校、企业与个人学习者"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "评价依赖印象：能力评价依赖主观印象，缺少结构化依据；缺少能力视图：学习、培训与岗位要求之间缺少可对比的能力视图；结果难落地：测评结果难以转化为后续学习与发展行动。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "测评组织与实施",
+                  "body": "按目标配置测评内容与流程。"
+                },
+                {
+                  "title": "能力分析",
+                  "body": "从测评结果中识别能力维度与差距。"
+                },
+                {
+                  "title": "发展建议",
+                  "body": "基于测评结果给出学习与发展的参考建议。"
+                },
+                {
+                  "title": "结果解读与反馈",
+                  "body": "以清晰的方式呈现报告，支持个人与组织理解。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "明确目标",
+                  "body": "确定测评目标与能力模型。"
+                },
+                {
+                  "title": "组织测评",
+                  "body": "按计划组织实施测评。"
+                },
+                {
+                  "title": "分析差距",
+                  "body": "分析测评结果与能力差距。"
+                },
+                {
+                  "title": "发展跟踪",
+                  "body": "形成发展建议并跟踪后续学习与成长。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "学习起点评估",
+                  "body": "了解学员基础，为学习路径设计提供依据。"
+                },
+                {
+                  "title": "岗位能力盘点",
+                  "body": "配合 AITalent 开展组织岗位能力评估。"
+                },
+                {
+                  "title": "培训效果评估",
+                  "body": "对比培训前后的能力变化。"
+                },
+                {
+                  "title": "个人发展测评",
+                  "body": "为个人职业发展提供能力参考。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "AITalent",
+                  "body": "将测评结果纳入组织人才管理与培养计划。",
+                  "href": "/products/aitalent"
+                },
+                {
+                  "title": "AICourse · DeepTutor",
+                  "body": "按测评建议匹配课程与学习支持。",
+                  "href": "/products/aicourse"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "为个人职业发展提供能力依据。",
+                  "href": "/products/career-platform"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 Assessment 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/aitalent": {
+          "seo": {
+            "title": "AITalent｜人才与职业发展｜知习行",
+            "description": "AITalent：AI 人才管理：面向组织的人才盘点、测评、发展、继任与培养。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AITalent",
+              "body": "AI 人才管理：面向组织的人才盘点、测评、发展、继任与培养。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "人才与职业发展 · 面向企业 HR、业务管理者与组织发展负责人"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "人才信息分散：人才信息分散在表格与多个系统中，难以形成统一视图；环节缺乏衔接：盘点、培养与继任之间缺乏衔接，人才决策依赖经验；梯队建设困难：关键岗位的梯队建设缺少可持续的机制。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "人才档案与盘点",
+                  "body": "汇聚人才基础信息与评价记录，支持人才盘点。"
+                },
+                {
+                  "title": "测评与发展计划",
+                  "body": "结合 Assessment 结果制定培养与发展计划。"
+                },
+                {
+                  "title": "继任与梯队",
+                  "body": "围绕关键岗位梳理后备人才与准备度。"
+                },
+                {
+                  "title": "培养项目协同",
+                  "body": "连接学习资源与培训项目，跟踪人才成长。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "明确需求",
+                  "body": "明确组织战略与关键岗位需求。"
+                },
+                {
+                  "title": "盘点现状",
+                  "body": "盘点人才结构与能力现状。"
+                },
+                {
+                  "title": "制定计划",
+                  "body": "制定发展与继任计划。"
+                },
+                {
+                  "title": "跟踪复盘",
+                  "body": "跟踪培养进展并定期复盘更新。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "年度人才盘点",
+                  "body": "形成组织人才盘点结果与发展建议。"
+                },
+                {
+                  "title": "关键岗位继任",
+                  "body": "梳理关键岗位后备人才与培养计划。"
+                },
+                {
+                  "title": "后备人才培养",
+                  "body": "为新员工与后备干部设计培养项目。"
+                },
+                {
+                  "title": "内部人才流动",
+                  "body": "配合 Career Platform 支持内部机会匹配。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "Assessment",
+                  "body": "提供专业测评与能力分析能力。",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "AICourse",
+                  "body": "承载培养项目与学习交付。",
+                  "href": "/products/aicourse"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "承接个人职业发展与内部机会。",
+                  "href": "/products/career-platform"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 AITalent 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/career-platform": {
+          "seo": {
+            "title": "Career Platform｜人才与职业发展｜知习行",
+            "description": "Career Platform：职业发展平台：面向个人职业成长与企业内部人才市场。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Career Platform",
+              "body": "职业发展平台：面向个人职业成长与企业内部人才市场。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "人才与职业发展 · 面向个人学习者、高校学生与企业员工"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "方向不清晰：个人对自身能力、兴趣与发展路径缺少清晰认识；机会不透明：组织内部机会与人才信息不透明，流动依靠线下沟通；支持缺衔接：职业发展支持与组织人才培养缺少衔接。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "职业画像与目标",
+                  "body": "梳理个人能力、经历与职业方向。"
+                },
+                {
+                  "title": "发展路径建议",
+                  "body": "结合能力与目标形成阶段化成长建议。"
+                },
+                {
+                  "title": "内部人才市场",
+                  "body": "发布与匹配组织内部岗位与项目机会。"
+                },
+                {
+                  "title": "成长记录",
+                  "body": "沉淀学习、测评与项目经历，支持持续发展。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "建立画像",
+                  "body": "梳理个人能力、经历与职业兴趣。"
+                },
+                {
+                  "title": "明确目标",
+                  "body": "确定阶段性的职业发展目标。"
+                },
+                {
+                  "title": "匹配机会",
+                  "body": "匹配学习资源与内部岗位、项目机会。"
+                },
+                {
+                  "title": "记录复盘",
+                  "body": "记录成长过程并定期复盘。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "员工职业发展对话",
+                  "body": "支持管理者与员工开展职业发展沟通。"
+                },
+                {
+                  "title": "内部机会匹配",
+                  "body": "匹配企业内部岗位与项目机会。"
+                },
+                {
+                  "title": "职业早期人才成长",
+                  "body": "支持校园与职业早期人才探索发展方向。"
+                },
+                {
+                  "title": "转型与再就业",
+                  "body": "配合培训机构支持技能转型与再就业。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "Assessment",
+                  "body": "提供能力测评依据。",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "AICourse · DeepTutor",
+                  "body": "提供课程学习与 AI 辅导支持。",
+                  "href": "/products/aicourse"
+                },
+                {
+                  "title": "AITalent",
+                  "body": "为组织人才管理与内部流动提供支撑。",
+                  "href": "/products/aitalent"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 Career Platform 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/content-intelligence": {
+          "seo": {
+            "title": "Content Intelligence｜知识与内容智能｜知习行",
+            "description": "Content Intelligence：内容智能：覆盖内容采集、理解、加工和内容生产工作流。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Content Intelligence",
+              "body": "内容智能：覆盖内容采集、理解、加工和内容生产工作流。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "知识与内容智能 · 面向市场、品牌、内容运营与行业研究团队"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "采集筛选耗时：内容来源多、更新快，人工采集与筛选耗时；流程割裂：内容加工与多形态生产流程割裂，质量不稳定；资产难复用：内容资产缺少统一沉淀，难以复用。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "内容采集与汇聚",
+                  "body": "按主题与来源持续汇集内容素材。"
+                },
+                {
+                  "title": "理解与标注",
+                  "body": "对内容进行结构化理解、分类与要点提取。"
+                },
+                {
+                  "title": "内容加工",
+                  "body": "支持摘要、改写与多形态内容生产流程。"
+                },
+                {
+                  "title": "工作流编排",
+                  "body": "将采集、审核、加工与发布组织为可配置流程。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "确定主题",
+                  "body": "确定内容主题、来源与目标受众。"
+                },
+                {
+                  "title": "采集筛选",
+                  "body": "采集并筛选内容素材。"
+                },
+                {
+                  "title": "加工审核",
+                  "body": "完成内容理解、加工与人工审核。"
+                },
+                {
+                  "title": "分发沉淀",
+                  "body": "多形态分发，并沉淀为可复用内容资产。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "行业资讯跟踪",
+                  "body": "持续跟踪行业动态与情报。"
+                },
+                {
+                  "title": "品牌与市场内容",
+                  "body": "支持品牌与市场团队的内容生产。"
+                },
+                {
+                  "title": "课程材料辅助",
+                  "body": "辅助课程与培训材料的内容准备。"
+                },
+                {
+                  "title": "企业内容运营",
+                  "body": "支持企业知识内容运营与沉淀。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "Reading Intelligence",
+                  "body": "提供知识资产与资料研究支撑。",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "负责协作与任务流程编排。",
+                  "href": "/products/mindos"
+                },
+                {
+                  "title": "ROBOT",
+                  "body": "面向电商商品与营销内容场景。",
+                  "href": "/products/robot"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 Content Intelligence 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/device-control": {
+          "seo": {
+            "title": "Device Control｜企业智能与协作｜知习行",
+            "description": "Device Control：设备控制：提供设备接入、能力抽象和远程操作能力。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "Device Control",
+              "body": "设备控制：提供设备接入、能力抽象和远程操作能力。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "企业智能与协作 · 面向园区、实验室、门店与仓储等设备使用场景"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "接入成本高：设备类型与协议多样，系统对接成本高；状态分散：设备状态分散，缺少统一视角与可控的远程操作；能力难复用：设备能力难以被上层业务应用与 Agent 复用。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "设备接入",
+                  "body": "连接多类型设备与系统，统一管理设备信息。"
+                },
+                {
+                  "title": "能力抽象",
+                  "body": "把设备功能抽象为可调用的能力接口。"
+                },
+                {
+                  "title": "远程操作",
+                  "body": "在授权与安全边界内执行远程操作。"
+                },
+                {
+                  "title": "状态监测与协同",
+                  "body": "获取设备状态，与业务系统及 Agent 联动。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "接入登记",
+                  "body": "完成设备接入与信息登记。"
+                },
+                {
+                  "title": "能力建模",
+                  "body": "建立设备能力模型与授权边界。"
+                },
+                {
+                  "title": "调用执行",
+                  "body": "由业务系统或 Agent 调用设备能力。"
+                },
+                {
+                  "title": "反馈优化",
+                  "body": "根据设备状态反馈持续优化。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "实验室与实训设备",
+                  "body": "统一管理与调用实训设备能力。"
+                },
+                {
+                  "title": "门店与园区运维",
+                  "body": "远程了解设备状态并执行运维操作。"
+                },
+                {
+                  "title": "仓储与工业协同",
+                  "body": "在仓储与工业场景中协同设备能力。"
+                },
+                {
+                  "title": "智能空间联动",
+                  "body": "按业务流程联动空间内的设备。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "MindOS",
+                  "body": "把设备能力纳入任务与 Agent 协作。",
+                  "href": "/products/mindos"
+                },
+                {
+                  "title": "ROBOT",
+                  "body": "在仓储与履约环节协同设备能力。",
+                  "href": "/products/robot"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "支持操作文档与知识内容的沉淀。",
+                  "href": "/products/content-intelligence"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 Device Control 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/products/robot": {
+          "seo": {
+            "title": "ROBOT｜产业与商业应用｜知习行",
+            "description": "ROBOT：AI 电商平台：面向商品、订单、店铺及供应链协同的电商业务平台。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "ROBOT",
+              "body": "AI 电商平台：面向商品、订单、店铺及供应链协同的电商业务平台。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约产品演示",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部产品",
+                  "href": "/products"
+                }
+              ],
+              "kicker": "产业与商业应用 · 面向品牌商家、电商运营与供应链团队"
+            },
+            {
+              "id": "b02",
+              "type": "feature_split",
+              "title": "客户痛点",
+              "body": "数据分散：商品、店铺与订单数据分散，运营决策缺少统一视图；协同靠人工：多店铺运营与供应链协同依赖人工沟通；内容效率低：电商内容生产与运营流程缺少智能化工具。"
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "关键能力",
+              "items": [
+                {
+                  "title": "商品与店铺管理",
+                  "body": "统一管理商品资料、店铺信息与运营状态。"
+                },
+                {
+                  "title": "订单与履约协同",
+                  "body": "跟踪订单流程，协调仓储与履约环节。"
+                },
+                {
+                  "title": "供应链协同",
+                  "body": "连接供应商与库存信息，提升协同效率。"
+                },
+                {
+                  "title": "运营分析与辅助",
+                  "body": "提供商品、订单与店铺数据分析，辅助运营决策。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型工作流程",
+              "items": [
+                {
+                  "title": "商品规划",
+                  "body": "规划商品结构与渠道策略。"
+                },
+                {
+                  "title": "上架准备",
+                  "body": "完成商品上架与内容素材准备。"
+                },
+                {
+                  "title": "履约协同",
+                  "body": "协同订单履约与供应链环节。"
+                },
+                {
+                  "title": "分析优化",
+                  "body": "基于运营数据持续分析与优化。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "cards",
+              "title": "典型使用场景",
+              "variant": "grid",
+              "items": [
+                {
+                  "title": "多店铺运营",
+                  "body": "支持品牌与商家的多店铺运营管理。"
+                },
+                {
+                  "title": "履约与供应链协同",
+                  "body": "协同订单履约与供应链环节。"
+                },
+                {
+                  "title": "商品内容管理",
+                  "body": "统一管理商品信息与内容素材。"
+                },
+                {
+                  "title": "渠道分销业务",
+                  "body": "按实际业务配置支持渠道与分销协同。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cards",
+              "title": "与知习行其他产品协同",
+              "variant": "compact",
+              "items": [
+                {
+                  "title": "Content Intelligence",
+                  "body": "支持商品与营销内容生产。",
+                  "href": "/products/content-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "支持跨部门任务与运营协作。",
+                  "href": "/products/mindos"
+                },
+                {
+                  "title": "Device Control",
+                  "body": "在仓储与设备环节提供协同能力。",
+                  "href": "/products/device-control"
+                }
+              ]
+            },
+            {
+              "id": "b07",
+              "type": "cta",
+              "title": "预约 ROBOT 演示",
+              "body": "基于你的业务场景，梳理产品能力与落地路径。产品截图与演示材料将在真实素材审核确认后提供。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/solutions/education": {
+          "seo": {
+            "title": "教育机构智能化解决方案｜解决方案｜知习行",
+            "description": "教育机构智能化解决方案：面向院校与职业培训机构，以 AI 课程、教学交付、学习辅导与测评能力，支持招生咨询、教研教务与学习服务。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "教育机构智能化解决方案",
+              "body": "面向院校与职业培训机构，以 AI 课程、教学交付、学习辅导与测评能力，支持招生咨询、教研教务与学习服务。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约方案咨询",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部解决方案",
+                  "href": "/solutions"
+                }
+              ],
+              "kicker": "解决方案 · 教育机构"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "解决路径",
+              "items": [
+                {
+                  "title": "以课程与教学为主线",
+                  "body": "以课程体系与教学交付为主线，先明确培养目标与岗位能力要求。"
+                },
+                {
+                  "title": "组合教学、辅导与评价",
+                  "body": "将 AICourse、DeepTutor 与 Assessment 组合，覆盖教学、辅导与评价环节。"
+                },
+                {
+                  "title": "沉淀教研知识资产",
+                  "body": "结合 Reading Intelligence 与 MindOS 沉淀教研资料与协作过程。"
+                },
+                {
+                  "title": "试点先行逐步推广",
+                  "body": "以试点课程或院系为单位逐步推广，教师保持教学决策权。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "推荐产品组合",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "AICourse",
+                  "body": "课程建设、教学交付与机构运营。",
+                  "href": "/products/aicourse"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 辅导与学习过程支持。",
+                  "href": "/products/deeptutor"
+                },
+                {
+                  "title": "Assessment",
+                  "body": "学习起点与阶段测评。",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "教研资料与知识资产沉淀。",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "教研、课程运营与跨团队协作。",
+                  "href": "/products/mindos"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型业务流程",
+              "items": [
+                {
+                  "title": "目标梳理",
+                  "body": "梳理培养目标、岗位能力要求与教学现状。"
+                },
+                {
+                  "title": "方案设计",
+                  "body": "设计课程体系、学习路径与测评安排。"
+                },
+                {
+                  "title": "教学交付",
+                  "body": "组织教学交付、AI 辅导与学习服务。"
+                },
+                {
+                  "title": "评价改进",
+                  "body": "基于测评与学习反馈持续改进。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_list",
+              "title": "可衡量结果建议",
+              "items": [
+                {
+                  "title": "课程建设与开课周期",
+                  "body": "按院校教学计划衡量课程建设与开课所需时间。"
+                },
+                {
+                  "title": "学习过程完成情况",
+                  "body": "统计学习过程完成度与辅导响应情况。"
+                },
+                {
+                  "title": "测评与改进对应关系",
+                  "body": "观察测评结果是否转化为学习改进措施。"
+                },
+                {
+                  "title": "教研资料复用效率",
+                  "body": "衡量教研资料沉淀与复用情况。"
+                },
+                {
+                  "title": "说明",
+                  "body": "以上为建议的衡量维度，具体指标由客户结合自身目标设定，不构成效果承诺。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案咨询",
+              "body": "告诉我们你的业务场景与目标，我们将梳理对应的产品组合与实施路径。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/solutions/enterprise-learning": {
+          "seo": {
+            "title": "企业学习与人才发展解决方案｜解决方案｜知习行",
+            "description": "企业学习与人才发展解决方案：面向企业 HR 与 L&D 团队，连接岗位能力要求、学习交付、测评与人才发展，让培训更贴近业务目标。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "企业学习与人才发展解决方案",
+              "body": "面向企业 HR 与 L&D 团队，连接岗位能力要求、学习交付、测评与人才发展，让培训更贴近业务目标。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约方案咨询",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部解决方案",
+                  "href": "/solutions"
+                }
+              ],
+              "kicker": "解决方案 · 企业 HR / L&D"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "解决路径",
+              "items": [
+                {
+                  "title": "对齐岗位能力",
+                  "body": "从岗位能力模型与业务目标出发，识别能力差距。"
+                },
+                {
+                  "title": "学习与辅导结合",
+                  "body": "以 AICourse 承载课程与培训项目，DeepTutor 提供学习辅导。"
+                },
+                {
+                  "title": "测评衔接人才发展",
+                  "body": "用 Assessment 进行学习与能力评估，AITalent 衔接盘点、发展与继任。"
+                },
+                {
+                  "title": "支持个人职业成长",
+                  "body": "通过 Career Platform 支持员工个人发展与内部人才流动。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "推荐产品组合",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "Assessment",
+                  "body": "学习与能力测评。",
+                  "href": "/products/assessment"
+                },
+                {
+                  "title": "AITalent",
+                  "body": "人才盘点、发展与继任。",
+                  "href": "/products/aitalent"
+                },
+                {
+                  "title": "AICourse",
+                  "body": "课程与培训项目交付。",
+                  "href": "/products/aicourse"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "AI 学习辅导与过程支持。",
+                  "href": "/products/deeptutor"
+                },
+                {
+                  "title": "Career Platform",
+                  "body": "个人职业发展与内部人才市场。",
+                  "href": "/products/career-platform"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型业务流程",
+              "items": [
+                {
+                  "title": "需求对齐",
+                  "body": "对齐岗位能力要求与业务目标。"
+                },
+                {
+                  "title": "项目设计",
+                  "body": "设计培训项目与学习路径。"
+                },
+                {
+                  "title": "学习交付",
+                  "body": "组织学习交付与 AI 辅导。"
+                },
+                {
+                  "title": "测评盘点",
+                  "body": "开展学习与能力测评、人才盘点。"
+                },
+                {
+                  "title": "发展复盘",
+                  "body": "制定发展计划并定期复盘。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_list",
+              "title": "可衡量结果建议",
+              "items": [
+                {
+                  "title": "培训项目完成情况",
+                  "body": "统计培训项目完成率与学习参与度。"
+                },
+                {
+                  "title": "岗位能力差距变化",
+                  "body": "基于测评前后对比观察能力差距变化。"
+                },
+                {
+                  "title": "人才培养进展",
+                  "body": "跟踪后备人才培养与内部人才流动情况。"
+                },
+                {
+                  "title": "职业发展沟通覆盖",
+                  "body": "衡量职业发展沟通与成长记录的覆盖情况。"
+                },
+                {
+                  "title": "说明",
+                  "body": "以上为建议的衡量维度，具体指标由客户结合自身目标设定，不构成效果承诺。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案咨询",
+              "body": "告诉我们你的业务场景与目标，我们将梳理对应的产品组合与实施路径。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/solutions/enterprise-ai": {
+          "seo": {
+            "title": "企业 AI 与智能协作解决方案｜解决方案｜知习行",
+            "description": "企业 AI 与智能协作解决方案：以 MindOS 企业 AI OS 为核心，连接知识、Agent、工具、系统与设备，让 AI 融入真实的组织协作与业务流程。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "企业 AI 与智能协作解决方案",
+              "body": "以 MindOS 企业 AI OS 为核心，连接知识、Agent、工具、系统与设备，让 AI 融入真实的组织协作与业务流程。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约方案咨询",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部解决方案",
+                  "href": "/solutions"
+                }
+              ],
+              "kicker": "解决方案 · 企业 AI / IT"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "解决路径",
+              "items": [
+                {
+                  "title": "从优先场景切入",
+                  "body": "明确优先业务场景与参与角色，从小范围业务流程切入。"
+                },
+                {
+                  "title": "统一连接知识与系统",
+                  "body": "以 MindOS 连接知识、业务系统、工具与设备能力。"
+                },
+                {
+                  "title": "知识与内容支撑",
+                  "body": "结合 Reading Intelligence 沉淀知识，Content Intelligence 支撑内容工作流。"
+                },
+                {
+                  "title": "权限边界内协作",
+                  "body": "在授权与权限边界内引入 Agent 协作，持续评估并扩展。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "推荐产品组合",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "MindOS",
+                  "body": "企业 AI OS，连接人员、知识、Agent、工具、系统与设备。",
+                  "href": "/products/mindos"
+                },
+                {
+                  "title": "Reading Intelligence",
+                  "body": "沉淀可复用的知识资产。",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "支撑内容采集、加工与生产工作流。",
+                  "href": "/products/content-intelligence"
+                },
+                {
+                  "title": "Device Control",
+                  "body": "设备接入、能力抽象与远程操作。",
+                  "href": "/products/device-control"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型业务流程",
+              "items": [
+                {
+                  "title": "场景选择",
+                  "body": "选择优先业务场景并定义目标。"
+                },
+                {
+                  "title": "资源接入",
+                  "body": "接入相关知识、系统与工具。"
+                },
+                {
+                  "title": "协作配置",
+                  "body": "配置 Agent 协作方式与任务流程。"
+                },
+                {
+                  "title": "试点运行",
+                  "body": "在小范围试点中验证与收集反馈。"
+                },
+                {
+                  "title": "推广治理",
+                  "body": "逐步推广并完善权限与治理机制。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_list",
+              "title": "可衡量结果建议",
+              "items": [
+                {
+                  "title": "试点场景效率",
+                  "body": "记录试点场景的任务处理周期与协作效率变化。"
+                },
+                {
+                  "title": "知识检索与复用",
+                  "body": "统计知识检索使用与复用情况。"
+                },
+                {
+                  "title": "可接入资源范围",
+                  "body": "记录可接入系统、工具与设备的覆盖范围。"
+                },
+                {
+                  "title": "使用者反馈",
+                  "body": "收集使用者对协作流程的满意度与改进建议。"
+                },
+                {
+                  "title": "说明",
+                  "body": "以上为建议的衡量维度，具体指标由客户结合自身目标设定，不构成效果承诺。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案咨询",
+              "body": "告诉我们你的业务场景与目标，我们将梳理对应的产品组合与实施路径。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/solutions/knowledge-intelligence": {
+          "seo": {
+            "title": "知识智能与内容生产解决方案｜解决方案｜知习行",
+            "description": "知识智能与内容生产解决方案：把分散的资料与经验转化为可检索、可管理、可复用的知识资产，并支撑持续的内容生产工作流。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "知识智能与内容生产解决方案",
+              "body": "把分散的资料与经验转化为可检索、可管理、可复用的知识资产，并支撑持续的内容生产工作流。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约方案咨询",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部解决方案",
+                  "href": "/solutions"
+                }
+              ],
+              "kicker": "解决方案 · 知识与内容"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "解决路径",
+              "items": [
+                {
+                  "title": "资料结构化",
+                  "body": "以 Reading Intelligence 对书籍、论文与业务资料进行结构化整理。"
+                },
+                {
+                  "title": "建立知识组织机制",
+                  "body": "建立知识分类、关联与检索机制，明确知识维护责任。"
+                },
+                {
+                  "title": "组织内容生产工作流",
+                  "body": "用 Content Intelligence 组织采集、理解、加工与内容生产流程。"
+                },
+                {
+                  "title": "嵌入团队协作",
+                  "body": "借助 MindOS 将知识与内容能力嵌入团队日常协作。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "推荐产品组合",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "Reading Intelligence",
+                  "body": "资料解析、知识组织与知识资产沉淀。",
+                  "href": "/products/reading-intelligence"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "内容采集、理解、加工与生产工作流。",
+                  "href": "/products/content-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "团队协作与任务流程编排。",
+                  "href": "/products/mindos"
+                },
+                {
+                  "title": "DeepTutor",
+                  "body": "基于知识内容的学习辅导。",
+                  "href": "/products/deeptutor"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型业务流程",
+              "items": [
+                {
+                  "title": "资料盘点",
+                  "body": "盘点资料并确认授权范围。"
+                },
+                {
+                  "title": "知识组织",
+                  "body": "解析资料并建立知识组织。"
+                },
+                {
+                  "title": "内容生产",
+                  "body": "组织内容生产与人工审核。"
+                },
+                {
+                  "title": "复用更新",
+                  "body": "跟踪复用反馈并持续更新知识。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_list",
+              "title": "可衡量结果建议",
+              "items": [
+                {
+                  "title": "知识入库完成度",
+                  "body": "统计资料整理与知识入库的完成情况。"
+                },
+                {
+                  "title": "知识复用频次",
+                  "body": "观察知识资产的检索与复用频次。"
+                },
+                {
+                  "title": "内容生产周期",
+                  "body": "记录内容生产周期与审核通过情况。"
+                },
+                {
+                  "title": "知识更新及时性",
+                  "body": "衡量知识更新与维护的及时性。"
+                },
+                {
+                  "title": "说明",
+                  "body": "以上为建议的衡量维度，具体指标由客户结合自身目标设定，不构成效果承诺。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案咨询",
+              "body": "告诉我们你的业务场景与目标，我们将梳理对应的产品组合与实施路径。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/solutions/commerce": {
+          "seo": {
+            "title": "AI 电商与供应链协同解决方案｜解决方案｜知习行",
+            "description": "AI 电商与供应链协同解决方案：面向电商与零售业务，连接商品、店铺、订单、供应链与内容运营，提升跨团队协同效率。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "AI 电商与供应链协同解决方案",
+              "body": "面向电商与零售业务，连接商品、店铺、订单、供应链与内容运营，提升跨团队协同效率。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约方案咨询",
+                  "href": "/contact"
+                },
+                {
+                  "label": "查看全部解决方案",
+                  "href": "/solutions"
+                }
+              ],
+              "kicker": "解决方案 · 电商与供应链"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "解决路径",
+              "items": [
+                {
+                  "title": "统一业务信息",
+                  "body": "以 ROBOT 统一管理商品、店铺与订单等业务信息。"
+                },
+                {
+                  "title": "打通履约协同",
+                  "body": "打通供应链与履约环节的关键状态，减少人工沟通。"
+                },
+                {
+                  "title": "内容与运营结合",
+                  "body": "结合 Content Intelligence 支持商品与营销内容生产。"
+                },
+                {
+                  "title": "按需连接协作与设备",
+                  "body": "通过 MindOS 与 Device Control 按需连接协作流程与仓储设备，范围以项目评估为准。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cards",
+              "title": "推荐产品组合",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "ROBOT",
+                  "body": "商品、订单、店铺与供应链协同。",
+                  "href": "/products/robot"
+                },
+                {
+                  "title": "Content Intelligence",
+                  "body": "商品与营销内容生产。",
+                  "href": "/products/content-intelligence"
+                },
+                {
+                  "title": "MindOS",
+                  "body": "跨部门任务与运营协作。",
+                  "href": "/products/mindos"
+                },
+                {
+                  "title": "Device Control",
+                  "body": "仓储与履约环节的设备协同。",
+                  "href": "/products/device-control"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "timeline",
+              "title": "典型业务流程",
+              "items": [
+                {
+                  "title": "商品与渠道规划",
+                  "body": "规划商品结构与渠道策略。"
+                },
+                {
+                  "title": "上架与内容准备",
+                  "body": "准备商品信息与内容素材。"
+                },
+                {
+                  "title": "履约与供应链协同",
+                  "body": "协同订单履约与供应链环节。"
+                },
+                {
+                  "title": "数据分析优化",
+                  "body": "基于运营数据持续优化。"
+                }
+              ]
+            },
+            {
+              "id": "b05",
+              "type": "feature_list",
+              "title": "可衡量结果建议",
+              "items": [
+                {
+                  "title": "订单履约处理时长",
+                  "body": "记录订单履约各环节的处理时长。"
+                },
+                {
+                  "title": "运营数据汇总效率",
+                  "body": "衡量多店铺运营数据的获取与汇总效率。"
+                },
+                {
+                  "title": "内容生产周期",
+                  "body": "统计商品与营销内容的生产周期。"
+                },
+                {
+                  "title": "供应链响应情况",
+                  "body": "观察库存与供应链协同的响应情况。"
+                },
+                {
+                  "title": "说明",
+                  "body": "以上为建议的衡量维度，具体指标由客户结合自身目标设定，不构成效果承诺。"
+                }
+              ]
+            },
+            {
+              "id": "b06",
+              "type": "cta",
+              "title": "预约方案咨询",
+              "body": "告诉我们你的业务场景与目标，我们将梳理对应的产品组合与实施路径。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/solutions": {
+          "seo": {
+            "title": "解决方案｜知习行",
+            "description": "了解知习行面向教育机构、企业学习与人才发展、企业 AI 协作、知识智能与内容生产、电商与供应链协同的解决方案。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "解决方案",
+              "body": "围绕教育机构、企业学习与人才发展、企业 AI 协作、知识智能与内容生产、电商与供应链协同等场景，组合产品与交付能力。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "预约方案咨询",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "解决方案总览"
+            },
+            {
+              "id": "b02",
+              "type": "solutions",
+              "title": "按业务场景选择",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "教育机构智能化",
+                  "body": "面向院校与职业培训机构，以 AI 课程、教学交付、学习辅导与测评能力，支持招生咨询、教研教务与学习服务。",
+                  "href": "/solutions/education"
+                },
+                {
+                  "title": "企业学习与人才发展",
+                  "body": "面向企业 HR 与 L&D 团队，连接岗位能力要求、学习交付、测评与人才发展，让培训更贴近业务目标。",
+                  "href": "/solutions/enterprise-learning"
+                },
+                {
+                  "title": "企业 AI 与智能协作",
+                  "body": "以 MindOS 企业 AI OS 为核心，连接知识、Agent、工具、系统与设备，让 AI 融入真实的组织协作与业务流程。",
+                  "href": "/solutions/enterprise-ai"
+                },
+                {
+                  "title": "知识智能与内容生产",
+                  "body": "把分散的资料与经验转化为可检索、可管理、可复用的知识资产，并支撑持续的内容生产工作流。",
+                  "href": "/solutions/knowledge-intelligence"
+                },
+                {
+                  "title": "AI 电商与供应链协同",
+                  "body": "面向电商与零售业务，连接商品、店铺、订单、供应链与内容运营，提升跨团队协同效率。",
+                  "href": "/solutions/commerce"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "timeline",
+              "title": "实施方法",
+              "items": [
+                {
+                  "title": "场景诊断",
+                  "body": "理解业务目标、现状与约束条件。"
+                },
+                {
+                  "title": "方案设计",
+                  "body": "设计产品组合、实施路径与衡量方式。"
+                },
+                {
+                  "title": "试点验证",
+                  "body": "在小范围场景中试点并验证价值。"
+                },
+                {
+                  "title": "推广运营",
+                  "body": "总结试点经验，逐步推广并持续优化。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "预约方案咨询",
+              "body": "告诉我们你的业务场景，我们将梳理对应的解决方案与产品组合。",
+              "label": "预约演示",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/industries": {
+          "seo": {
+            "title": "行业应用｜知习行",
+            "description": "了解知习行在教育机构、企业与培训、人才发展与职业服务、知识与内容、电商与零售供应链等行业的应用场景。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "行业应用",
+              "body": "围绕知识、学习、人才与企业智能化，知习行的产品与解决方案主要应用于以下行业与业务场景。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "查看解决方案",
+                  "href": "/solutions"
+                },
+                {
+                  "label": "预约交流",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "行业与应用场景"
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "重点行业与场景",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "教育机构",
+                  "body": "院校与职业培训机构的 AI 课程建设、教学交付、学习辅导与测评。",
+                  "category": "教育",
+                  "href": "/solutions/education"
+                },
+                {
+                  "title": "企业与培训",
+                  "body": "企业培训部门与培训机构的在线学习交付、岗位学习与学习服务。",
+                  "category": "培训",
+                  "href": "/solutions/enterprise-learning"
+                },
+                {
+                  "title": "人才发展与职业服务",
+                  "body": "企业人才盘点、测评、继任培养，以及个人职业发展与内部人才流动。",
+                  "category": "人才",
+                  "href": "/solutions/enterprise-learning"
+                },
+                {
+                  "title": "知识与内容",
+                  "body": "知识管理、专业资料研读、内容采集加工与内容生产工作流。",
+                  "category": "知识",
+                  "href": "/solutions/knowledge-intelligence"
+                },
+                {
+                  "title": "电商与零售供应链",
+                  "body": "多店铺运营、商品与订单管理、履约与供应链协同。",
+                  "category": "电商",
+                  "href": "/solutions/commerce"
+                },
+                {
+                  "title": "企业 AI 与智能协作",
+                  "body": "连接企业知识、系统、工具与设备，在真实业务流程中引入 Agent 协作。",
+                  "category": "企业 AI",
+                  "href": "/solutions/enterprise-ai"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "没有找到完全匹配的行业场景？",
+              "body": "欢迎与我们交流你的业务场景，我们将评估可行的产品组合与路径。",
+              "label": "预约方案沟通",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/cases": {
+          "seo": {
+            "title": "客户案例｜知习行",
+            "description": "知习行仅公开经客户授权确认的案例。当前暂无可公开展示的客户案例，页面展示典型应用场景说明。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "客户案例",
+              "body": "我们仅公开经客户授权确认的案例。当前暂无可公开展示的客户案例，因此这里展示典型应用场景说明，而非客户案例或客户数据。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "了解解决方案",
+                  "href": "/solutions"
+                },
+                {
+                  "label": "联系我们",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "客户案例"
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "典型应用场景（非客户案例）",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "教育机构：AI 课程与学习辅导",
+                  "body": "以课程建设、AI 辅导与阶段测评支持教学交付与学习服务。",
+                  "status": "典型场景 · 非客户案例"
+                },
+                {
+                  "title": "企业培训：学习与测评结合",
+                  "body": "围绕岗位能力要求组织培训项目、学习辅导与效果评估。",
+                  "status": "典型场景 · 非客户案例"
+                },
+                {
+                  "title": "企业知识：从资料到知识资产",
+                  "body": "把内部资料整理为可检索、可复用的知识资产，并应用于内容与学习。",
+                  "status": "典型场景 · 非客户案例"
+                },
+                {
+                  "title": "电商运营：多店铺协同",
+                  "body": "连接商品、店铺、订单与供应链信息，提升跨团队协同效率。",
+                  "status": "典型场景 · 非客户案例"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "feature_list",
+              "title": "案例发布原则",
+              "items": [
+                {
+                  "title": "授权优先",
+                  "body": "仅发布获得客户授权并完成确认的案例。"
+                },
+                {
+                  "title": "尊重隐私",
+                  "body": "不披露未经确认的客户名称、Logo、业务数据与个人信息。"
+                },
+                {
+                  "title": "口径一致",
+                  "body": "案例中的效果数据以客户确认的口径为准，不做夸大表述。"
+                },
+                {
+                  "title": "诚实呈现",
+                  "body": "授权前以典型应用场景与方法说明替代，不将场景包装为客户案例。"
+                }
+              ]
+            },
+            {
+              "id": "b04",
+              "type": "cta",
+              "title": "希望了解可参考的实践路径？",
+              "body": "我们可以基于你的场景介绍典型应用方式与实施方法。",
+              "label": "联系团队",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/insights": {
+          "seo": {
+            "title": "新闻与洞察｜知习行",
+            "description": "知习行在知识智能、学习发展、人才管理与企业 AI 协作方面的实践方法与行业观察。当前内容正在筹备中。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "新闻与洞察",
+              "body": "分享知习行在知识智能、学习发展、人才管理与企业 AI 协作方面的实践方法与行业观察。当前内容正在筹备，暂无可发布文章。",
+              "variant": "split",
+              "actions": [
+                {
+                  "label": "联系我们",
+                  "href": "/contact"
+                }
+              ],
+              "kicker": "新闻与洞察"
+            },
+            {
+              "id": "b02",
+              "type": "cards",
+              "title": "内容主题（筹备中）",
+              "variant": "editorial",
+              "items": [
+                {
+                  "title": "知识转化为能力的方法路径",
+                  "body": "从资料整理、知识组织到学习应用的实践方法。",
+                  "status": "筹备中"
+                },
+                {
+                  "title": "岗位能力与学习路径如何对齐",
+                  "body": "以岗位能力要求为起点设计学习与测评。",
+                  "status": "筹备中"
+                },
+                {
+                  "title": "企业 AI 协作的落地要点",
+                  "body": "从场景选择、知识连接到 Agent 协作的实践思考。",
+                  "status": "筹备中"
+                },
+                {
+                  "title": "测评与人才发展如何衔接",
+                  "body": "让测评结果转化为学习与人才发展行动。",
+                  "status": "筹备中"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "想围绕这些主题交流？",
+              "body": "欢迎联系团队，共同探讨你关心的实践话题。",
+              "label": "联系我们",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/contact": {
+          "seo": {
+            "title": "联系我们｜知习行",
+            "description": "预约知习行产品演示、商务咨询或合作洽谈，请提交你的需求信息。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "联系我们",
+              "body": "商务咨询、产品演示预约、合作洽谈，请填写下方表单。我们会认真阅读你的需求并尽快联系。",
+              "variant": "split",
+              "actions": [],
+              "kicker": "预约产品演示 · 商务咨询"
+            },
+            {
+              "id": "b02",
+              "type": "lead_form"
+            }
+          ]
+        },
+        "/privacy": {
+          "seo": {
+            "title": "隐私政策｜知习行",
+            "description": "知习行隐私政策占位稿，正式内容待法务审核后发布。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "隐私政策（占位稿）",
+              "body": "当前页面为隐私政策占位版本，用于站点结构与导航完整性验证；正式内容将在法务审核与业务确认后发布。",
+              "variant": "split",
+              "actions": [],
+              "kicker": "法律与合规"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "当前说明",
+              "items": [
+                {
+                  "title": "信息收集",
+                  "body": "我们仅收集你在咨询表单中主动提交的联系方式与需求信息。"
+                },
+                {
+                  "title": "使用目的",
+                  "body": "表单信息仅用于回复咨询与安排演示，不用于无关用途。"
+                },
+                {
+                  "title": "信息共享",
+                  "body": "我们不会在未告知的情况下向第三方出售或共享你的个人信息。"
+                },
+                {
+                  "title": "你的权利",
+                  "body": "如需查询、更正或删除个人信息，请通过联系我们页面提出。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "如有隐私相关问题",
+              "body": "请通过联系我们页面与我们取得联系。",
+              "label": "联系我们",
+              "href": "/contact"
+            }
+          ]
+        },
+        "/terms": {
+          "seo": {
+            "title": "用户协议｜知习行",
+            "description": "知习行用户协议占位稿，正式内容待法务审核后发布。"
+          },
+          "blocks": [
+            {
+              "id": "b01",
+              "type": "hero",
+              "title": "用户协议（占位稿）",
+              "body": "当前页面为用户协议占位版本，用于站点结构与导航完整性验证；正式内容将在法务审核与业务确认后发布。",
+              "variant": "split",
+              "actions": [],
+              "kicker": "法律与合规"
+            },
+            {
+              "id": "b02",
+              "type": "feature_list",
+              "title": "使用说明",
+              "items": [
+                {
+                  "title": "信息说明",
+                  "body": "本站内容用于介绍知习行的公司与产品信息，不构成对特定功能的承诺。"
+                },
+                {
+                  "title": "交付范围",
+                  "body": "产品能力与交付范围以双方签署的协议为准。"
+                },
+                {
+                  "title": "第三方站点",
+                  "body": "站内链接可能指向其他产品站点，其服务适用对应站点的规则。"
+                },
+                {
+                  "title": "正式版本",
+                  "body": "正式用户协议将在审核确认后发布并替代本占位内容。"
+                }
+              ]
+            },
+            {
+              "id": "b03",
+              "type": "cta",
+              "title": "如对协议有疑问",
+              "body": "请通过联系我们页面与我们取得联系。",
+              "label": "联系我们",
+              "href": "/contact"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

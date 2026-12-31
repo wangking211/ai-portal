@@ -1,0 +1,231 @@
+"""知习行官网 V1.0（任务包 mizhike.com）配置包与展示层契约测试。"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from ai_portal.cms_import import load_candidate_assets, load_candidate_products, validate_bundle
+from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
+from ai_portal.website_config import apply_website_bundle, load_website_bundle
+from tests.helpers import bind_session, csrf_token
+
+ROOT = Path(__file__).resolve().parents[1]
+BUNDLE_PATH = ROOT / "content" / "website-v1" / "bundle.json"
+CSS_PATH = ROOT / "frontend" / "app" / "globals.css"
+
+PRODUCT_ROUTES = [
+    "/products/mindos",
+    "/products/reading-intelligence",
+    "/products/deeptutor",
+    "/products/aicourse",
+    "/products/assessment",
+    "/products/aitalent",
+    "/products/career-platform",
+    "/products/content-intelligence",
+    "/products/device-control",
+    "/products/robot",
+]
+SOLUTION_ROUTES = [
+    "/solutions/education",
+    "/solutions/enterprise-learning",
+    "/solutions/enterprise-ai",
+    "/solutions/knowledge-intelligence",
+    "/solutions/commerce",
+]
+BASE_ROUTES = ["/", "/about", "/products", "/solutions", "/industries", "/cases", "/insights", "/contact", "/privacy", "/terms"]
+NAV_LABELS = ["首页", "产品", "解决方案", "行业应用", "客户案例", "新闻洞察", "关于我们", "预约演示"]
+
+
+def _bundle() -> dict:
+    return json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))
+
+
+def _contrast(hex_a: str, hex_b: str) -> float:
+    def luminance(value: str) -> float:
+        channels = [int(value[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    high, low = sorted((luminance(hex_a), luminance(hex_b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_website_v1_bundle_matches_task_pack_scope():
+    bundle = _bundle()
+    result = validate_bundle(
+        bundle,
+        site_id="corporate",
+        media_ids={item["id"] for item in load_candidate_assets()},
+        known_products=load_candidate_products(),
+    )
+    assert result["ok"], result["errors"]
+    site = bundle["sites"][0]
+    assert site["proposedDomain"] == "mizhike.com"
+    assert site["theme"] == "mizhike-blue"
+    assert site["state"] == "draft"
+    assert [item["label"] for item in site["navigation"]] == NAV_LABELS
+    pages = site["pages"]
+    assert set(pages) == set(BASE_ROUTES + PRODUCT_ROUTES + SOLUTION_ROUTES)
+    assert len(pages) == 25
+    # 首页主文案与主 CTA 按任务包落地
+    home_blocks = pages["/"]["blocks"]
+    hero = home_blocks[0]
+    assert hero["title"] == "让 AI 连接知识、学习、人才与业务"
+    assert [action["label"] for action in hero["actions"]] == ["预约产品演示", "了解解决方案"]
+    assert [action["href"] for action in hero["actions"]] == ["/contact", "/solutions"]
+    titles: dict[str, str] = {}
+    for route, page in pages.items():
+        assert len(page["seo"]["title"]) <= 120 and page["seo"]["description"], route
+        assert page["seo"]["title"] not in titles, f"duplicate seo title: {route} == {titles.get(page['seo']['title'])}"
+        titles[page["seo"]["title"]] = route
+        ids = [block["id"] for block in page["blocks"]]
+        assert len(ids) == len(set(ids)), f"duplicate block id in {route}"
+        assert sum(1 for block in page["blocks"] if block["type"] == "hero") == 1, route
+        if route != "/":
+            assert len(page["blocks"]) >= 2, route
+    # 产品详情按统一模板：痛点 / 能力 / 流程 / 场景 / 协同 / CTA
+    for route in PRODUCT_ROUTES:
+        types = [block["type"] for block in pages[route]["blocks"]]
+        assert types == ["hero", "feature_split", "feature_list", "timeline", "cards", "cards", "cta"], route
+    # 解决方案按“挑战 → 路径 → 产品组合 → 流程 → 衡量建议 → CTA”
+    for route in SOLUTION_ROUTES:
+        types = [block["type"] for block in pages[route]["blocks"]]
+        assert types == ["hero", "feature_list", "cards", "timeline", "feature_list", "cta"], route
+        product_block = pages[route]["blocks"][2]
+        hrefs = {item.get("href") for item in product_block["items"]}
+        assert hrefs and hrefs <= set(PRODUCT_ROUTES), route
+    # 联系页使用现有线索表单；案例/洞察不编造客户、文章或数据
+    assert pages["/contact"]["blocks"][-1]["type"] == "lead_form"
+    cases_text = json.dumps(pages["/cases"], ensure_ascii=False)
+    assert "非客户案例" in cases_text and "授权" in cases_text
+    insights_text = json.dumps(pages["/insights"], ensure_ascii=False)
+    assert "筹备中" in insights_text and "暂无可发布文章" in insights_text
+    assert "效果承诺" in json.dumps(pages["/solutions/enterprise-ai"], ensure_ascii=False)
+    # 未核准的产品外链、截图素材与虚构数据不得出现
+    raw = json.dumps(bundle, ensure_ascii=False)
+    assert "assetId" not in raw
+    assert not re.search(r"https?://", raw)
+    assert not re.search(r"\d+\s*%", raw)
+    assert not re.search(r"(行业第一|领先全球|百分百|颠覆)", raw)
+
+
+def test_website_v1_import_submit_publish_and_public_render(settings):
+    # settings fixture initializes a fresh DB seeded with rev1 published pages.
+    app_bundle = _bundle()
+    app, editor, _row, _sid = bind_session(settings, "editor")
+    reviewer_app, reviewer, _row, _sid = bind_session(settings, "reviewer")
+    client = TestClient(app)
+    csrf = csrf_token(app, editor)
+    replace_payload = {
+        "bundle": app_bundle,
+        "mode": "replace",
+        "confirmReplace": True,
+        "basePublishedRevision": 1,
+    }
+    imported = client.post(
+        "/api/admin/sites/corporate/imports/draft",
+        cookies={SESSION_COOKIE: editor},
+        headers={"X-CSRF-Token": csrf},
+        json=replace_payload,
+    )
+    assert imported.status_code == 200, imported.text
+    body = imported.json()
+    assert body["state"] == "draft"
+    assert body["summary"]["pages"] == 25
+    assert body["diff"]["removed"], "replace mode should list legacy 004a routes as removed"
+    draft = client.get("/api/admin/sites/corporate/revisions", cookies={SESSION_COOKIE: editor}).json()["draft"]
+    assert draft["theme"] == "mizhike-blue"
+    assert [item["label"] for item in draft["navigation"]] == NAV_LABELS
+    # Anonymous public site stays on the previous published revision until review publishes.
+    public_before = client.get("/api/public/site", headers={"Host": "www.example.test"}).json()
+    assert public_before["theme"] != "mizhike-blue"
+    assert client.get("/api/public/pages", params={"route": "/products/mindos"}, headers={"Host": "www.example.test"}).status_code == 404
+    submitted = client.post(
+        "/api/admin/sites/corporate/submit",
+        cookies={SESSION_COOKIE: editor},
+        headers={"X-CSRF-Token": csrf},
+        json={
+            "locale": "zh-CN",
+            "revision": draft["revision"],
+            "expectedEditVersion": draft["editVersion"],
+            "basePublishedRevision": 1,
+        },
+    )
+    assert submitted.status_code == 200, submitted.text
+    reviewer_client = TestClient(reviewer_app)
+    published = reviewer_client.post(
+        "/api/admin/sites/corporate/publish",
+        cookies={SESSION_COOKIE: reviewer},
+        headers={"X-CSRF-Token": csrf_token(reviewer_app, reviewer)},
+        json={"locale": "zh-CN", "revision": draft["revision"], "expectedPointer": 1},
+    )
+    assert published.status_code == 200, published.text
+    public_site = reviewer_client.get("/api/public/site", headers={"Host": "www.example.test"}).json()
+    assert public_site["theme"] == "mizhike-blue"
+    assert len(public_site["pages"]) == 25
+    home = reviewer_client.get("/api/public/pages", params={"route": "/"}, headers={"Host": "www.example.test"}).json()
+    assert home["page"]["blocks"][0]["title"] == "让 AI 连接知识、学习、人才与业务"
+    for route in ("/products/mindos", "/solutions/commerce", "/privacy", "/terms", "/industries", "/cases", "/insights"):
+        response = reviewer_client.get("/api/public/pages", params={"route": route}, headers={"Host": "www.example.test"})
+        assert response.status_code == 200, route
+    assert reviewer_client.get("/api/public/pages", params={"route": "/products/ai-course"}, headers={"Host": "www.example.test"}).status_code == 404
+    sitemap = reviewer_client.get("/sitemap.xml", headers={"Host": "www.example.test"}).text
+    assert "www.example.test/products/mindos</loc>" in sitemap
+    assert "www.example.test/privacy</loc>" in sitemap
+    robots = reviewer_client.get("/robots.txt", headers={"Host": "www.example.test"}).text
+    assert "sitemap" in robots.lower()
+
+
+def test_website_v1_config_module_dry_run_and_apply(settings):
+    bundle = load_website_bundle(BUNDLE_PATH)
+    app = create_portal_app(settings)
+    conn = app.state.db.raw
+    dry = apply_website_bundle(conn, bundle, site_id="corporate", locale="zh-CN", mode="replace", dry_run=True)
+    assert dry["ok"] and dry["dryRun"]
+    assert dry["summary"]["pages"] == 25 and dry["summary"]["navigation"] == 8
+    applied = apply_website_bundle(
+        conn,
+        bundle,
+        site_id="corporate",
+        locale="zh-CN",
+        mode="replace",
+        dry_run=False,
+        base_published_revision=1,
+    )
+    assert applied["ok"] and applied["revision"] >= 2 and applied["editVersion"] >= 1
+    draft = app.state.store.draft_site("corporate", "zh-CN")
+    assert draft is not None and len(draft["pages"]) == 25
+    assert draft["theme"] == "mizhike-blue"
+    # 应用后仍未发布：公开站点保持 rev1
+    public_before = app.state.store.published_site("corporate", "zh-CN")
+    assert public_before is not None and public_before["theme"] != "mizhike-blue"
+
+
+def test_website_v1_theme_tokens_and_public_contract_sources():
+    css = CSS_PATH.read_text(encoding="utf-8")
+    theme = re.search(r"\.site-shell\.theme-mizhike-blue\s*\{(.*?)\}", css, re.S)
+    assert theme, "theme-mizhike-blue scope missing"
+    body = theme.group(1)
+    for token in ("#102B59", "#0B5BFF", "#F3F8FF", "#334155", "#DCE8F7", "#00B2FF", "#6AD4FF", "#FF8A00", "#FFFFFF"):
+        assert token.lower() in body.lower(), token
+    # WCAG AA：主按钮/标题与正文配色（文字对底色）
+    assert _contrast("#FFFFFF", "#0B5BFF") >= 4.5
+    assert _contrast("#102B59", "#FFFFFF") >= 7.0
+    assert _contrast("#334155", "#FFFFFF") >= 7.0
+    assert _contrast("#334155", "#F3F8FF") >= 7.0
+    assert _contrast("#FFFFFF", "#102B59") >= 10.0
+    editor = (ROOT / "frontend" / "components" / "CmsEditor.tsx").read_text(encoding="utf-8")
+    assert 'value="mizhike-blue"' in editor
+    chrome = (ROOT / "frontend" / "components" / "SiteChrome.tsx").read_text(encoding="utf-8")
+    assert 'item.path === "/contact"' in chrome and "primaryCta" in chrome and "footerLinks" in chrome
+    home = (ROOT / "frontend" / "app" / "page.tsx").read_text(encoding="utf-8")
+    route = (ROOT / "frontend" / "app" / "[...route]" / "page.tsx").read_text(encoding="utf-8")
+    helper = (ROOT / "frontend" / "lib" / "structuredData.ts").read_text(encoding="utf-8")
+    assert "application/ld+json" in home and "application/ld+json" in route
+    assert "buildStructuredData" in helper and '"@type": "Organization"' in helper and '"@type": "BreadcrumbList"' in helper
+    assert "\\u003c" in helper
+    assert "fetchPublicSite" in route and '"/privacy"' in route and '"/terms"' in route

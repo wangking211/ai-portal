@@ -25,13 +25,19 @@ export function SiteChrome({
   currentPath = "/",
   children,
   previewMode = false,
+  footerLinks = [],
 }: {
   site: ChromeSite;
   currentPath?: string;
   children: React.ReactNode;
   previewMode?: boolean;
+  footerLinks?: { label: string; path: string }[];
 }) {
   const locale = site.locale || "zh-CN";
+  // 指向 /contact 的导航项作为主 CTA（例如官网 V1.0 的“预约演示”），未配置时保留默认“咨询”入口。
+  const primaryNav = site.navigation.find((item) => item.path === "/contact");
+  const menuNav = site.navigation.filter((item) => item.path !== "/contact");
+  const primaryCta = primaryNav || { label: "咨询", path: "/contact" };
   const mobileNav =
     site.mobileNav && site.mobileNav.length
       ? site.mobileNav
@@ -61,7 +67,7 @@ export function SiteChrome({
             <span>{site.brand}</span>
           </PublicLink>
           <nav className="site-nav" aria-label="站点导航">
-            {site.navigation.map((item) => (
+            {menuNav.map((item) => (
               <PublicLink
                 key={item.path}
                 href={item.path}
@@ -80,8 +86,8 @@ export function SiteChrome({
                 工作台
               </PublicLink>
             ) : null}
-            <PublicLink className="site-btn site-btn-small" href="/contact" locale={locale} previewMode={previewMode}>
-              咨询
+            <PublicLink className="site-btn site-btn-small" href={primaryCta.path} locale={locale} previewMode={previewMode}>
+              {primaryCta.label}
             </PublicLink>
             {previewMode ? null : (
               <SiteMobileNav
@@ -105,6 +111,11 @@ export function SiteChrome({
           </div>
           <div className="site-footer-links">
             {site.navigation.map((item) => (
+              <PublicLink key={item.path} href={item.path} locale={locale} previewMode={previewMode}>
+                {item.label}
+              </PublicLink>
+            ))}
+            {footerLinks.map((item) => (
               <PublicLink key={item.path} href={item.path} locale={locale} previewMode={previewMode}>
                 {item.label}
               </PublicLink>

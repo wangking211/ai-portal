@@ -730,8 +730,16 @@ export function CmsEditor({ siteId, csrfToken, roles }: { siteId: string; csrfTo
                       主题
                       <select value={config.theme} onChange={(event) => setConfig({ ...config, theme: event.target.value })}>
                         <option value="corporate-blue">corporate-blue 公司蓝</option>
+                        <option value="mizhike-blue">mizhike-blue 官网品牌蓝（mizhike.com）</option>
                         <option value="education-blue">education-blue 教育蓝</option>
                         <option value="brand">brand 经典</option>
+                        <option value="talent-engineer">talent-engineer 工程师</option>
+                        <option value="talent-college">talent-college 院校</option>
+                        <option value="talent-youth">talent-youth 青少年</option>
+                        <option value="talent-career">talent-career 职业</option>
+                        <option value="talent-global">talent-global 国际</option>
+                        <option value="talent-enterprise">talent-enterprise 企业</option>
+                        <option value="talent-educator">talent-educator 教育者</option>
                       </select>
                     </label>
                     <label>ICP 备案<input value={config.icp} onChange={(event) => setConfig({ ...config, icp: event.target.value })} /></label>

@@ -1,0 +1,35 @@
+# content/website-v1 — 知习行官方网站 V1.0 配置包
+
+来源：`知习行官方网站_OpenCode开发任务包_V1.0.zip`（主域名 `mizhike.com`）。
+应用方式与审计结论见 `docs/website/AUDIT_REPORT.md`、`docs/website/IMPLEMENTATION_PLAN.md`。
+
+## 包含内容
+
+- `bundle.json`：符合 `portal.cms/v2` 严格 schema 的 CMS 草稿导入包（单站点 `corporate`，25 页、138 区块）。
+  - 主题：`mizhike-blue`（`frontend/app/globals.css` 中的 `.site-shell.theme-mizhike-blue`）。
+  - 导航：首页 / 产品 / 解决方案 / 行业应用 / 客户案例 / 新闻洞察 / 关于我们 / 预约演示（`/contact`，显示为头部主按钮）。
+  - 路由：首页、`/about`、`/products`、10 个 `/products/<slug>`、`/solutions`、5 个 `/solutions/<slug>`、`/industries`、`/cases`、`/insights`、`/contact`、`/privacy`、`/terms`。
+  - 产品 slug 对应任务包：`mindos`、`reading-intelligence`、`deeptutor`、`aicourse`、`assessment`、`aitalent`、`career-platform`、`content-intelligence`、`device-control`、`robot`。
+  - 产品 `productId` 复用 `content/004a/config/products.json` 中的注册 ID（仅作引用校验，不复制主数据）。
+
+## 不在配置包内（不得伪造）
+
+- 正式 Logo SVG、VI 定稿、公司英文法定名称、联系方式/地址、ICP 备案与版权信息；
+- 真实产品截图/演示素材、产品正式访问 URL（外链）；
+- 客户案例与授权、新闻/洞察文章；
+- 隐私政策/用户协议法务定稿（页面为占位稿并明确标注）；
+- OG 分享图片、资料下载文件。
+
+## 校验与应用
+
+```powershell
+cd E:\workSpace\AIProjectV2\ai-platform\products\ai-portal
+# 仅校验 + 打印 diff（不写库）
+python scripts/apply_website_bundle.py
+# 写入草稿（不发布）
+python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
+```
+
+管理 API 等价入口：`POST /api/admin/sites/corporate/imports/validate` 与 `POST /api/admin/sites/corporate/imports/draft`（`mode=replace` 需 `confirmReplace=true`）。
+
+> `mode=replace` 会移除该站点旧草稿中不在本包内的路由（例如 004a 的 `/products/ai-course`、`/products/mind-os`、`/solutions/k12` 等）。若目标环境已公开发布旧路由，请先准备 301 重定向方案。

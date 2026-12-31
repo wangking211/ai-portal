@@ -4,8 +4,9 @@ import { Blocks } from "@/components/Blocks";
 import { PublicConsult } from "@/components/PublicConsult";
 import { TypedContent } from "@/components/public/TypedContent";
 import { SiteChrome } from "@/components/SiteChrome";
-import { fetchPublicPage } from "@/lib/api";
+import { fetchPublicPage, fetchPublicSite } from "@/lib/api";
 import { localeHref } from "@/lib/localeHref";
+import { buildStructuredData, serializeJsonLd } from "@/lib/structuredData";
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next", "works", "u", "org", "market"]);
@@ -64,17 +65,41 @@ export default async function PublicRoute({
   const payload = await fetchPublicPage(path, locale);
   if (!payload) notFound();
   const page = payload.page;
+  const pageTitle = page.seo.title.split("｜")[0];
+  const rootUrl = payload.languages?.[payload.locale] || payload.canonical;
+  const structuredData = buildStructuredData({
+    brand: payload.site.brand,
+    canonical: payload.canonical,
+    rootUrl,
+    locale: payload.locale,
+    path,
+    crumbs: [
+      { name: "首页", url: rootUrl },
+      { name: pageTitle, url: payload.canonical },
+    ],
+  });
+  // Footer legal links are only rendered when the published site actually contains those routes.
+  const siteIndex = await fetchPublicSite(payload.locale);
+  const footerLinks = [
+    { label: "隐私政策", path: "/privacy" },
+    { label: "用户协议", path: "/terms" },
+  ].filter((item) => Boolean(siteIndex?.pages && item.path in siteIndex.pages));
   const crumbs = path === "/" ? null : (
     <nav className="site-crumbs" aria-label="面包屑">
       <div className="site-wrap">
         <a href={localeHref("/", payload.locale)}>首页</a>
         <span aria-hidden="true"> / </span>
-        <span>{page.seo.title.split("｜")[0]}</span>
+        <span>{pageTitle}</span>
       </div>
     </nav>
   );
   return (
-    <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath={path}>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
+      />
+      <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath={path} footerLinks={footerLinks}>
       {crumbs}
       {path === "/contact" ? <PublicConsult locale={payload.locale} /> : null}
       {payload.typed || page.typed ? (
@@ -82,6 +107,7 @@ export default async function PublicRoute({
       ) : (
         <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} />
       )}
-    </SiteChrome>
+      </SiteChrome>
+    </>
   );
 }

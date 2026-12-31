@@ -634,6 +634,38 @@ fieldset { min-width: 0; max-width: 100%; }
   --blue: #1760c7;
   --p-bg: #f5f8fc;
 }
+/* 知习行官网 V1.0 品牌蓝：色值来自任务包 03_VISUAL_DESIGN_SYSTEM（暂定草案，以正式 VI 为准）。
+   secondary / wave / accent 仅用于图形与小面积强调；正文与按钮文字保持 AA 对比度。 */
+.site-shell.theme-mizhike-blue {
+  --p-primary: #102B59;
+  --p-accent: #0B5BFF;
+  --p-surface: #F3F8FF;
+  --navy: #102B59;
+  --blue: #0B5BFF;
+  --p-bg: #F3F8FF;
+  --p-ink: #102B59;
+  --p-muted: #334155;
+  --p-line: #DCE8F7;
+  --mizhike-primary: #0B5BFF;
+  --mizhike-secondary: #00B2FF;
+  --mizhike-wave: #6AD4FF;
+  --mizhike-accent: #FF8A00;
+  --mizhike-text: #102B59;
+  --mizhike-body: #334155;
+  --mizhike-surface: #FFFFFF;
+  --mizhike-soft: #F3F8FF;
+  --mizhike-border: #DCE8F7;
+}
+.site-shell.theme-mizhike-blue .site-hero {
+  background: linear-gradient(135deg, var(--mizhike-text), var(--mizhike-primary));
+}
+.site-shell.theme-mizhike-blue .site-btn:not(.site-btn-secondary):not(.site-btn-light) {
+  background: var(--mizhike-primary);
+  color: #FFFFFF;
+}
+.site-shell.theme-mizhike-blue .site-eyebrow {
+  color: var(--mizhike-wave);
+}
 .site-shell.theme-education-blue {
   --p-primary: #123665;
   --p-accent: #205AB2;

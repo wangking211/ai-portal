@@ -1,0 +1,83 @@
+# 知习行官方网站 V1.0 · 实施计划与配置操作说明
+
+依据：`docs/website/AUDIT_REPORT.md`。总原则：复用 ai-portal 现有 CMS、发布门禁、线索表单与 Next.js 公共渲染，不新建官网工程、不新增表/迁移、不伪造客户/数据/资产。
+
+## Phase 0 仓库审查与资产盘点（本轮已完成）
+
+- 输出 `docs/website/AUDIT_REPORT.md`（能力对照、复用项、缺口、资产清单、风险）。
+- 未覆盖工作区已有未提交修改。
+
+## Phase 1 基础框架与设计系统（本轮已完成）
+
+- `theme-mizhike-blue`：任务包暂定品牌色全部落为 `.site-shell` 作用域 CSS 变量；主按钮/标题/正文对比度满足 WCAG AA（测试计算验证）。
+- CMS 主题下拉补齐 `mizhike-blue` 与既有 8 个主题。
+- 头部主 CTA 支持由导航配置（`/contact` 导航项）驱动；页脚法务链接按已发布路由出现。
+- SEO 结构化数据：首页 Organization + WebSite，内页 BreadcrumbList。
+
+## Phase 2 官网 MVP 配置（本轮已完成，草稿态）
+
+`content/website-v1/bundle.json`（CMS v2 严格 schema 校验通过）：
+
+- 站点：`corporate`，品牌“知习行”，主题 `mizhike-blue`，语言 `zh-CN`，建议域名 `mizhike.com`。
+- 导航（8）：首页、产品、解决方案、行业应用、客户案例、新闻洞察、关于我们、预约演示（`/contact`，渲染为头部主按钮）。
+- 25 页 / 138 区块：
+  - 首页（Hero 按任务包主文案 + 客户挑战 + 整体能力链 + 5 个重点产品 + 5 个解决方案 + 交付与生态能力 + 典型应用场景 + CTA）；
+  - 关于我们、产品中心（`directory` 搜索/分类筛选，10 个产品）、10 个产品详情（统一个人模板：定位/痛点/关键能力/流程/场景/协同/CTA）；
+  - 解决方案总览 + 5 个方案详情（业务挑战→解决路径→产品组合→业务流程→可衡量结果建议→咨询 CTA）；
+  - 行业应用、客户案例（无授权案例时仅展示典型场景与发布原则）、新闻与洞察（内容筹备中）、联系我们（复用 `LeadForm`）、隐私政策/用户协议（占位稿，标注待法务审核）。
+- 合规约束：无虚构客户/案例/数据/百分比/绝对化用语；无未核准外链；无 `assetId`/假截图；结果指标均为客户可配置的衡量建议。
+
+### 应用到本地/目标环境
+
+> 导入/应用只会生成**草稿**。发布仍须编辑器提交审核 + 审核员发布（reviewer 门禁不被绕过）。
+
+方式 A：CLI（读取 `AI_PORTAL_DATA` / `AI_PORTAL_IDENTITY_DATA` 等现有配置，默认 dry-run）：
+
+```powershell
+cd E:\workSpace\AIProjectV2\ai-platform\products\ai-portal
+python scripts/apply_website_bundle.py
+# 首次应用（新库仅 rev1 已发布内容）：
+python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
+# 开发环境中已存在 004a rev2 草稿时，先查当前 editVersion 后传入：
+python scripts/apply_website_bundle.py --apply --mode replace --base-published 1 --expected-edit-version <当前草稿editVersion>
+```
+
+方式 B：既有管理 API（推荐远程/共享环境）：`POST /api/admin/sites/corporate/imports/validate` 校验，再 `POST /api/admin/sites/corporate/imports/draft`：
+
+```json
+{"bundle": <bundle.json>, "mode": "replace", "confirmReplace": true, "basePublishedRevision": 1, "expectedEditVersion": <当前草稿editVersion，如存在>}
+```
+
+导入后：编辑器在后台预览/提交审核 → 审核员发布 → 公开站点生效（可回滚到上一版本）。
+
+### 域名接入（上线前由运维完成）
+
+1. 在管理后台域名管理中新增并验证 `mizhike.com`、`www.mizhike.com` → 站点 `corporate`；未验证域名按现有设计返回 404。
+2. 配置规范域名重定向、TLS 证书、DNS 与 ICP 备案信息（`icp`/`copyright` 在 CMS 站点配置填写真实值）。
+3. 如生产已发布 004a 旧页面：发布前为旧路由配置 301 映射（Portal 当前无公开 301 表，需要网关/反向代理层或后续 ADR 实现）。
+
+## Phase 3 内容与案例（待实施）
+
+- 启用/扩展正式内容类型：`case`（含 `permissions_status=approved` 授权门禁，未授权绝不公开）与 `insight/article`（草稿、预览、发布、下线、更新时间、分类、搜索、分页、详情）。
+- 接入真实案例、新闻/洞察文章、产品截图与演示资料。
+- 为 `/insights`、`/cases` 增加列表/详情路由与 sitemap 收录（复用内容信封与发布门禁，不新增平行表）。
+
+## Phase 4 转化与集成（部分具备，待业务确认）
+
+- `/contact` 表单已有服务端校验与线索受理；待确认官网是否保留 `PublicConsult` 与 `LeadForm` 双入口。
+- 真实联系方式/商务联系人、隐私同意文案法务版本、CRM/线索外发对接。
+- 产品正式访问 URL 逐项核准后，通过 CMS 配置外链（仅允许白名单 https 域）。
+
+## Phase 5 质量与上线（待实施）
+
+- 真实素材替换与品牌/法务签核；Lighthouse/真实设备回归与 360/390/768/1024/1440 截图归档。
+- OG 图片（1200×630）与正式 Logo SVG。
+- 生产配置、HTTPS、域名、监控、回滚演练与上线记录。
+
+## 本轮验证证据
+
+- `python -m pytest tests/test_website_v1.py -q` → 4 passed。
+- `python -m pytest tests/test_website_v1.py tests/test_r402_visual_contract.py tests/test_004a.py -q` → 17 passed（含 004a 既有官网回归）。
+- `cd frontend && npm run lint` → 通过；`npm run typecheck` → 通过；`npm run build` → 通过。
+- 本地临时数据目录 + Next 生产构建实测：导入发布后 `/`、`/products`、`/products/mindos`、`/products/aicourse`、`/solutions/enterprise-ai`、`/cases`、`/insights`、`/contact`、`/privacy`、`/terms` 返回 200；HTML 含 `theme-mizhike-blue`、`application/ld+json`（Organization/WebSite/BreadcrumbList）、头部“预约演示”、页脚隐私政策/用户协议；旧路由 `/products/ai-course` 返回 404。
+- 未执行：生产部署、真实 DNS/TLS/备案、法务与品牌审批、真实产品素材与案例授权。

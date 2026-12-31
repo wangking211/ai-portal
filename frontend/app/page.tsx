@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
 import { TalentDirectory } from "@/components/public/TalentDirectory";
-import { fetchPublicPage, fetchTalentDirectory } from "@/lib/api";
+import { fetchPublicPage, fetchPublicSite, fetchTalentDirectory } from "@/lib/api";
+import { buildStructuredData, serializeJsonLd } from "@/lib/structuredData";
 
 export async function generateMetadata({
   searchParams,
@@ -39,10 +40,30 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const payload = await fetchPublicPage("/", locale);
   if (!payload) notFound();
   const talentItems = payload.siteId === "education" ? await fetchTalentDirectory() : [];
+  const rootUrl = payload.languages?.[payload.locale] || payload.canonical;
+  const structuredData = buildStructuredData({
+    brand: payload.site.brand,
+    canonical: payload.canonical,
+    rootUrl,
+    locale: payload.locale,
+    path: "/",
+    crumbs: [],
+  });
+  const siteIndex = await fetchPublicSite(payload.locale);
+  const footerLinks = [
+    { label: "隐私政策", path: "/privacy" },
+    { label: "用户协议", path: "/terms" },
+  ].filter((item) => Boolean(siteIndex?.pages && item.path in siteIndex.pages));
   return (
-    <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath="/">
-      <Blocks blocks={payload.page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} />
-      {payload.siteId === "education" ? <TalentDirectory items={talentItems} /> : null}
-    </SiteChrome>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
+      />
+      <SiteChrome site={{ ...payload.site, locale: payload.locale }} currentPath="/" footerLinks={footerLinks}>
+        <Blocks blocks={payload.page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} />
+        {payload.siteId === "education" ? <TalentDirectory items={talentItems} /> : null}
+      </SiteChrome>
+    </>
   );
 }

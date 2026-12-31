@@ -41,6 +41,19 @@ python scripts/run_local.py
 - 种子素材状态为 `review_required`，草稿鉴权预览可见；审核员需在后台「素材库」批准素材后，草稿才能通过发布门禁。发布后公开站点与 `/api/public/pages?route=&locale=` 才返回新页面。
 - 编辑器入口：登录 `admin.portal.test:3010/admin/sites/corporate`（editor 编辑/提交，reviewer 批准素材/发布/回滚）。执行回执与验收矩阵见 `docs/REPORT-004A.md`、`tests/acceptance-004a.csv`。
 
+## 知习行官方网站 V1.0（mizhike.com）配置包
+
+- 审查结论与实施计划：`docs/website/AUDIT_REPORT.md`、`docs/website/IMPLEMENTATION_PLAN.md`。
+- CMS v2 草稿包：`content/website-v1/bundle.json`（`corporate` 站点 25 页、主题 `mizhike-blue`、8 项导航含主 CTA“预约演示”），说明见 `content/website-v1/README.md`。
+- 校验/应用（默认 dry-run，只写草稿，不绕过审核发布）：
+
+```powershell
+python scripts/apply_website_bundle.py
+python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
+```
+
+- 上线前仍需业务/法务/运维提供：正式 Logo 与 VI、联系方式与备案信息、真实产品截图与产品 URL、授权案例、文章内容、隐私政策/用户协议定稿、`mizhike.com` 域名验证与 DNS/TLS。
+
 ## 测试
 
 ```powershell
