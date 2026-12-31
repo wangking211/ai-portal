@@ -249,6 +249,17 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     assert "twitter:" in home and "twitter:" in route and "ogLocale" in helper and '"zh_CN"' in helper
     # 官网品牌主题的联系页只保留留资表单，不再混入教育向的公开咨询匹配模块
     assert 'payload.site.theme !== "mizhike-blue"' in route and "showPublicConsult" in route
+    # 官网联系表单按任务包补齐字段（姓名/公司/关注方向/需求说明），默认主题表单不变
+    lead_form = (ROOT / "frontend" / "components" / "LeadForm.tsx").read_text(encoding="utf-8")
+    for field in ('name="fullName"', 'name="organization"', 'name="interests"', "WEBSITE_INTERESTS", "composePurpose", 'data-variant={variant}'):
+        assert field in lead_form, field
+    blocks = (ROOT / "frontend" / "components" / "Blocks.tsx").read_text(encoding="utf-8")
+    assert "theme = \"\"" in blocks and "theme?: string" in blocks
+    assert 'variant={theme === "mizhike-blue" ? "website" : "default"}' in blocks
+    assert 'theme={payload.site.theme}' in home and 'theme={payload.site.theme}' in route
+    lead_css = (ROOT / "frontend" / "app" / "lead-form.css").read_text(encoding="utf-8")
+    assert ".lead .lead-interest" in lead_css and "min-height: 44px" in lead_css
+    assert 'import "./lead-form.css"' in (ROOT / "frontend" / "app" / "layout.tsx").read_text(encoding="utf-8")
     # 文本占位站点图标（非正式 Logo）；正式品牌 SVG 到位后替换
     icon = (ROOT / "frontend" / "app" / "icon.svg").read_text(encoding="utf-8")
     assert "<svg" in icon and "知" in icon

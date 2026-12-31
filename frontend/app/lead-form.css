@@ -1,0 +1,46 @@
+/* 官网 V1.0 联系表单扩展字段（只在 LeadForm data-variant="website" 生效） */
+.lead[data-variant="website"] {
+  max-width: 680px;
+}
+
+.lead .lead-interests {
+  border: 1px solid var(--line, var(--p-line, #dce8f7));
+  border-radius: 12px;
+  padding: 10px 14px 12px;
+  margin: 0;
+  display: grid;
+  gap: 2px 16px;
+}
+
+.lead .lead-interests legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.lead .lead-interest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.lead .lead-interest input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 auto;
+  accent-color: var(--blue, #0b5bff);
+}
+
+@media (min-width: 640px) {
+  .lead .lead-interests {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lead .lead-interests legend {
+    grid-column: 1 / -1;
+  }
+}

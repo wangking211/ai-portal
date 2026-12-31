@@ -65,7 +65,7 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 ## Phase 4 转化与集成（部分具备，待业务确认）
 
 - `/contact` 表单已有服务端校验与线索受理；官网主题（`mizhike-blue`）已只保留 `LeadForm` 留资表单，教育向 `PublicConsult` 仅在其他主题展示（其他站点行为不变）。
-- 任务包期望的“姓名/公司/关注方向”等字段尚未进入后端线索协议（现有协议为 contact + purpose + consent），需在后续线索表/接口变更中统一设计，避免前端伪字段。
+- 任务包要求的“姓名（必填）/公司机构（选填）/工作邮箱或电话/关注方向（多选）/需求说明/隐私同意”已由 `LeadForm` 的 website 变体采集；因现有线索协议只有 contact + purpose + consent，结构化字段按约定格式合并进 `purpose` 文本（≤500 字）。后续线索协议升级（新增结构化列与迁移）时再改为独立字段，不影响现有 UI。
 - 真实联系方式/商务联系人、隐私同意文案法务版本、CRM/线索外发对接。
 - 产品正式访问 URL 逐项核准后，通过 CMS 配置外链（仅允许白名单 https 域）。
 
@@ -83,4 +83,5 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 - 本地临时数据目录 + Next 生产构建实测：导入发布后 `/`、`/products`、`/products/mindos`、`/products/aicourse`、`/solutions/enterprise-ai`、`/cases`、`/insights`、`/contact`、`/privacy`、`/terms` 返回 200；HTML 含 `theme-mizhike-blue`、`application/ld+json`（Organization/WebSite/BreadcrumbList）、头部“预约演示”、页脚隐私政策/用户协议；旧路由 `/products/ai-course` 返回 404。
 - Playwright（本机 Edge/Chromium headless，真实 Next 生产构建）18 个代表路由（含 2 篇洞察详情）× 5 视口（1440/1024/768/390/360）共 90 次页面检查：0 问题——无横向溢出、每页唯一 H1、无重复 ID、触控目标 ≥44px、无破图、无控制台错误、头部 CTA 为“预约演示”、JSON-LD 类型正确；`/contact` 在官网主题下仅 1 个表单。
 - 元信息核对：`og:locale=zh_CN`、`twitter:card/title/description` 输出正确；`/insights` 三张卡片链接到 3 篇实践方法详情页并进入 sitemap。
+- 联系表单实测（Playwright，390px）：填写姓名/公司/联系方式/2 个关注方向/需求说明/隐私同意并提交，返回“已受理”与撤回凭证；临时库 `leads.purpose` 保存为“姓名：测试用户 / 公司/机构：测试机构 / 关注方向：企业 AI、合作伙伴 / 需求说明：希望了解 MindOS 产品演示”，`consent_state=granted`，页面无横向溢出。
 - 未执行：生产部署、真实 DNS/TLS/备案、法务与品牌审批、真实产品素材与案例授权。

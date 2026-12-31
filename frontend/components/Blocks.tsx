@@ -17,12 +17,14 @@ export function Blocks({
   youthGate = false,
   locale = "zh-CN",
   previewMode = false,
+  theme = "",
 }: {
   blocks: Block[];
   media?: Record<string, MediaAsset>;
   youthGate?: boolean;
   locale?: string;
   previewMode?: boolean;
+  theme?: string;
 }) {
   const linkProps = { locale, previewMode };
   return (
@@ -56,7 +58,7 @@ export function Blocks({
                     草稿预览模式不提供咨询提交；正式咨询入口需在发布并通过联调后开放。
                   </p>
                 ) : (
-                  <LeadForm youthGate={youthGate} />
+                  <LeadForm youthGate={youthGate} variant={theme === "mizhike-blue" ? "website" : "default"} />
                 )}
               </div>
             </section>

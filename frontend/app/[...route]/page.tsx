@@ -112,7 +112,7 @@ export default async function PublicRoute({
       {payload.typed || page.typed ? (
         <TypedContent typed={(payload.typed || page.typed)!} locale={payload.locale} youthGate={payload.site.youthGate} />
       ) : (
-        <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} />
+        <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} theme={payload.site.theme} />
       )}
       </SiteChrome>
     </>
