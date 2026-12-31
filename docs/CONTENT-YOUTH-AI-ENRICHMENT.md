@@ -27,6 +27,11 @@
 - 产品能力按“产品方向”表述，不将未核验能力包装为已上线；不包含价格、订单、支付、权益字段。
 - 页面总数与路由集合保持不变，`validate_bundle` 校验通过。
 
-## 上线说明
+## 上线说明 / 生产发布记录
 
-本次更新的是 Portal 内容源文件与测试；**线上 `youth.mizhike.com` 的已发布内容在 CMS/数据库中，不会因代码提交自动改变**。上线需按既有 CMS 审核、站点绑定与发布流程（或批准的 staging/生产内容导入流程）执行，并保留 `youth-ai` 的青年安全/监护人咨询限制；本轮未直接修改生产数据库或执行生产部署。
+- 2026-12-31 按用户“提交和推送，然后部署”的明确指示，已部署 Portal 代码并发布 `youth-ai` 内容修订：
+  - 代码：`8efa62a`（包含 `7c1fe55` 内容与 8efa62a 的 workspace surface 修正）
+  - 生产 `youth-ai` 已发布修订：**version 2**（15 页），旧 version 1 保留；审计记录 `draft_batch/submit/publish`。
+  - 验证：`https://youth.mizhike.com/programs/ai-literacy`、`/courses/k12-literacy`、`/products/*` 均 200，展示详细内容。
+- 保留青年安全/监护人咨询限制；如需回退内容，可使用既有 CMS 回滚到 version 1（`POST /api/admin/sites/youth-ai/rollback` 需要 `site.publish` 权限）。
+- 详细生产部署证据见 `docs/REPORT-PRODUCTION-DEPLOY-2026-12-31-R4-05.md`。
