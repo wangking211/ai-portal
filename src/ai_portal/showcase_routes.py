@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Callable
 from urllib.parse import urlparse
 
@@ -113,6 +114,65 @@ def guard_showcase_preview_media(conn, settings, binding, asset_id: str, *, sour
     if unavailable:
         raise HTTPException(status_code=503, detail="source unavailable", headers={"Cache-Control": "no-store"})
     raise HTTPException(status_code=404, detail="media not found", headers={"Cache-Control": "no-store"})
+
+
+SHOWCASE_LIFECYCLE_LABELS = {
+    "showcase_draft": "创建作品草稿",
+    "showcase_update": "更新作品展示信息",
+    "showcase_submit": "提交作品审核",
+    "showcase_approved": "作品审核通过",
+    "showcase_rejected": "作品退回修改",
+    "showcase_published": "发布作品",
+    "showcase_withdraw": "撤回作品",
+    "showcase_withdrawn": "撤回作品",
+}
+
+
+def showcase_lifecycle_events(
+    conn,
+    *,
+    subject_id: str,
+    tenant_id: str,
+    limit: int = 30,
+) -> list[dict[str, Any]]:
+    """Portal-owned work lifecycle events for the growth timeline.
+
+    Only actions recorded by Portal audit for the current author's own rows are
+    projected. No source work body, grant reference or reviewer identity is
+    copied into the growth timeline.
+    """
+    actions = tuple(SHOWCASE_LIFECYCLE_LABELS)
+    placeholders = ",".join("?" for _ in actions)
+    rows = conn.execute(
+        f"""
+        SELECT e.event_id, e.action, e.occurred_at, l.listing_id, l.slug, l.title, l.state, l.revision_id
+        FROM audit_events e
+        JOIN showcase_listings l ON l.listing_id = e.resource
+        WHERE l.author_subject_id = ? AND l.tenant_id = ? AND e.tenant_id = ?
+          AND e.action IN ({placeholders})
+        ORDER BY e.occurred_at DESC, e.event_id DESC
+        LIMIT ?
+        """,
+        (subject_id, tenant_id, tenant_id, *actions, max(1, min(limit, 80))),
+    ).fetchall()
+    items: list[dict[str, Any]] = []
+    for row in rows:
+        label = SHOWCASE_LIFECYCLE_LABELS.get(str(row["action"]), "作品动态")
+        title = str(row["title"] or "")[:120]
+        items.append(
+            {
+                "id": f"work:{row['event_id']}",
+                "source": "works",
+                "type": "work_lifecycle",
+                "title": f"{label}：{title}",
+                "detail": f"版本 {row['revision_id']} · 当前状态 {row['state']}",
+                "source_ref": str(row["listing_id"]),
+                "occurred_at": row["occurred_at"],
+                "verification_status": "portal_audit",
+                "verified": False,
+            }
+        )
+    return items
 
 
 def register_showcase_routes(
@@ -313,6 +373,73 @@ def register_showcase_routes(
             raise HTTPException(status_code=404, detail="listing not found")
         return row
 
+    def _source_status() -> str:
+        try:
+            source().resolve_publishable(
+                owner_product="ai-course",
+                work_id="__probe__",
+                revision_id="__probe__",
+                purpose="public_showcase",
+            )
+            return "AVAILABLE"
+        except SourceDenied:
+            return "AVAILABLE"
+        except SourceUnavailable:
+            return "UNAVAILABLE"
+
+    def _listing_source_status(row) -> str:
+        if row["state"] == "withdrawn":
+            return "WITHDRAWN"
+        try:
+            recheck(row)
+            return "AVAILABLE"
+        except HTTPException as exc:
+            return "UNAVAILABLE" if exc.status_code == 503 else "DENIED"
+
+    def _workspace_row(row) -> dict[str, Any]:
+        payload = listings.admin_dict(row)
+        payload["sourceStatus"] = _listing_source_status(row)
+        return payload
+
+    def _workspace_sites(session, user) -> list[dict[str, str]]:
+        rows = conn.execute(
+            """
+            SELECT site_id, slug, locale FROM sites
+            WHERE tenant_id = ? AND status = 'active'
+              AND (organization_id IS NULL OR organization_id = '' OR organization_id = ?)
+            ORDER BY site_id
+            """,
+            (user["tenantId"], session["organization_id"]),
+        ).fetchall()
+        labels = {"corporate": "知习行官网", "education": "知习行教育", "lab": "知行实验室"}
+        return [
+            {
+                "siteId": str(row["site_id"]),
+                "slug": str(row["slug"]),
+                "label": labels.get(str(row["site_id"]), str(row["site_id"])),
+            }
+            for row in rows
+        ]
+
+    def _growth_work_item(row) -> dict[str, Any]:
+        return {
+            "listingId": row["listing_id"],
+            "slug": row["slug"],
+            "title": row["title"],
+            "summary": row["summary"],
+            "category": row["category"],
+            "state": row["state"],
+            "source": "aicourse",
+            "ownerProduct": row["owner_product"],
+            "revisionId": row["revision_id"],
+            "editVersion": row["edit_version"],
+            "createdAt": row["created_at"],
+            "updatedAt": row["updated_at"],
+            "publishedAt": row["published_at"],
+            "featured": bool(row["featured"]),
+            "reviewNote": row["review_note"],
+        }
+
     @app.get("/api/workspace/works")
     def workspace_works(request: Request):
         enabled_or_404()
@@ -330,6 +457,11 @@ def register_showcase_routes(
                         "revisionId": item.revision_id,
                         "title": item.title,
                         "summary": item.summary,
+                        "category": item.category,
+                        "reviewKind": item.review_kind,
+                        "permission": item.grant_purpose,
+                        "adultVerified": bool(item.adult and item.age_verified and not item.minor),
+                        "teamConsentsComplete": bool(item.team_consents_complete),
                     }
                     for item in src.list_eligible(
                         subject_id=user["subjectId"],
@@ -344,26 +476,97 @@ def register_showcase_routes(
                 eligible_error = "source_denied"
         return no_store(
             {
-                "items": [listings.admin_dict(row) for row in rows],
+                "items": [_workspace_row(row) for row in rows],
                 "eligible": eligible,
                 "eligibleError": eligible_error,
                 "sourceStatus": _source_status(),
+                "sites": _workspace_sites(session, user),
             }
         )
 
-    def _source_status() -> str:
+    @app.patch("/api/workspace/works/{listing_id}")
+    async def update_workspace_listing(request: Request, listing_id: str):
+        enabled_or_404()
+        session, user = require_session(request, fresh=True)
+        require_csrf(request, session)
+        payload = await request.json()
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="JSON object required")
+        row = listing_or_404(listing_id)
+        if row["author_subject_id"] != user["subjectId"] or row["tenant_id"] != user["tenantId"]:
+            raise HTTPException(status_code=403, detail="forbidden")
+        if row["state"] not in {"draft", "rejected"}:
+            raise HTTPException(status_code=409, detail="listing not editable")
+        title = payload.get("title", row["title"])
+        summary = payload.get("summary", row["summary"])
+        category = payload.get("category", row["category"])
+        if not isinstance(title, str) or not isinstance(summary, str) or not isinstance(category, str):
+            raise HTTPException(status_code=422, detail="invalid listing metadata")
         try:
-            source().resolve_publishable(
-                owner_product="ai-course",
-                work_id="__probe__",
-                revision_id="__probe__",
-                purpose="public_showcase",
+            updated = listings.update_listing(
+                listing_id,
+                expected_version=int(payload.get("expectedEditVersion") or 0),
+                title=title,
+                summary=summary,
+                category=category,
+                audit={
+                    "actor": user["subjectId"],
+                    "tenant_id": user["tenantId"],
+                    "resource": listing_id,
+                    "action": "showcase_update",
+                },
             )
-            return "AVAILABLE"
-        except SourceDenied:
-            return "AVAILABLE"
-        except SourceUnavailable:
-            return "UNAVAILABLE"
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except LegacyWriterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+        except ShowcaseConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return listings.admin_dict(updated)
+
+    @app.get("/api/me/growth/works")
+    def growth_works(request: Request):
+        enabled_or_404()
+        _session, user = require_session(request)
+        if _source_status() != "AVAILABLE":
+            raise HTTPException(status_code=503, detail="source unavailable", headers={"Cache-Control": "no-store"})
+        rows = [
+            row for row in listings.list_for_author(user["subjectId"])
+            if row["tenant_id"] == user["tenantId"] and row["state"] != "withdrawn"
+        ]
+        valid = []
+        denied = 0
+        for row in rows:
+            try:
+                recheck(row)
+                valid.append(row)
+            except HTTPException as exc:
+                if exc.status_code == 503:
+                    raise HTTPException(status_code=503, detail="source unavailable", headers={"Cache-Control": "no-store"}) from exc
+                denied += 1
+        items = [_growth_work_item(row) for row in valid]
+        published = [row for row in valid if row["state"] == "published"]
+        published_ordered = sorted(published, key=lambda row: str(row["published_at"] or ""), reverse=True)
+        published_ordered.sort(key=lambda row: (not bool(row["featured"]), int(row["sort_order"])))
+        recent = sorted(valid, key=lambda row: str(row["updated_at"] or ""), reverse=True)
+        incomplete = [row for row in recent if row["state"] in {"draft", "rejected"}]
+        by_id = {item["listingId"]: item for item in items}
+        payload = {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "sourceStatus": "AVAILABLE",
+            "counts": {
+                "total": len(valid),
+                "draft": sum(1 for row in valid if row["state"] == "draft"),
+                "reviewing": sum(1 for row in valid if row["state"] in {"in_review", "approved"}),
+                "published": len(published),
+                "needs_attention": sum(1 for row in valid if row["state"] in {"draft", "rejected"}),
+                "source_denied": denied,
+            },
+            "featured": [by_id[row["listing_id"]] for row in published_ordered[:5]],
+            "recent": [by_id[row["listing_id"]] for row in recent[:5]],
+            "incomplete": [by_id[row["listing_id"]] for row in incomplete[:5]],
+        }
+        return no_store(payload)
 
     @app.post("/api/workspace/works")
     async def create_workspace_listing(request: Request):

@@ -210,11 +210,7 @@ export default async function WorkspacePage() {
         <a href="/workspace" aria-current="page">工作台</a>
         <a href="/workspace/growth">我的成长</a>
         <a href="/workspace/services">我的服务</a>
-        {discovery.some((app) => app.launchable && (app.productId === "aicourse" || app.productId === "ai-course")) ? (
-          <a href="/workspace/works">我的学习</a>
-        ) : null}
-        <a href="/workspace/works">我的成果</a>
-        <a href="/workspace">我的</a>
+        <a href="/workspace/works">作品中心</a>
       </nav>
     </div>
   );

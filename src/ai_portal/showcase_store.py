@@ -157,6 +157,59 @@ class ShowcaseStore:
         assert row is not None
         return row
 
+    def update_listing(
+        self,
+        listing_id: str,
+        *,
+        expected_version: int,
+        title: str,
+        summary: str,
+        category: str,
+        audit: dict[str, Any] | None = None,
+    ) -> sqlite3.Row:
+        """Edit author-owned presentation metadata before submission or after rejection.
+
+        Source identity, revision, digest, grant reference and state are never
+        changed here. A published row stays pinned to its reviewed revision and
+        must go through a new listing/revision for any textual change.
+        """
+        clean_title = sanitize_text(str(title or ""), max_length=120)
+        if not clean_title:
+            raise ValueError("title required")
+        clean_summary = sanitize_text(str(summary or ""), max_length=400)
+        if category not in CATEGORIES:
+            raise ValueError("invalid category")
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.get(listing_id)
+            if not row:
+                raise KeyError("listing not found")
+            self._assert_writer(row["site_id"])
+            if row["state"] not in {"draft", "rejected"}:
+                raise ShowcaseConflict("listing not editable")
+            if int(row["edit_version"]) != expected_version:
+                raise ShowcaseConflict("stale listing")
+            now = utcnow()
+            cursor = self.conn.execute(
+                """
+                UPDATE showcase_listings
+                SET title = ?, summary = ?, category = ?, edit_version = edit_version + 1, updated_at = ?
+                WHERE listing_id = ? AND edit_version = ? AND state IN ('draft', 'rejected')
+                """,
+                (clean_title, clean_summary, category, now, listing_id, expected_version),
+            )
+            if cursor.rowcount != 1:
+                raise ShowcaseConflict("stale listing")
+            updated = self.get(listing_id)
+            assert updated is not None
+            if audit:
+                write_audit(self.conn, commit=False, **audit)
+            self.conn.commit()
+            return updated
+        except Exception:
+            self.conn.rollback()
+            raise
+
     def transition(
         self,
         listing_id: str,
@@ -262,6 +315,11 @@ class ShowcaseStore:
                 "grantRef": row["grant_ref"],
                 "grantVersion": row["grant_version"],
                 "authorSubjectId": row["author_subject_id"],
+                "featured": bool(row["featured"]),
+                "sortOrder": row["sort_order"],
+                "createdAt": row["created_at"],
+                "updatedAt": row["updated_at"],
+                "publishedAt": row["published_at"],
             }
         )
         return payload

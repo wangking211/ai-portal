@@ -14,7 +14,7 @@ from .source_http import request_id, response_within_limit, validate_source_base
 
 DIGEST_PREFIX = "sha256:"
 OWNER_PRODUCTS = {"ai-course"}
-PURPOSES = {"public_showcase", "org_showcase", "private_portfolio", "commercial"}
+PURPOSES = {"public_showcase", "org_showcase", "private_portfolio", "commercial", "recruitment_share"}
 ELIGIBLE_PAGE_SIZE = 50
 ELIGIBLE_MAX_PAGES = 4
 

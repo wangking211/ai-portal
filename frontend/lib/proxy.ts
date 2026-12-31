@@ -30,6 +30,7 @@ const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["PATCH"]), pattern: /^\/api\/me\/growth\/(?:profile|goals\/[0-9a-f-]+|actions\/[0-9a-f-]+)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/workspace\/works(?:\/eligible)?$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/workspace\/works(?:\/[0-9a-f-]+\/(submit|withdraw))?$/ },
+  { methods: new Set(["PATCH"]), pattern: /^\/api\/workspace\/works\/[0-9a-f-]+$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/works$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/works\/[0-9a-f-]+\/(approve|reject|publish|withdraw)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/content(?:\/[a-z0-9_-]+(?:\/revisions)?)?$/ },

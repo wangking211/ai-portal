@@ -14,6 +14,12 @@ import type {
   GrowthTimelineItem,
 } from "@/lib/growth";
 import {
+  formatWorkTime,
+  workCategoryLabel,
+  workStateLabel,
+} from "@/lib/works";
+import type { GrowthWorkItem, GrowthWorksSummary } from "@/lib/works";
+import {
   ACTION_KINDS,
   ACTION_PROVIDERS,
   ACTION_STATE_LABELS,
@@ -112,6 +118,138 @@ function SyncBadges({ status }: { status: Record<string, string> }) {
   );
 }
 
+function GrowthWorksPanel() {
+  const [summary, setSummary] = useState<GrowthWorksSummary | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "disabled" | "unavailable" | "error">("loading");
+
+  const loadWorks = useCallback(async () => {
+    setState("loading");
+    try {
+      const response = await fetch("/api/me/growth/works", { cache: "no-store", credentials: "same-origin" });
+      if (response.status === 404) {
+        setSummary(null);
+        setState("disabled");
+        return;
+      }
+      if (response.status === 503) {
+        setSummary(null);
+        setState("unavailable");
+        return;
+      }
+      const payload = (await response.json().catch(() => null)) as GrowthWorksSummary | null;
+      if (!response.ok || !payload || !payload.counts) {
+        setSummary(null);
+        setState("error");
+        return;
+      }
+      setSummary(payload);
+      setState("ready");
+    } catch {
+      setSummary(null);
+      setState("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadWorks();
+  }, [loadWorks]);
+
+  function workList(items: GrowthWorkItem[], empty: string) {
+    if (items.length === 0) return <p className="gr-muted">{empty}</p>;
+    return (
+      <ul className="gr-works-list">
+        {items.map((item) => (
+          <li key={item.listingId}>
+            {item.state === "published" ? (
+              <a href={`/works/${encodeURIComponent(item.slug)}`}>{item.title}</a>
+            ) : (
+              <a href="/workspace/works#works-list">{item.title}</a>
+            )}
+            <span className="gr-muted">
+              {workCategoryLabel(item.category)} · {workStateLabel(item.state)} · 版本 {item.revisionId} · 更新 {formatWorkTime(item.updatedAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <section className="gr-section" aria-labelledby="growth-works-title">
+      <div className="gr-section-head">
+        <h2 id="growth-works-title">作品成果</h2>
+        <a className="gr-inline-link" href="/workspace/works">
+          查看作品中心
+        </a>
+      </div>
+      {state === "loading" ? <p className="gr-muted">正在读取作品成果…</p> : null}
+      {state === "disabled" ? (
+        <div className="gr-empty">
+          <p>作品中心当前未启用（功能开关默认关闭），未展示任何缓存或示例作品。</p>
+          <a className="btn" href="/workspace">返回工作台</a>
+        </div>
+      ) : null}
+      {state === "unavailable" || state === "error" ? (
+        <div className="gr-empty" role="alert">
+          <p>作品来源暂不可用，未展示缓存作品；成长数据仍来自 Career 独立读取。</p>
+          <button className="btn" type="button" onClick={() => void loadWorks()}>
+            重试读取作品
+          </button>
+        </div>
+      ) : null}
+      {state === "ready" && summary ? (
+        <>
+          <div className="gr-works-summary">
+            <span className="gr-badge is-ok">已发布 {summary.counts.published}</span>
+            <span className="gr-badge is-muted">草稿/待完善 {summary.counts.needs_attention}</span>
+            <span className="gr-badge is-muted">审核中 {summary.counts.reviewing}</span>
+            {summary.counts.source_denied > 0 ? (
+              <span className="gr-badge is-warn">授权失效 {summary.counts.source_denied}</span>
+            ) : null}
+            <a className="gr-inline-link" href="/workspace/works">
+              查看全部 ({summary.counts.total})
+            </a>
+          </div>
+          {summary.counts.total === 0 ? (
+            <div className="gr-empty">
+              {summary.counts.source_denied > 0 ? (
+                <>
+                  <p>有 {summary.counts.source_denied} 项作品因源授权失效或 revision/digest 不匹配未在此展示，请前往作品中心核验并处理。</p>
+                  <a className="btn" href="/workspace/works#works-list">
+                    前往作品中心处理
+                  </a>
+                </>
+              ) : (
+                <>
+                  <p>还没有作品成果。可以从 AICourse 课程作业或实训项目导入已授权成果，创建展示草稿并提交审核。</p>
+                  <a className="btn" href="/workspace/works#import-work">
+                    前往作品中心导入
+                  </a>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="gr-works-grid">
+              <div>
+                <h3>精选作品</h3>
+                {workList(summary.featured, "暂无已发布代表作品。")}
+              </div>
+              <div>
+                <h3>最近更新</h3>
+                {workList(summary.recent, "暂无最近更新。")}
+              </div>
+              <div>
+                <h3>待完善</h3>
+                {workList(summary.incomplete, "暂无待完善的草稿或被退回作品。")}
+              </div>
+            </div>
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
 function OverviewPanel({
   overview,
   loading,
@@ -128,14 +266,17 @@ function OverviewPanel({
   if (loading) return <p className="gr-muted">正在读取成长总览…</p>;
   if (!overview) {
     return (
-      <section className="ws-empty gr-error-panel" role="alert">
-        <h2>成长数据暂不可用</h2>
-        <p>{fatal || "成长数据源暂不可用，未显示虚假的空进度。"}</p>
-        <div className="gr-actions">
-          <button className="btn" type="button" onClick={onRetry}>重试</button>
-          <a href="/auth/login?return_to=/workspace/growth">重新登录</a>
-        </div>
-      </section>
+      <>
+        <section className="ws-empty gr-error-panel" role="alert">
+          <h2>成长数据暂不可用</h2>
+          <p>{fatal || "成长数据源暂不可用，未显示虚假的空进度。"}</p>
+          <div className="gr-actions">
+            <button className="btn" type="button" onClick={onRetry}>重试</button>
+            <a href="/auth/login?return_to=/workspace/growth">重新登录</a>
+          </div>
+        </section>
+        <GrowthWorksPanel />
+      </>
     );
   }
   const plan = overview.active_plans[0];
@@ -151,6 +292,7 @@ function OverviewPanel({
         <div className="gr-section-head"><h2>来源同步状态</h2><span className="gr-muted">未接入或未验证来源按真实状态显示，不伪装为 0%</span></div>
         <SyncBadges status={overview.sync_status} />
       </section>
+      <GrowthWorksPanel />
       <div className="gr-two-col">
         <section className="gr-section">
           <div className="gr-section-head"><h2>当前成长计划</h2>{plan ? <button type="button" className="gr-link" onClick={() => onTab("plans")}>全部计划</button> : null}</div>
@@ -571,6 +713,9 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
             {item.label}
           </button>
         ))}
+        <a className="gr-tab-link" href="/workspace/works">
+          作品中心
+        </a>
       </nav>
       {error ? <p className="gr-alert" role="alert">{error}</p> : null}
       {notice ? <p className="gr-notice" role="status">{notice}</p> : null}
@@ -759,6 +904,7 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
                 <option value="assessment">Assessment 测评</option>
                 <option value="aicourse">AICourse 学习</option>
                 <option value="deeptutor">DeepTutor 辅导</option>
+                <option value="works">作品中心</option>
               </select>
             </label>
           </div>
@@ -768,7 +914,7 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
             <ul className="gr-timeline">
               {filteredTimeline.map((item) => (
                 <li key={item.id}>
-                  <div className="gr-card-head"><strong>{item.title}</strong><span className={`gr-badge ${item.verified ? "is-ok" : "is-muted"}`}>{SYNC_SOURCE_NAMES[item.source] || item.source} · {item.verified ? "来源已验证" : "自我申报"}</span></div>
+                  <div className="gr-card-head"><strong>{item.title}</strong><span className={`gr-badge ${item.verified ? "is-ok" : "is-muted"}`}>{SYNC_SOURCE_NAMES[item.source] || item.source} · {item.source === "works" ? "Portal 审计记录" : item.verified ? "来源已验证" : "自我申报"}</span></div>
                   <p>{item.detail}</p>
                   <p className="gr-muted">{formatGrowthTime(item.occurred_at)} · 来源引用 {item.source_ref}</p>
                 </li>

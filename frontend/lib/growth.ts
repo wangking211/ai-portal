@@ -364,6 +364,7 @@ export const SYNC_SOURCE_NAMES: Record<string, string> = {
   aicourse: "AICourse 课程",
   deeptutor: "DeepTutor 辅导",
   advisory: "AI 顾问建议",
+  works: "作品中心",
 };
 
 export const GROWTH_ERROR_COPY: Record<string, string> = {

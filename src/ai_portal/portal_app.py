@@ -77,7 +77,14 @@ from .content_routes import register_content_routes
 from .content_store import ContentStore, build_content_sources
 from .consult import recommend as recommend_consultation
 from .lead_handoff import LeadHandoffError, is_withdrawn, manual_takeover, record_withdrawal, requeue_for_retry, retention_deadline
-from .showcase_routes import build_source, guard_showcase_preview_media, public_showcase_projection, register_showcase_routes, showcase_nav
+from .showcase_routes import (
+    build_source,
+    guard_showcase_preview_media,
+    public_showcase_projection,
+    register_showcase_routes,
+    showcase_lifecycle_events,
+    showcase_nav,
+)
 from .showcase_store import ShowcaseStore
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -1829,7 +1836,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "source": "career",
                 "type": "goal",
                 "title": str(goal.get("title") or ""),
-                "detail": f"?? ? {goal.get('kind') or ''} ? {goal.get('status') or ''}",
+                "detail": f"目标类型 {goal.get('kind') or ''} · 状态 {goal.get('status') or ''}",
                 "source_ref": str(goal.get("id") or ""),
                 "occurred_at": goal.get("updated_at") or goal.get("created_at"),
                 "verification_status": "self_reported",
@@ -1843,7 +1850,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "source": "career",
                 "type": "plan",
                 "title": str(plan.get("title") or ""),
-                "detail": f"?? ? {plan.get('state') or ''} ? ???? {plan.get('latest_revision_status') or 'none'}",
+                "detail": f"计划状态 {plan.get('state') or ''} · 最新修订 {plan.get('latest_revision_status') or 'none'}",
                 "source_ref": str(plan.get("id") or ""),
                 "occurred_at": plan.get("updated_at") or plan.get("created_at"),
                 "verification_status": "self_reported",
@@ -1858,7 +1865,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     "source": "career",
                     "type": "action",
                     "title": str(action.get("title") or ""),
-                    "detail": f"?? ? {action.get('kind') or ''} ? {action.get('state') or ''}",
+                    "detail": f"行动类型 {action.get('kind') or ''} · 状态 {action.get('state') or ''}",
                     "source_ref": str(action.get("id") or ""),
                     "occurred_at": action.get("updated_at"),
                     "verification_status": "self_reported",
@@ -1871,8 +1878,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 "id": f"evidence:{item.get('id')}",
                 "source": str(item.get("source") or "career"),
                 "type": str(item.get("evidence_type") or "UNVERIFIED"),
-                "title": f"???? ? {item.get('evidence_type') or item.get('evidence_kind') or 'UNVERIFIED'}",
-                "detail": f"?? {item.get('status') or ''} ? ?? {item.get('quality') or ''}",
+                "title": f"能力证据 · {item.get('evidence_type') or item.get('evidence_kind') or 'UNVERIFIED'}",
+                "detail": f"状态 {item.get('status') or ''} · 质量 {item.get('quality') or ''}",
                 "source_ref": str(item.get("source_ref") or ""),
                 "occurred_at": item.get("observed_at"),
                 "verification_status": str(item.get("evidence_type") or "UNVERIFIED").lower(),
@@ -1979,6 +1986,16 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     })
         pending.sort(key=lambda item: (item.get("due_date") is None, str(item.get("due_date") or ""), str(item.get("plan_id") or ""), str(item.get("action_id") or "")))
         timeline = growth_timeline_items(goal_items, plan_items, evidence_items)
+        if settings.showcase_enabled:
+            timeline.extend(
+                showcase_lifecycle_events(
+                    conn,
+                    subject_id=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    limit=30,
+                )
+            )
+            timeline.sort(key=lambda entry: str(entry.get("occurred_at") or ""), reverse=True)
         official = sum(1 for item in evidence_items if item.get("official_certification") is True)
         self_reported = sum(1 for item in evidence_items if item.get("evidence_kind") == "SELF_REPORTED" or item.get("evidence_type") == "SELF_REPORTED")
         payload = {
@@ -2077,6 +2094,16 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             [item for item in plans.get("items", []) if isinstance(item, dict)],
             [item for item in evidence.get("items", []) if isinstance(item, dict)],
         )
+        if settings.showcase_enabled:
+            items.extend(
+                showcase_lifecycle_events(
+                    conn,
+                    subject_id=user["subjectId"],
+                    tenant_id=user["tenantId"],
+                    limit=30,
+                )
+            )
+            items.sort(key=lambda entry: str(entry.get("occurred_at") or ""), reverse=True)
         payload = {
             "generated_at": _growth_now_iso(),
             "items": items[:80],

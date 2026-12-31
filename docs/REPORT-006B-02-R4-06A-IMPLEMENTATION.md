@@ -1,0 +1,90 @@
+# R4-06A 作品中心与成长中心整合 — 实现报告
+
+- 任务包：`AP-PORTAL-006B-02-R4-06A_Works_Center_Integration_V1.0.zip`
+- 任务包 SHA-256：`0DC71DE4F44041D4DD4D405071FA3C3CE17DB6753EAB4FF427E09B8C15FFA749`
+- 基线报告：`docs/REPORT-006B-02-R4-06A-BASELINE.md`
+- 实现范围：Portal 侧复用 AP-INNOVATION-001 Showcase 的 Phase 1 集成与局部 Phase 3 时间线投影；未改 `ai-platform` Career/AICourse/DeepTutor 源仓库
+- 状态：**本地隔离 fixture 与构建验证完成；未部署、未打开生产 flag**
+
+## 1. 实现摘要
+
+### 1.1 后端（复用 Showcase，不新增表/迁移）
+
+- `src/ai_portal/showcase_store.py`
+  - 新增 `ShowcaseStore.update_listing`：仅允许 `draft`/`rejected` 更新 Portal 展示标题、摘要与分类；使用 `expectedEditVersion` 乐观锁，写审计 `showcase_update`，不修改来源 `work_id/revision_id/digest/grant_ref/grant_version`。
+  - `admin_dict` 补充 `featured/sortOrder/createdAt/updatedAt/publishedAt` 供作者端与成长摘要在同一次响应中展示，不暴露给公开接口。
+- `src/ai_portal/showcase_routes.py`
+  - 工作台 `GET /api/workspace/works`：返回当前作者/租户 listing，补充逐项 `sourceStatus`、当前组织可用 `sites`，以及可导入源作品的最小核验信息（来源、work/revision、用途、成年/团队授权/导师评价状态）。
+  - 新增 `PATCH /api/workspace/works/{listing_id}`：作者/租户、fresh session、CSRF 校验；仅草稿或被退回 listing 可编辑；冲突返回 409，非作者 403，发布/撤回态不可原地改动。
+  - 新增 `GET /api/me/growth/works`：Portal BFF 只读聚合当前作者自己的 Showcase listing，返回：
+    - 状态计数（草稿、审核中、已发布、待完善、授权失效）
+    - 精选/代表作品（已发布，最多 5 项）
+    - 最近更新（最多 5 项）
+    - 待完善（draft/rejected，最多 5 项）
+  - 聚合时逐项回源 `recheck`；来源 503 返回 503 且不返回任何旧标题/摘要，授权撤销或 revision/digest 不匹配的 listing 不计入展示；`Cache-Control: no-store`。
+  - 导出 `showcase_lifecycle_events`：仅从 Portal `audit_events` 联表当前作者自己的 listing，投影 `showcase_draft/update/submit/approved/rejected/published/withdraw` 生命周期事件；不复制源作品正文/授权引用/审核人。
+- `src/ai_portal/portal_app.py`
+  - 成长总览和成长时间线在 `AI_PORTAL_SHOWCASE_ENABLED` 开启时合并上述 Portal 作品生命周期事件；关闭时不读取 Showcase。
+  - 修复成长时间线中目标/计划/行动/证据详情的中文占位符乱码。
+- `src/ai_portal/showcase_source.py`
+  - 将 `recruitment_share` 纳入显式 `PURPOSES` 常量，维持五种用途独立；公开 Showcase 仍只接受 `public_showcase`，`commercial` 在公开校验中继续拒绝。
+
+### 1.2 前端（复用 `/workspace/works`，不新建第二套作品管理）
+
+- `frontend/app/workspace/works/page.tsx`
+  - 升级为统一工作台头的「作品中心」入口页面，加入返回工作台/我的成长与底部导航；不新增作者管理路由。
+- `frontend/components/WorkspaceWorks.tsx`
+  - 顶部操作：我的作品、创建作品、导入课程成果、返回我的成长。
+  - 状态摘要：全部、草稿、审核中、已发布、待完善。
+  - 精选作品 3–5 项（按已发布 listing，最多 5 项）、最近更新、分类/状态/来源筛选。
+  - 来源筛选包含 AICourse、DeepTutor、Reading Intelligence、Content Intelligence、外部链接；后四类明确标注“未接入”，不编造数据。
+  - 导入课程成果：站点选择、已授权源作品列表、导入前核验（来源、work/revision、用途、成年/团队授权/导师评价）、确认后仅创建 listing 草稿；来源不可用或关闭时禁用导入。
+  - 作者操作：编辑草稿/退回作品（PATCH）、提交审核、查看公开页（仅已发布且来源可核验）、撤回；撤回后显示不可恢复说明。
+  - 空状态引导从课程作业/实训项目导入；错误/状态使用 `role="alert"`/`role="status"`，所有输入有 label，主要操作满足 44px 触控高度，不使用本地存储或危险 HTML。
+- `frontend/components/WorkspaceGrowth.tsx`
+  - 成长总览新增「作品成果」模块：加载 `/api/me/growth/works`，展示状态摘要、精选/最近/待完善三列与「查看作品中心」；来源关闭/不可用时显示诚实状态且不展示缓存。
+  - 成长页签加入「作品中心」链接；时间线来源筛选加入作品中心，事件徽标标明“Portal 审计记录”。
+- `frontend/lib/works.ts`（新文件，供作品页与成长总览共享）
+  - 作品/导入/摘要类型、状态/分类/来源/用途/来源状态中文标签与时间格式化。
+- `frontend/lib/growth.ts`
+  - 时间线来源名称补充 `works: 作品中心`。
+- `frontend/lib/proxy.ts`
+  - 代理白名单新增 `PATCH /api/workspace/works/{uuid}`；沿用 `If-Match`/`Idempotency-Key` 透传。
+- `frontend/app/workspace/page.tsx`、`services/page.tsx`、`growth/page.tsx`
+  - 底部导航统一使用「作品中心」；移除工作台重复的“我的学习/我的成果”双入口歧义。
+- `frontend/app/globals.css`
+  - 新增 `.wc-*` 作品中心与 `.gr-works-*` 成长作品摘要样式，包含 1023px/600px 响应式单列与焦点可见样式。
+
+### 1.3 明确的未实现/边界
+
+- **真实 AICourse 源**：`ai-course` 仓库未发现任务包建议的 `/internal/v1/showcase/eligible-works` 等接口；现有 Portal HTTP adapter 路径仍为 `/internal/innovation/v1/*`，仅作为未验证契约，保持 `BLOCKED_REAL_SOURCE`。
+- **DeepTutor / Reading Intelligence / Content Intelligence / 外部链接**：无服务间最小投影契约，页面只展示“未接入”，不导入、不伪造。
+- **导师分配/跨机构访问**：现有 Showcase 只实现作者/租户/机构/运营边界；导师按分配关系访问仍 `BLOCKED_REAL_SOURCE`。
+- **完整 Phase 3 证据/任务绑定**：CP-GROWTH 有 `resource_ref` 与证据投影契约，但 AICourse 授权 grant/binding 真实联调未做；本轮只投影 Portal 自己的作品生命周期事件。
+- **未做**：真实浏览器 PC/Mobile 截图套件、真实源联调、生产部署、生产迁移、生产 flag 开启、Robot 商品/订单联调、ADR-003 批准。
+
+## 2. 验证记录
+
+在 `E:\workSpace\AIProjectV2\ai-platform\products\ai-portal` 执行：
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| R4-06A 专项 | `python -m pytest tests/test_r406a_works_center.py -q` | **3 passed** |
+| Showcase/成长/工作台回归 | `python -m pytest tests/test_r406a_works_center.py tests/test_r406_growth.py tests/test_006a_showcase.py tests/test_innovation_ap01.py tests/test_005.py tests/test_006b01r3a_b02b1.py tests/test_006b01r3a_b02b2b1.py tests/test_r402_visual_contract.py tests/test_r404_sso_workspace.py tests/test_r405_my_services.py -q` | **55 passed** |
+| Portal 全量回归 | `python -m pytest -q` | **429 passed, 5 skipped, 61 subtests passed**（本地 test 环境） |
+| 前端类型 | `npm run typecheck` | 通过 |
+| 前端构建 | `npm run build` | 通过；路由包含 `/workspace`、`/workspace/growth`、`/workspace/services`、`/workspace/works`、`/works`、`/works/[slug]` 等 |
+| 真实 AICourse HTTP 联调 | 隔离环境未提供 | **BLOCKED_REAL_SOURCE** |
+| 真实浏览器 360/390/430/1440 截图与走查 | 未执行 | **NOT_RUN** |
+| 真实源授权撤销/超时 E2E | 仅 Memory fixture 验证 | **NOT_RUN**（fixture 不等同真实） |
+
+## 3. 验收矩阵
+
+详见 `tests/acceptance-006b02-r4-06a.csv`。真实源、导师分配、浏览器 E2E 与安全评审均保留 `BLOCKED_REAL_SOURCE` / `NOT_RUN`，未宣称完整验收通过。
+
+## 4. 上线前剩余门禁
+
+1. AICourse 实现不可变 revision、逐人授权、撤销与 `public_showcase` 服务间只读接口；Portal 与 AICourse 对齐路径/身份并完成隔离环境真实 HTTP 联调。
+2. ADR-003 批准、安全负责人评审、真实租户/机构/导师分配测试；生产 `AI_PORTAL_SHOWCASE_ENABLED` 保持关闭直到门禁通过。
+3. 真实浏览器 E2E 与 PC/Mobile 截图、用户走查；真实 AICourse/Career 证据引用与任务绑定验证。
+4. 确认生产部署/迁移需另行明确授权，本任务未执行部署或生产迁移。

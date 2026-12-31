@@ -221,7 +221,7 @@ export default async function WorkspaceServicesPage() {
         <a href="/workspace">工作台</a>
         <a href="/workspace/growth">我的成长</a>
         <a href="/workspace/services" aria-current="page">我的服务</a>
-        <a href="/workspace/works">我的成果</a>
+        <a href="/workspace/works">作品中心</a>
       </nav>
     </div>
   );
