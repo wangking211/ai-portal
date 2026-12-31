@@ -1284,6 +1284,58 @@ class PortalStore:
         )
         self.conn.commit()
 
+    def rotate_session(self, session_id: str, organization_id: str, *, audit: dict[str, Any] | None = None) -> str | None:
+        """Atomically revoke the old session and issue a new id/CSRF session.
+
+        The conditional UPDATE is the concurrency fence: only one caller can
+        rotate a still-active session; every other concurrent caller gets None
+        and must be rejected. Audit failure rolls back the whole rotation.
+        """
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute(
+                "SELECT * FROM portal_sessions WHERE session_id = ? AND revoked = 0 AND expires_at > ?",
+                (session_id, int(time.time())),
+            ).fetchone()
+            if not row:
+                self.conn.rollback()
+                return None
+            new_session_id = uuid.uuid4().hex
+            revoked = self.conn.execute(
+                "UPDATE portal_sessions SET revoked = 1 WHERE session_id = ? AND revoked = 0",
+                (session_id,),
+            )
+            if revoked.rowcount != 1:
+                self.conn.rollback()
+                return None
+            self.conn.execute(
+                """
+                INSERT INTO portal_sessions (
+                  session_id, subject_id, tenant_id, organization_id, id_token, expires_at, revoked, csrf_token, issuer, sid, surface, host, client_id
+                ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    new_session_id,
+                    row["subject_id"],
+                    row["tenant_id"],
+                    organization_id,
+                    row["id_token"],
+                    row["expires_at"],
+                    secrets.token_urlsafe(24),
+                    row["issuer"] if "issuer" in row.keys() else None,
+                    row["sid"] if "sid" in row.keys() else None,
+                    row["surface"] if "surface" in row.keys() else None,
+                    row["host"] if "host" in row.keys() else None,
+                    row["client_id"] if "client_id" in row.keys() else None,
+                ),
+            )
+            self._audit(audit)
+            self.conn.commit()
+            return new_session_id
+        except Exception:
+            self.conn.rollback()
+            raise
+
     def save_login_state(self, **kwargs: Any) -> None:
         self.conn.execute(
             """

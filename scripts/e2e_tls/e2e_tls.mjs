@@ -451,6 +451,18 @@ try {
     const response = await fetch("/api/apps");
     return { status: response.status, body: await response.text() };
   });
+  const aicourseAllowed = (body) => {
+    try {
+      const parsed = JSON.parse(body);
+      const discovery = Array.isArray(parsed.discovery) ? parsed.discovery : [];
+      const discovered = discovery.find((item) => item.productId === "aicourse");
+      if (discovered) return discovered.appStatus === "allowed" && Boolean(discovered.launchUrl);
+      const apps = Array.isArray(parsed.apps) ? parsed.apps : [];
+      return apps.some((item) => item.productId === "aicourse" && item.launchable && Boolean(item.launchUrl));
+    } catch {
+      return false;
+    }
+  };
   const originalEntitlements = mutateIdentity({ status: "active" }).entitlements;
   mutateIdentity({ entitlements: "[]" });
   const entitleStarted = Date.now();
@@ -463,9 +475,9 @@ try {
         return { status: response.status, body: await response.text() };
       });
       const elapsed = Date.now() - entitleStarted;
-      const stillEntitled = appsNow.status === 200 && appsNow.body.includes("aicourse");
+      const stillEntitled = appsNow.status === 200 && aicourseAllowed(appsNow.body);
       if (stillEntitled) entitleLastAccept = elapsed;
-      if (appsNow.status === 401 || appsNow.status === 403 || (appsNow.status === 200 && !appsNow.body.includes("aicourse"))) {
+      if (appsNow.status === 401 || appsNow.status === 403 || (appsNow.status === 200 && !stillEntitled)) {
         entitleReject = elapsed;
         break;
       }
@@ -476,8 +488,8 @@ try {
   }
   record(
     "tls-entitlement-revoke",
-    appsBefore.status === 200 && appsBefore.body.includes("aicourse") && entitleReject != null && entitleReject <= 60000 ? "PASS" : "FAIL",
-    `before=${appsBefore.status}; lastAcceptMs=${entitleLastAccept}; firstRejectMs=${entitleReject}`,
+    appsBefore.status === 200 && aicourseAllowed(appsBefore.body) && entitleReject != null && entitleReject <= 60000 ? "PASS" : "FAIL",
+    `before=${appsBefore.status}; allowedBefore=${aicourseAllowed(appsBefore.body)}; lastAcceptMs=${entitleLastAccept}; firstRejectMs=${entitleReject}`,
   );
   await entitleCtx.close();
 

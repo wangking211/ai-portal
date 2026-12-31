@@ -25,8 +25,26 @@ def _valid_user(payload: Any, *, issuer: str, subject_id: str) -> dict[str, Any]
     if not isinstance(payload.get("roles"), list) or not all(isinstance(item, str) for item in payload["roles"]):
         raise DirectoryUnavailable("directory roles invalid")
     orgs = payload.get("organizations")
-    if not isinstance(orgs, list) or not all(isinstance(item, dict) and item.get("organization_id") for item in orgs):
+    if not isinstance(orgs, list) or not all(isinstance(item, dict) and isinstance(item.get("organization_id"), str) and item.get("organization_id") for item in orgs):
         raise DirectoryUnavailable("directory organizations invalid")
+    if len({item["organization_id"] for item in orgs}) != len(orgs):
+        raise DirectoryUnavailable("directory organizations duplicate")
+    for item in orgs:
+        if "active" in item and not isinstance(item.get("active"), bool):
+            raise DirectoryUnavailable("directory organization active invalid")
+        if "status" in item and (not isinstance(item.get("status"), str) or not item.get("status")):
+            raise DirectoryUnavailable("directory organization status invalid")
+        for key in ("entitlements", "revokedEntitlements"):
+            if key in item and (
+                not isinstance(item.get(key), list)
+                or not all(isinstance(value, str) and value for value in item.get(key) or [])
+            ):
+                raise DirectoryUnavailable("directory organization entitlements invalid")
+    if "revokedEntitlements" in payload and (
+        not isinstance(payload.get("revokedEntitlements"), list)
+        or not all(isinstance(value, str) and value for value in payload.get("revokedEntitlements") or [])
+    ):
+        raise DirectoryUnavailable("directory revoked entitlements invalid")
     sids = payload.get("activeSids")
     if not isinstance(sids, list) or not all(isinstance(item, str) for item in sids):
         raise DirectoryUnavailable("directory session list invalid")

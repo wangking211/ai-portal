@@ -21,7 +21,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .audit import write_audit
-from .catalog import entitled_products, launch_allowed, load_catalog, product_by_id
+from .catalog import classify_product, discoverable_products, load_catalog, product_by_id
+from .sso_policy import effective_entitlements, membership_org
 from .cms_import import MAX_BUNDLE_BYTES, load_candidate_products, validate_bundle
 from .clients import load_client_secret
 from .config import Settings, load_settings
@@ -229,7 +230,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     def current_session(request: Request, cookie_name: str | None = None):
         return store.get_session(request.cookies.get(cookie_name or session_cookie_name(request)))
 
-    def require_session(request: Request, cookie_name: str | None = None):
+    def require_session(request: Request, cookie_name: str | None = None, *, fresh: bool | None = None):
         session = current_session(request, cookie_name)
         if not session:
             raise HTTPException(status_code=401, detail="no valid session")
@@ -246,10 +247,11 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         if not single and session_surface != binding.surface:
             raise HTTPException(status_code=403, detail="session surface mismatch")
         admin_path = request.url.path.startswith("/admin") or request.url.path.startswith("/api/admin")
+        should_refresh = (admin_path or request.method not in {"GET", "HEAD"}) if fresh is None else fresh
         user = identity_user(
             session["subject_id"],
             sid=session["sid"],
-            fresh=admin_path or request.method not in {"GET", "HEAD"},
+            fresh=should_refresh,
         )
         if not user:
             raise HTTPException(status_code=401, detail="account unavailable")
@@ -258,10 +260,42 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=401, detail="identity session ended")
         if user["tenantId"] != session["tenant_id"]:
             raise HTTPException(status_code=403, detail="tenant mismatch")
-        org_ids = {item["organization_id"] for item in user["organizations"]}
-        if session["organization_id"] not in org_ids:
+        _org, org_active = membership_org(user, session["organization_id"])
+        if not org_active:
             raise HTTPException(status_code=403, detail="organization unauthorized")
         return session, user
+
+    def audit_security_denial(
+        *,
+        actor: str | None,
+        tenant_id: str | None,
+        resource: str,
+        action: str,
+        reason: str,
+        commit: bool = True,
+    ) -> None:
+        """Audit authorization denials without recording tokens, cookies or PII."""
+        write_audit(
+            conn,
+            actor=actor,
+            tenant_id=tenant_id,
+            resource=resource,
+            action=action,
+            detail=reason[:200],
+            commit=commit,
+        )
+
+    def resolve_scoped_apps(user: dict[str, Any], session) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
+        entitlements, entitlement_error = effective_entitlements(user, session["organization_id"])
+        if entitlement_error in {"membership_inactive", "entitlement_invalid"}:
+            raise HTTPException(status_code=403, detail="organization unauthorized")
+        discovery = discoverable_products(settings, sorted(entitlements))
+        apps = [
+            item
+            for item in discovery
+            if item["entitlement"] in entitlements or item["status"] == "pending-real-integration"
+        ]
+        return apps, discovery, entitlement_error
 
     def has_perm(user: dict[str, Any], perm: str) -> bool:
         granted: set[str] = set()
@@ -1319,6 +1353,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/me")
     def me(request: Request):
         session, user = require_session(request)
+        effective, entitlement_error = effective_entitlements(user, session["organization_id"])
         return {
             "sub": user["subjectId"],
             "displayName": user["displayName"],
@@ -1326,22 +1361,71 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "organizationId": session["organization_id"],
             "organizations": user["organizations"],
             "roles": user["roles"],
-            "entitlements": user["entitlements"],
+            "entitlements": sorted(effective),
+            "effectiveEntitlements": sorted(effective),
+            "entitlementState": entitlement_error or "active",
             "csrfToken": session["csrf_token"],
+            "requestAccessUrl": f"{settings.portal_public_base.rstrip('/')}/contact",
         }
 
     @app.post("/api/org/switch")
     async def switch_org(request: Request, organization_id: str = Form(...), csrf_token: str | None = Form(None)):
-        session, user = require_session(request)
+        session, user = require_session(request, fresh=True)
+        origin = request.headers.get("origin")
+        if origin and not origin_allowed(request, origin):
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=organization_id or "organization",
+                action="org_switch_denied",
+                reason="origin rejected",
+            )
+            raise HTTPException(status_code=403, detail="origin rejected")
         token = request.headers.get("x-csrf-token") or csrf_token
         expected = session["csrf_token"]
         if not expected or not token or not secrets.compare_digest(str(token), str(expected)):
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=organization_id or "organization",
+                action="org_switch_denied",
+                reason="csrf rejected",
+            )
             raise HTTPException(status_code=403, detail="csrf rejected")
-        allowed = {item["organization_id"] for item in user["organizations"]}
-        if organization_id not in allowed:
+        org, active = membership_org(user, organization_id)
+        if not org or not active:
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=organization_id or "organization",
+                action="org_switch_denied",
+                reason="organization unauthorized",
+            )
             raise HTTPException(status_code=403, detail="organization unauthorized")
-        store.switch_organization(session["session_id"], organization_id)
-        return RedirectResponse("/workspace", status_code=302)
+        new_session_id = store.rotate_session(
+            session["session_id"],
+            organization_id,
+            audit={
+                "actor": user["subjectId"],
+                "tenant_id": user["tenantId"],
+                "resource": organization_id,
+                "action": "org_switch",
+                "detail": f"from={session['organization_id']}",
+            },
+        )
+        if not new_session_id:
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=organization_id,
+                action="org_switch_denied",
+                reason="session rotation conflict",
+            )
+            raise HTTPException(status_code=401, detail="session rotated")
+        response = RedirectResponse("/workspace", status_code=302)
+        set_session_cookie(response, new_session_id, request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/workspace", response_class=HTMLResponse)
     def workspace(request: Request):
@@ -1352,44 +1436,104 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             if exc.status_code == 401:
                 return RedirectResponse("/auth/login?return_to=/workspace", status_code=302)
             raise
-        apps = entitled_products(settings, user["entitlements"])
+        apps, discovery, entitlement_error = resolve_scoped_apps(user, session)
+        recent = store.recent_launches(user["subjectId"], session["organization_id"])
+        allowed_ids = {item["productId"] for item in discovery if item["appStatus"] == "allowed"}
+        recent = [item for item in recent if item["product_id"] in allowed_ids]
         me_payload = {
             "displayName": user["displayName"],
             "tenantId": user["tenantId"],
             "organizationId": session["organization_id"],
             "organizations": user["organizations"],
             "csrfToken": session["csrf_token"],
+            "requestAccessUrl": f"{settings.portal_public_base.rstrip('/')}/contact",
         }
         return templates.TemplateResponse(
             request,
             "workspace.html",
-            {"me": me_payload, "apps": apps, "recent": store.recent_launches(user["subjectId"], session["organization_id"])},
+            {"me": me_payload, "apps": apps, "discovery": discovery, "recent": recent},
         )
 
     @app.get("/api/apps")
     def list_apps(request: Request):
         session, user = require_session(request)
+        apps, discovery, entitlement_error = resolve_scoped_apps(user, session)
+        allowed_ids = {item["productId"] for item in discovery if item["appStatus"] == "allowed"}
+        recent = [
+            item
+            for item in store.recent_launches(user["subjectId"], session["organization_id"])
+            if item["product_id"] in allowed_ids
+        ]
+        effective, _ = effective_entitlements(user, session["organization_id"])
         return {
             "organizationId": session["organization_id"],
-            "apps": entitled_products(settings, user["entitlements"]),
-            "recent": store.recent_launches(user["subjectId"], session["organization_id"]),
+            "apps": apps,
+            "discovery": discovery,
+            "recent": recent,
+            "entitlements": sorted(effective),
+            "entitlementState": entitlement_error or "active",
+            "requestAccessUrl": f"{settings.portal_public_base.rstrip('/')}/contact",
         }
 
     @app.post("/api/apps/{product_id}/launch")
     async def launch_app(request: Request, product_id: str):
-        session, user = require_session(request)
+        session, user = require_session(request, fresh=True)
+        origin = request.headers.get("origin")
+        if origin and not origin_allowed(request, origin):
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=product_id or "product",
+                action="launch_denied",
+                reason="origin rejected",
+            )
+            raise HTTPException(status_code=403, detail="origin rejected")
         token = request.headers.get("x-csrf-token")
         content_type = request.headers.get("content-type") or ""
         if not token and ("application/x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type):
             form = dict(await request.form())
             token = form.get("csrf_token")
         if not token or not secrets.compare_digest(str(token), str(session["csrf_token"] or "")):
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=product_id or "product",
+                action="launch_denied",
+                reason="csrf rejected",
+            )
             raise HTTPException(status_code=403, detail="csrf rejected")
         product = product_by_id(settings, product_id)
-        if not product or product["entitlement"] not in user["entitlements"] or not product.get("launchUrl"):
+        if not product:
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=product_id or "product",
+                action="launch_denied",
+                reason="unknown product",
+            )
             raise HTTPException(status_code=403, detail="no product entitlement")
-        if not launch_allowed(settings, product):
-            raise HTTPException(status_code=403, detail="launch url not allowlisted")
+        entitlements, entitlement_error = effective_entitlements(user, session["organization_id"])
+        if entitlement_error:
+            reason = "membership inactive" if entitlement_error == "membership_inactive" else entitlement_error
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=product_id,
+                action="launch_denied",
+                reason=reason,
+            )
+            raise HTTPException(status_code=403, detail=reason)
+        decision = classify_product(settings, product, entitled=product["entitlement"] in entitlements)
+        if decision["appStatus"] != "allowed" or not decision.get("launchUrl"):
+            reason = decision.get("reason") or "launch denied"
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource=product_id,
+                action="launch_denied",
+                reason=reason,
+            )
+            raise HTTPException(status_code=403, detail="no product entitlement" if decision["appStatus"] == "not_entitled" else reason)
         store.record_launch(
             user["subjectId"],
             session["organization_id"],
@@ -1403,8 +1547,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         )
         accept = request.headers.get("accept") or ""
         if "text/html" in accept:
-            return RedirectResponse(product["launchUrl"], status_code=302)
-        return {"launchUrl": product["launchUrl"]}
+            return RedirectResponse(decision["launchUrl"], status_code=302)
+        return {"launchUrl": decision["launchUrl"], "appStatus": "allowed", "reason": ""}
 
     @app.get("/admin", response_class=HTMLResponse)
     def admin(request: Request):

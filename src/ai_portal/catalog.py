@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 
 from .config import Settings
 from .paths import REPO_ROOT
+from .sso_policy import safe_launch_url
 
 
 class CatalogUntrusted(RuntimeError):
@@ -217,6 +218,10 @@ def verify_snapshot(
         allowed_origin = item.get("allowedOrigin")
         if not isinstance(allowed_origin, str) or allowed_origin != f"{parsed.scheme}://{parsed.netloc}":
             raise CatalogUntrusted("launch origin is not independently allowlisted")
+        if any(ord(char) <= 32 or ord(char) == 127 or char in "\\%" for char in url) or "#" in url or url.startswith("//"):
+            raise CatalogUntrusted("invalid launch url")
+        if ".." in parsed.path.split("/"):
+            raise CatalogUntrusted("invalid launch url path")
     return products
 
 
@@ -280,33 +285,53 @@ def product_by_id(settings: Settings, product_id: str) -> dict[str, Any] | None:
     return None
 
 
+def classify_product(settings: Settings, item: dict[str, Any], *, entitled: bool) -> dict[str, Any]:
+    """Attach one shared app status/reason used by list and launch endpoints."""
+    pending = item.get("status") in {"pending", "pending-real-integration"} or not item.get("launchUrl")
+    allowed = bool(entitled and not pending and launch_allowed(settings, item))
+    if allowed:
+        app_status = "allowed"
+        reason = ""
+    elif pending:
+        app_status = "not_connected"
+        reason = "应用入口待接入或尚未通过审核"
+    elif not entitled:
+        app_status = "not_entitled"
+        reason = "当前组织未开通该应用"
+    else:
+        app_status = "unavailable"
+        reason = "应用启动地址未通过审核或暂不可用"
+    return {
+        **item,
+        "entitled": bool(entitled),
+        "launchable": allowed,
+        "appStatus": app_status,
+        "reason": reason,
+        # Non-allowed states must never expose a launchable URL or client hint.
+        **({"launchUrl": None} if not allowed else {}),
+        **({"oidcClientId": None} if not allowed else {}),
+    }
+
+
+def discoverable_products(settings: Settings, entitlements: list[str]) -> list[dict[str, Any]]:
+    allowed = set(entitlements)
+    return [classify_product(settings, item, entitled=item["entitlement"] in allowed) for item in load_catalog(settings)]
+
+
 def entitled_products(settings: Settings, entitlements: list[str]) -> list[dict[str, Any]]:
     allowed = set(entitlements)
     visible = []
-    for item in load_catalog(settings):
-        entitled = item["entitlement"] in allowed
-        launchable = bool(item.get("launchUrl")) and entitled and launch_allowed(settings, item)
-        if entitled or item["status"] == "pending-real-integration":
-            visible.append({**item, "entitled": entitled, "launchable": launchable})
-    return [item for item in visible if item["entitled"] or item["status"] == "pending-real-integration"]
+    for item in discoverable_products(settings, entitlements):
+        if item["entitlement"] in allowed or item["status"] == "pending-real-integration":
+            visible.append(item)
+    return visible
 
 
 def launch_allowed(settings: Settings, product: dict[str, Any]) -> bool:
-    url = product.get("launchUrl")
-    if not url or product.get("status") in {"pending", "pending-real-integration"}:
+    if product.get("status") in {"pending", "pending-real-integration"}:
         return False
-    parsed = urlparse(url)
-    if parsed.username or parsed.password or parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        return False
-    origin = f"{parsed.scheme}://{parsed.netloc}"
-    allowed_origin = product.get("allowedOrigin")
-    if not allowed_origin or allowed_origin != origin:
-        return False
-    if not settings.is_dev_like:
-        if parsed.scheme != "https" or parsed.hostname in {"127.0.0.1", "localhost"}:
-            return False
-        if parsed.port not in {None, 443}:
-            return False
-        return True
-    allowed_hosts = {"127.0.0.1", "localhost"}
-    return parsed.hostname in allowed_hosts
+    return safe_launch_url(
+        product.get("launchUrl"),
+        approved_origin=product.get("allowedOrigin"),
+        dev_like=settings.is_dev_like,
+    )
