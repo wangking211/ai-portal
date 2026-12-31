@@ -24,7 +24,7 @@ const HOP_BY_HOP = new Set([
 export const PREVIEW_HANDLE_PATH = /^\/api\/admin\/content-preview\/[A-Za-z0-9_-]{16,1900}\.[0-9a-f]{64}$/;
 
 const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|csrf|public\/site|public\/pages|public\/talent-directory|public\/canonical|public\/works(?:\/[a-z0-9-]+)?|public\/profiles\/[a-z0-9-]+|public\/orgs\/[a-z0-9-]+\/works)$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/(me|apps|my-services|csrf|public\/site|public\/pages|public\/talent-directory|public\/canonical|public\/works(?:\/[a-z0-9-]+)?|public\/profiles\/[a-z0-9-]+|public\/orgs\/[a-z0-9-]+\/works)$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/workspace\/works(?:\/eligible)?$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/workspace\/works(?:\/[0-9a-f-]+\/(submit|withdraw))?$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/works$/ },
@@ -43,7 +43,7 @@ const ROUTE_RULES: { methods: Set<string>; pattern: RegExp }[] = [
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/test\/(stall|empty|not-modified)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/public\/consult\/recommendations$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/(public\/leads|public\/leads\/withdraw|org\/switch|apps\/[a-z0-9-]+\/launch)$/ },
-  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit|talent-profiles)(\/.*)?$/ },
+  { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/(sites|leads|audit|talent-profiles|service-exceptions)(\/.*)?$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/sites(\/from-template|\/[a-z0-9-]+\/(draft|submit|reject|publish|rollback|config|pages\/batch|imports\/validate|imports\/draft|media|media\/[a-z0-9][a-z0-9-]{0,63}\/approve|domains\/(request|verify|activate|disable)))?$/ },
   { methods: new Set(["GET", "HEAD"]), pattern: /^\/api\/admin\/sites\/[a-z0-9-]+\/(revisions|preview|media|domains)$/ },
   { methods: new Set(["POST"]), pattern: /^\/api\/admin\/leads\/[0-9a-f-]+\/handoff$/ },

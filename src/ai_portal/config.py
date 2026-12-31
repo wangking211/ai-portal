@@ -86,6 +86,12 @@ class Settings:
     offer_source_token: str = ""
     offer_allowed_hosts: tuple[str, ...] = ()
     request_access_url: str = ""
+    service_source_base: str = ""
+    service_source_token: str = ""
+    service_source_audience: str = "ai-course"
+    service_services_path: str = "/internal/portal/v1/my-services"
+    service_exceptions_path: str = "/internal/portal/v1/service-exceptions"
+    service_allowed_hosts: tuple[str, ...] = ()
 
     @property
     def is_dev_like(self) -> bool:
@@ -220,6 +226,12 @@ def load_settings() -> Settings:
         offer_source_token=_env("AI_PORTAL_OFFER_SOURCE_TOKEN", ""),
         offer_allowed_hosts=_split_csv("AI_PORTAL_OFFER_ALLOWED_HOSTS"),
         request_access_url=request_access_url,
+        service_source_base=_env("AI_PORTAL_SERVICE_SOURCE_BASE", "").rstrip("/"),
+        service_source_token=_env("AI_PORTAL_SERVICE_SOURCE_TOKEN", ""),
+        service_source_audience=_env("AI_PORTAL_SERVICE_SOURCE_AUDIENCE", "ai-course"),
+        service_services_path=_env("AI_PORTAL_SERVICE_SERVICES_PATH", "/internal/portal/v1/my-services"),
+        service_exceptions_path=_env("AI_PORTAL_SERVICE_EXCEPTIONS_PATH", "/internal/portal/v1/service-exceptions"),
+        service_allowed_hosts=_split_csv("AI_PORTAL_SERVICE_ALLOWED_HOSTS"),
     )
     if (
         not settings.request_access_url
@@ -264,6 +276,8 @@ def _assert_safe_boot(settings: Settings) -> None:
         problems.append("public base must use https")
     if settings.request_access_url.startswith("http://"):
         problems.append("request access url must use https")
+    if settings.service_source_base and not settings.service_source_token:
+        problems.append("service source token is required when service source is configured")
     if settings.app_env == "staging" and not settings.staging_access_token:
         problems.append("AI_PORTAL_STAGING_ACCESS_TOKEN is required")
     if settings.demo_seed and settings.demo_password in WEAK_PASSWORDS:

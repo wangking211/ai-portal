@@ -267,6 +267,56 @@ export async function fetchApps(cookie: string | null) {
   return result.ok ? result.data : null;
 }
 
+export type MyServiceComponent = {
+  componentId: string;
+  product: string;
+  componentType: string;
+  sourceRef: string | null;
+  grantRef: string | null;
+  status: string;
+  startsAt: string | null;
+  expiresAt: string | null;
+  remainingUsage: number | null;
+  usageUnit: string | null;
+  launchProductId: string | null;
+  reason: string | null;
+};
+
+export type MyServiceNextAction = {
+  kind: "launch" | "renew" | "detail" | "none";
+  label: string | null;
+  productId: string | null;
+};
+
+export type MyService = {
+  serviceId: string;
+  offerId: string;
+  offerVersion: string;
+  displayName: string;
+  status: string;
+  expiringSoon?: boolean;
+  orderRef: string | null;
+  orderLineRef: string | null;
+  purchasedAt: string | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  components: MyServiceComponent[];
+  nextAction: MyServiceNextAction | null;
+};
+
+export type MyServicesProjection = {
+  projectionVersion: string;
+  sourceVersion: string;
+  fetchedAt: string;
+  organizationId: string;
+  requestId?: string | null;
+  services: MyService[];
+};
+
+export async function fetchMyServicesResult(cookie: string | null): Promise<ApiResult<MyServicesProjection>> {
+  return fetchJsonResult<MyServicesProjection>("/api/my-services", cookie);
+}
+
 export async function fetchAdminSites(cookie: string | null) {
   if (!cookie) return null;
   const host = await requestHost();

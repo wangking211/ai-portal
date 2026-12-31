@@ -208,6 +208,7 @@ export default async function WorkspacePage() {
       </main>
       <nav className="ws-bottom-nav" aria-label="工作台底部导航">
         <a href="/workspace" aria-current="page">工作台</a>
+        <a href="/workspace/services">我的服务</a>
         {discovery.some((app) => app.launchable && (app.productId === "aicourse" || app.productId === "ai-course")) ? (
           <a href="/workspace/works">我的学习</a>
         ) : null}

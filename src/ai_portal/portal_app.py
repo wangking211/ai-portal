@@ -38,6 +38,15 @@ from .db import apply_migrations, thread_connection
 from .directory import DirectoryClient, DirectoryUnavailable
 from .domains import allowed_marketing_query, canonicalize_public_host
 from .hosts import SINGLE_HOSTS, normalize_host, resolve_request_host, surface_allows
+from .my_services import (
+    PROJECTION_VERSION,
+    ServiceSourceDenied,
+    ServiceSourceUnavailable,
+    build_service_source,
+    scope_from_session,
+    validate_exceptions_projection,
+    validate_services_projection,
+)
 from .talent_profiles import profile_for_site, profile_for_theme
 from .media_upload import MAX_UPLOAD_BYTES, MediaRejected, generate_image_variants, inspect_image, sha256_hex, store_blob
 from .oidc_rp import authorize_url, exchange_code, fetch_userinfo, new_state, pkce_pair, verify_id_token
@@ -143,6 +152,7 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     app.state.content = content_store
     app.state.db = conn
     app.state.directory = directory
+    app.state.service_source = build_service_source(settings)
     app.state.lead_fernet = fernet
 
     def request_host(request: Request) -> str:
@@ -1599,6 +1609,63 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "appStatus": "allowed",
             "reason": "",
             "decisionVersion": DECISION_VERSION,
+        }
+
+    @app.get("/api/my-services")
+    def my_services(request: Request):
+        """Read-only service projection for the current verified scope (R4-05 T04)."""
+        session, user = require_session(request, fresh=True)
+        scope = scope_from_session(settings, user, session)
+        try:
+            raw = app.state.service_source.list_services(scope)
+            projection = validate_services_projection(raw, scope)
+        except ServiceSourceDenied as exc:
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource="my-services",
+                action="my_services_denied",
+                reason="service source denied",
+                request=request,
+                organization_id=scope.org,
+            )
+            raise HTTPException(status_code=403, detail="service source denied") from exc
+        except (ServiceSourceUnavailable, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=503, detail="service source unavailable") from exc
+        return {
+            **projection,
+            "organizationId": scope.org,
+            "projectionVersion": PROJECTION_VERSION,
+            "requestId": request_id(request),
+        }
+
+    @app.get("/api/admin/service-exceptions")
+    def admin_service_exceptions(request: Request):
+        """Read-only operational anomaly projection; never edits finance or grants."""
+        session, user = require_perm(request, "audit.read")
+        scope = scope_from_session(settings, user, session)
+        try:
+            raw = app.state.service_source.list_exceptions(scope)
+            projection = validate_exceptions_projection(raw, scope)
+        except ServiceSourceDenied as exc:
+            audit_security_denial(
+                actor=user["subjectId"],
+                tenant_id=user["tenantId"],
+                resource="service-exceptions",
+                action="service_exceptions_denied",
+                reason="service source denied",
+                request=request,
+                organization_id=scope.org,
+            )
+            raise HTTPException(status_code=403, detail="service source denied") from exc
+        except (ServiceSourceUnavailable, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=503, detail="service source unavailable") from exc
+        return {
+            **projection,
+            "organizationId": scope.org,
+            "projectionVersion": PROJECTION_VERSION,
+            "readOnly": True,
+            "requestId": request_id(request),
         }
 
     @app.get("/admin", response_class=HTMLResponse)
