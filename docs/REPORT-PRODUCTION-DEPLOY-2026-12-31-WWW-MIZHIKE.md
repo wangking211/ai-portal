@@ -78,6 +78,31 @@
   - `/assets/brand/*.svg` 4 个关键文件与 `/icon.svg` 均 200 `image/svg+xml`，SHA-256 与资产包一致
 - 资产说明：资产包 README 注明为初版可用矢量稿，不代表商标注册审查或最终品牌签字确认；正式印刷/商标申请前仍需品牌方确认，文字最终定稿可转曲。
 
+## 追加部署：官网内容扩充（2027-01-01 01:02 CST）
+
+- 仓库提交：`ced478d Enrich official website content and fix CJK card initials`。
+- 内容扩充：官网 CMS 配置包由 28 页 / 153 区块扩充为 **30 页 / 208 区块**（`bundle.json` 校验通过）：
+  - 首页新增「为什么选择知习行」「合作与交付路径」「常见问题」；
+  - 10 个产品详情新增 3 问 FAQ（30 条）；
+  - 5 个解决方案详情新增「典型应用场景」与 3 问 FAQ；
+  - 产品中心新增「按场景组合产品」「如何选择产品」「选择与验证路径」；
+  - 解决方案总览新增「方案设计原则」，行业应用新增「行业落地要点」「从场景识别到落地」；
+  - 关于我们新增「我们如何推进合作」「合作方式」「常见问题」；
+  - 客户案例新增「案例授权与发布流程」；联系我们新增「咨询后会发生什么」「常见问题」；
+  - 新闻洞察新增 2 篇实践方法文章（`/insights/assessment-to-action`、`/insights/content-workflow-human-review`），5 篇文章统一补充「自查清单」「常见问题」。
+- 前端展示修复：`ContentCards`/`CatalogDirectory` 的卡片占位字优先取中文标题前两个汉字，修复「企业 AI 与智能协作 / AI 电商与供应链协同」显示为「企A / A电」的问题。
+- 生产发布（应用服务器）：
+  - 备份：`/opt/ai-portal-backups/predeploy-content-20270101-010255/`（旧 bundle、DB、前端文件、build 日志）
+  - 内容：通过 `apply_website_bundle(mode=replace, base_published_revision=3)` 生成 revision 4 → `publish_issues=[]` → 提交审核 → 发布（`corporate` published pointer = **4**），新增 2 页、变更 26 页、移除 0 页。
+  - 前端重新构建成功，`BUILD_ID=HK7cz_A2BisLL_PHN1wkm`；三服务 active，`/health`、`/ready`、Auth `/health` 均 200。
+- 公网验证（`https://www.mizhike.com/`）：
+  - 首页 200（55,945 bytes）含「为什么选择知习行」「合作与交付路径」「常见问题」；
+  - `/products/mindos` 含 FAQ 问题；`/solutions/education` 含「典型应用场景」「常见问题」；
+  - `/insights` 列出 5 篇链接，新增 2 篇与原有文章均 200 且含「自查清单」「常见问题」；
+  - `/contact` 单表单并含「咨询后会发生什么」；
+  - `/products` 卡片占位字为「企业」「电商」等中文两字，`企A`/`A电` 已消失；
+  - `/sitemap.xml` 30 个 URL，包含新增洞察页面。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
