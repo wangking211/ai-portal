@@ -4,8 +4,9 @@
 - 部署目标：`portal.mizhike.com`、`edu.mizhike.com`、`youth.mizhike.com` 等既有 Portal 域名
 - 应用服务器：`182.44.14.229`（内网 `10.0.0.49`），目录 `/opt/ai-portal`
 - Web/TLS edge：`182.44.18.254`（内网 `10.0.0.62`），本次未改 nginx/DNS/TLS
-- 部署 SHA：`ae2bfd2a2f3e9ff9c5da7580f09d9f7467469df9`（`origin/main`）
-- 部署时间：2026-12-31 21:45–21:47 CST
+- 首次部署 SHA：`ae2bfd2a2f3e9ff9c5da7580f09d9f7467469df9`（`origin/main`）
+- 最终部署 SHA：`2b44a98e6586d6d2e48bcd6e575d1434e4c9f324`（`origin/main`，额外包含 `4273b65` 官网旧路由 301 重定向与本部署记录；见文末追加）
+- 部署时间：2026-12-31 21:45–21:50 CST
 
 ## 本次包含的变更
 
@@ -53,3 +54,13 @@
 - 本次未改 Career 仓库（`ai-platform`），未部署 `ai-platform` CP-GROWTH；`ai-platform/main` 当前 `63880641`（仅产品注册行文档提交）。
 - 未执行官网域名 DNS/TLS/ICP、法务与品牌审批；`https://mizhike.com/` 证书/绑定状态本次未变更，`https://www.mizhike.com/` 返回 200（687 bytes）。
 - 备份目录为保护性拷贝，未做恢复演练；失败回退路径：停止三服务，恢复 `/opt/ai-portal-backups/predeploy-ae2bfd2/` 的 `var/`/`etc/` 并回退旧 release。
+
+## 追加部署（`2b44a98`，2026-12-31 21:49 CST）
+
+- `origin/main` 在首次部署期间新增 `4273b65 Add controlled legacy-route 301 redirects for website V1.0`；随后将包含该代码与本部署记录的 `2b44a98` 追加部署到生产。
+- 备份：`/opt/ai-portal-backups/predeploy-2b44a98/`（`var/`、`etc/`，131 MB）。
+- 仅后端/配置/文档变化，保留已构建前端 `BUILD_ID=bM4fPGavp6dAsaeXphUPY`（`frontend/.next` 未重建）。
+- 三服务 `active/running`、`ExecMainStatus=0`，启动时间 2026-12-31 21:49:20 CST；`/health=200`、`/ready=200`、Auth `/health=200`。
+- Portal 24 条迁移（末尾 `024_portal.sql`）、Identity 3 条迁移、两库 `integrity_check=ok`。
+- 公网复查：`portal.mizhike.com/`、`/contact`、`edu.mizhike.com/`、`youth.mizhike.com/programs/ai-literacy`、`auth.mizhike.com/login` 均 200。
+- 官网 CMS V1.0 配置包仍未应用/发布，`/insights` 仍为 404；R4-06 成长源仍未配置、生产 fail-closed。
