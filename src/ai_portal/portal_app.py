@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 from xml.sax.saxutils import escape
 
 from fastapi import FastAPI, Form, HTTPException, Request, Response
@@ -1646,15 +1646,11 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             "decisionVersion": DECISION_VERSION,
         }
 
-    async def growth_call(
-        request: Request,
-        method: str,
-        remote_path: str,
-        *,
-        read_body: bool = False,
-        expect_items: bool = False,
-    ):
-        """Forward a verified session scope to Career; never store growth data in Portal."""
+    def _growth_now_iso() -> str:
+        from datetime import datetime, timezone
+        return datetime.now(timezone.utc).isoformat()
+
+    async def growth_prepare(request: Request, method: str, *, read_body: bool = False):
         if method in {"GET", "HEAD"}:
             session, user = require_session(request)
         else:
@@ -1686,16 +1682,20 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 if not isinstance(parsed, dict):
                     raise HTTPException(status_code=400, detail="JSON object required")
                 payload = parsed
+        return session, user, scope, payload
+
+    def growth_source(request: Request, user: dict[str, Any], scope, method: str, remote_path: str, *,
+                      payload: dict[str, Any] | None = None, if_match: str | None = None,
+                      idempotency_key: str | None = None):
         try:
-            result = app.state.growth_source.request(
+            return app.state.growth_source.request(
                 method,
                 remote_path,
                 scope,
                 body=payload,
-                if_match=request.headers.get("if-match"),
-                idempotency_key=request.headers.get("idempotency-key"),
+                if_match=if_match,
+                idempotency_key=idempotency_key,
             )
-            data = validate_growth_response(result.status, result.body, expect_items=expect_items)
         except GrowthSourceDenied as exc:
             audit_security_denial(
                 actor=user["subjectId"],
@@ -1709,163 +1709,369 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail="growth source denied") from exc
         except (GrowthSourceUnavailable, ValueError, TypeError) as exc:
             raise HTTPException(status_code=503, detail="growth source unavailable") from exc
+
+    def growth_require(result, *, expect_items: bool = False) -> dict[str, Any]:
+        if result.status in {200, 201}:
+            try:
+                return validate_growth_response(result.status, result.body, expect_items=expect_items)
+            except (GrowthSourceUnavailable, ValueError, TypeError) as exc:
+                raise HTTPException(status_code=503, detail="growth source unavailable") from exc
+        detail = growth_error_detail(result.body) or "growth source unavailable"
+        status = result.status if result.status in {400, 403, 404, 409, 412, 422, 428} else 503
+        if status == 503:
+            detail = "growth source unavailable"
+        raise HTTPException(status_code=status, detail=detail)
+
+    def growth_error_detail(payload: Any) -> str:
+        if isinstance(payload, dict):
+            detail = payload.get("detail")
+            if isinstance(detail, str):
+                return detail[:240]
+        return ""
+
+    def growth_profile_default() -> dict[str, Any]:
+        return {
+            "id": None,
+            "exists": False,
+            "life_stage": "UNSPECIFIED",
+            "interests": [],
+            "self_reported_abilities": [],
+            "constraints": [],
+            "target_countries": [],
+            "target_majors": [],
+            "birth_year": None,
+            "is_minor": None,
+            "guardian_required": True,
+            "growth_subject_ref": None,
+            "skill_tags": [],
+            "target_roles": [],
+            "matching_consent": False,
+            "version": 0,
+            "created_at": None,
+            "updated_at": None,
+        }
+
+    def growth_profile_completion(profile: dict[str, Any]) -> float:
+        sections = [
+            str(profile.get("life_stage") or "UNSPECIFIED") != "UNSPECIFIED",
+            bool(profile.get("interests")),
+            bool(profile.get("self_reported_abilities")),
+            bool(profile.get("constraints")),
+            bool(profile.get("target_countries")),
+            bool(profile.get("target_majors")),
+            profile.get("birth_year") is not None,
+        ]
+        return round(sum(1 for item in sections if item) / len(sections), 2)
+
+    def growth_plan_progress(plan: dict[str, Any]) -> dict[str, int]:
+        actions = plan.get("actions") if isinstance(plan.get("actions"), list) else []
+        done = sum(1 for action in actions if isinstance(action, dict) and action.get("state") == "COMPLETED")
+        total = len(actions)
+        return {"actions_total": total, "actions_completed": done, "completion": round(done / total, 2) if total else 0.0}
+
+    def growth_sync_status(capabilities: dict[str, Any]) -> dict[str, str]:
+        providers = capabilities.get("providers") if isinstance(capabilities.get("providers"), dict) else {}
+        def provider_state(name: str) -> str:
+            item = providers.get(name) if isinstance(providers.get(name), dict) else {}
+            status = str(item.get("status") or "NOT_CONFIGURED")
+            if status == "NOT_CONFIGURED":
+                return "not_connected"
+            if status.endswith("UNVERIFIED"):
+                return "unverified"
+            return "ok"
+        advisory = capabilities.get("advisory") if isinstance(capabilities.get("advisory"), dict) else {}
+        return {
+            "career": "ok",
+            "aicourse": provider_state("aicourse"),
+            "deeptutor": provider_state("deeptutor"),
+            "assessment": provider_state("assessment"),
+            "advisory": "available" if advisory.get("available") is True else "manual_only",
+        }
+
+    def growth_timeline_items(goals: list[dict[str, Any]], plans: list[dict[str, Any]], evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        for goal in goals:
+            if not isinstance(goal, dict):
+                continue
+            items.append({
+                "id": f"goal:{goal.get('id')}",
+                "source": "career",
+                "type": "goal",
+                "title": str(goal.get("title") or ""),
+                "detail": f"?? ? {goal.get('kind') or ''} ? {goal.get('status') or ''}",
+                "source_ref": str(goal.get("id") or ""),
+                "occurred_at": goal.get("updated_at") or goal.get("created_at"),
+                "verification_status": "self_reported",
+                "verified": False,
+            })
+        for plan in plans:
+            if not isinstance(plan, dict):
+                continue
+            items.append({
+                "id": f"plan:{plan.get('id')}",
+                "source": "career",
+                "type": "plan",
+                "title": str(plan.get("title") or ""),
+                "detail": f"?? ? {plan.get('state') or ''} ? ???? {plan.get('latest_revision_status') or 'none'}",
+                "source_ref": str(plan.get("id") or ""),
+                "occurred_at": plan.get("updated_at") or plan.get("created_at"),
+                "verification_status": "self_reported",
+                "verified": False,
+            })
+            actions = plan.get("actions") if isinstance(plan.get("actions"), list) else []
+            for action in actions:
+                if not isinstance(action, dict):
+                    continue
+                items.append({
+                    "id": f"action:{action.get('id')}",
+                    "source": "career",
+                    "type": "action",
+                    "title": str(action.get("title") or ""),
+                    "detail": f"?? ? {action.get('kind') or ''} ? {action.get('state') or ''}",
+                    "source_ref": str(action.get("id") or ""),
+                    "occurred_at": action.get("updated_at"),
+                    "verification_status": "self_reported",
+                    "verified": False,
+                })
+        for item in evidence:
+            if not isinstance(item, dict):
+                continue
+            items.append({
+                "id": f"evidence:{item.get('id')}",
+                "source": str(item.get("source") or "career"),
+                "type": str(item.get("evidence_type") or "UNVERIFIED"),
+                "title": f"???? ? {item.get('evidence_type') or item.get('evidence_kind') or 'UNVERIFIED'}",
+                "detail": f"?? {item.get('status') or ''} ? ?? {item.get('quality') or ''}",
+                "source_ref": str(item.get("source_ref") or ""),
+                "occurred_at": item.get("observed_at"),
+                "verification_status": str(item.get("evidence_type") or "UNVERIFIED").lower(),
+                "verified": item.get("official_certification") is True,
+            })
+        items.sort(key=lambda entry: str(entry.get("occurred_at") or ""), reverse=True)
+        return items
+
+    async def growth_proxy(request: Request, method: str, remote_path: str, *, read_body: bool = False,
+                           expect_items: bool = False, extra_scope: bool = False):
+        _session, user, scope, payload = await growth_prepare(request, method, read_body=read_body)
+        result = growth_source(
+            request,
+            user,
+            scope,
+            method,
+            remote_path,
+            payload=payload,
+            if_match=request.headers.get("if-match"),
+            idempotency_key=request.headers.get("idempotency-key"),
+        )
+        if result.status in {200, 201}:
+            try:
+                data = validate_growth_response(result.status, result.body, expect_items=expect_items)
+            except (GrowthSourceUnavailable, ValueError, TypeError):
+                return JSONResponse({"detail": "growth source unavailable"}, status_code=503, headers={"Cache-Control": "no-store"})
+        else:
+            if result.status not in {400, 403, 404, 409, 412, 422, 428}:
+                return JSONResponse({"detail": "growth source unavailable"}, status_code=503, headers={"Cache-Control": "no-store"})
+            data = result.body if isinstance(result.body, dict) else {"detail": "growth source unavailable"}
         headers = {"Cache-Control": "no-store"}
         if result.headers.get("ETag"):
             headers["ETag"] = result.headers["ETag"]
-        return data, result.status, headers, scope
-
-    def growth_json(
-        data: dict[str, Any],
-        status: int,
-        headers: dict[str, str],
-        extra: dict[str, Any] | None = None,
-    ) -> JSONResponse:
-        payload = {**data, **extra} if isinstance(extra, dict) and status in {200, 201} else data
-        return JSONResponse(payload, status_code=status, headers=headers)
-
-    @app.get("/api/me/growth/overview")
-    async def growth_overview(request: Request):
-        data, status, headers, scope = await growth_call(request, "GET", "/v1/growth/overview")
-        return growth_json(
-            data,
-            status,
-            headers,
-            {
+        if extra_scope and result.status in {200, 201} and isinstance(data, dict):
+            data = {
+                **data,
                 "organizationId": scope.org,
                 "projectionVersion": GROWTH_PROJECTION_VERSION,
                 "requestId": request_id(request),
+            }
+        return JSONResponse(data, status_code=result.status, headers=headers)
+
+    def growth_profile_result(request: Request, user: dict[str, Any], scope, result) -> JSONResponse:
+        headers = {"Cache-Control": "no-store"}
+        if result.status == 404:
+            data = {**growth_profile_default(), "organizationId": scope.org, "projectionVersion": GROWTH_PROJECTION_VERSION, "requestId": request_id(request)}
+            return JSONResponse(data, status_code=200, headers=headers)
+        if result.status in {200, 201}:
+            try:
+                data = validate_growth_response(result.status, result.body)
+            except (GrowthSourceUnavailable, ValueError, TypeError):
+                return JSONResponse({"detail": "growth source unavailable"}, status_code=503, headers=headers)
+            if isinstance(data, dict):
+                data = {**data, "exists": True}
+            if result.headers.get("ETag"):
+                headers["ETag"] = result.headers["ETag"]
+            return JSONResponse(data, status_code=result.status, headers=headers)
+        detail = growth_error_detail(result.body) or "growth source unavailable"
+        status = result.status if result.status in {400, 403, 404, 409, 412, 422, 428} else 503
+        if status == 503:
+            detail = "growth source unavailable"
+        return JSONResponse({"detail": detail}, status_code=status, headers=headers)
+
+    @app.get("/api/me/growth/overview")
+    async def growth_overview(request: Request):
+        _session, user, scope, _payload = await growth_prepare(request, "GET")
+        profile_r = growth_source(request, user, scope, "GET", "/v1/growth/profile")
+        profile = growth_profile_default()
+        if profile_r.status == 200:
+            try:
+                profile = validate_growth_response(200, profile_r.body)
+            except (GrowthSourceUnavailable, ValueError, TypeError) as exc:
+                raise HTTPException(status_code=503, detail="growth source unavailable") from exc
+        elif profile_r.status != 404:
+            growth_require(profile_r)
+        goals = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/goals"), expect_items=True)
+        plans = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/plans"), expect_items=True)
+        evidence = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/evidence"), expect_items=True)
+        caps = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/capabilities"))
+        goal_items = [item for item in goals.get("items", []) if isinstance(item, dict)]
+        plan_items = []
+        for plan in plans.get("items", []):
+            if isinstance(plan, dict):
+                plan_items.append({**plan, "progress": growth_plan_progress(plan)})
+        evidence_items = [item for item in evidence.get("items", []) if isinstance(item, dict)]
+        active_goals = [goal for goal in goal_items if goal.get("status") == "ACTIVE"]
+        active_plans = [plan for plan in plan_items if plan.get("state") in {"PROPOSED", "ACTIVE", "PAUSED"}]
+        pending = []
+        for plan in active_plans:
+            for action in plan.get("actions") or []:
+                if isinstance(action, dict) and action.get("state") in {"PROPOSED", "READY", "IN_PROGRESS"}:
+                    pending.append({
+                        "plan_id": plan.get("id"),
+                        "plan_title": plan.get("title"),
+                        "action_id": action.get("id"),
+                        "title": action.get("title"),
+                        "details": action.get("details") or "",
+                        "kind": action.get("kind"),
+                        "provider": action.get("provider"),
+                        "state": action.get("state"),
+                        "due_date": action.get("due_date"),
+                        "check_in": action.get("check_in"),
+                        "version": action.get("version"),
+                    })
+        pending.sort(key=lambda item: (item.get("due_date") is None, str(item.get("due_date") or ""), str(item.get("plan_id") or ""), str(item.get("action_id") or "")))
+        timeline = growth_timeline_items(goal_items, plan_items, evidence_items)
+        official = sum(1 for item in evidence_items if item.get("official_certification") is True)
+        self_reported = sum(1 for item in evidence_items if item.get("evidence_kind") == "SELF_REPORTED" or item.get("evidence_type") == "SELF_REPORTED")
+        payload = {
+            "schema": "portal.growth-overview/v2",
+            "organizationId": scope.org,
+            "projectionVersion": GROWTH_PROJECTION_VERSION,
+            "requestId": request_id(request),
+            "generated_at": _growth_now_iso(),
+            "profile_completion": growth_profile_completion(profile),
+            "profile": {**profile, "exists": profile_r.status == 200},
+            "active_goals": active_goals,
+            "active_plans": active_plans,
+            "pending_actions": pending[:5],
+            "recent_events": timeline[:15],
+            "evidence_summary": {
+                "total": len(evidence_items),
+                "self_reported": self_reported,
+                "official": official,
+                "available": sum(1 for item in evidence_items if item.get("status") == "AVAILABLE"),
             },
-        )
+            "sync_status": growth_sync_status(caps),
+            "capabilities": caps,
+            "policy": {"isolated_development": True, "no_second_authority_in_portal": True, "source_failure_is_not_zero_progress": True},
+        }
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/me/growth/profile")
     async def growth_profile(request: Request):
-        return growth_json(*(await growth_call(request, "GET", "/v1/growth/profile")))
+        _session, user, scope, _payload = await growth_prepare(request, "GET")
+        result = growth_source(request, user, scope, "GET", "/v1/growth/profile")
+        return growth_profile_result(request, user, scope, result)
 
     @app.patch("/api/me/growth/profile")
     async def growth_profile_update(request: Request):
-        return growth_json(*(await growth_call(request, "PATCH", "/v1/growth/profile", read_body=True)))
+        _session, user, scope, payload = await growth_prepare(request, "PATCH", read_body=True)
+        result = growth_source(request, user, scope, "PATCH", "/v1/growth/profile", payload=payload, if_match=request.headers.get("if-match"))
+        return growth_profile_result(request, user, scope, result)
 
     @app.get("/api/me/growth/goals")
     async def growth_goals(request: Request):
-        status_filter = request.query_params.get("status")
-        remote_path = "/v1/growth/goals"
-        if status_filter is not None:
-            if status_filter not in {"ACTIVE", "ACHIEVED", "PAUSED", "ARCHIVED"}:
-                raise HTTPException(status_code=422, detail="invalid growth request")
-            remote_path = f"{remote_path}?status={status_filter}"
-        return growth_json(*(await growth_call(request, "GET", remote_path, expect_items=True)))
+        return await growth_proxy(request, "GET", "/v1/growth/goals", expect_items=True)
 
     @app.post("/api/me/growth/goals")
     async def growth_goal_create(request: Request):
-        return growth_json(*(await growth_call(request, "POST", "/v1/growth/goals", read_body=True)))
-
-    @app.get("/api/me/growth/goals/{goal_id}")
-    async def growth_goal_detail(request: Request, goal_id: uuid.UUID):
-        return growth_json(*(await growth_call(request, "GET", f"/v1/growth/goals/{goal_id}")))
+        return await growth_proxy(request, "POST", "/v1/growth/goals", read_body=True)
 
     @app.patch("/api/me/growth/goals/{goal_id}")
     async def growth_goal_update(request: Request, goal_id: uuid.UUID):
-        return growth_json(
-            *(await growth_call(request, "PATCH", f"/v1/growth/goals/{goal_id}", read_body=True))
-        )
-
-    @app.get("/api/me/growth/goals/{goal_id}/history")
-    async def growth_goal_history(request: Request, goal_id: uuid.UUID):
-        return growth_json(
-            *(await growth_call(request, "GET", f"/v1/growth/goals/{goal_id}/history", expect_items=True))
-        )
+        return await growth_proxy(request, "PATCH", f"/v1/growth/goals/{goal_id}", read_body=True)
 
     @app.get("/api/me/growth/plans")
     async def growth_plans(request: Request):
-        status_filter = request.query_params.get("status")
-        remote_path = "/v1/growth/plans"
-        if status_filter is not None:
-            if status_filter not in {"DRAFT", "ACTIVE", "PAUSED", "COMPLETED", "ARCHIVED"}:
-                raise HTTPException(status_code=422, detail="invalid growth request")
-            remote_path = f"{remote_path}?status={status_filter}"
-        return growth_json(*(await growth_call(request, "GET", remote_path, expect_items=True)))
+        return await growth_proxy(request, "GET", "/v1/growth/plans", expect_items=True)
 
     @app.post("/api/me/growth/plans")
     async def growth_plan_create(request: Request):
-        return growth_json(*(await growth_call(request, "POST", "/v1/growth/plans", read_body=True)))
+        return await growth_proxy(request, "POST", "/v1/growth/plans", read_body=True)
 
     @app.get("/api/me/growth/plans/{plan_id}")
     async def growth_plan_detail(request: Request, plan_id: uuid.UUID):
-        return growth_json(*(await growth_call(request, "GET", f"/v1/growth/plans/{plan_id}")))
+        return await growth_proxy(request, "GET", f"/v1/growth/plans/{plan_id}")
 
-    @app.patch("/api/me/growth/plans/{plan_id}")
-    async def growth_plan_update(request: Request, plan_id: uuid.UUID):
-        return growth_json(
-            *(await growth_call(request, "PATCH", f"/v1/growth/plans/{plan_id}", read_body=True))
-        )
+    @app.post("/api/me/growth/plans/{plan_id}/revisions")
+    async def growth_plan_revision_create(request: Request, plan_id: uuid.UUID):
+        return await growth_proxy(request, "POST", f"/v1/growth/plans/{plan_id}/revisions", read_body=True)
 
-    @app.post("/api/me/growth/plans/{plan_id}/milestones")
-    async def growth_plan_milestone_add(request: Request, plan_id: uuid.UUID):
-        return growth_json(
-            *(
-                await growth_call(
-                    request,
-                    "POST",
-                    f"/v1/growth/plans/{plan_id}/milestones",
-                    read_body=True,
-                )
-            )
-        )
+    @app.post("/api/me/growth/revisions/{revision_id}/submit")
+    async def growth_revision_submit(request: Request, revision_id: uuid.UUID):
+        return await growth_proxy(request, "POST", f"/v1/growth/revisions/{revision_id}/submit")
 
-    @app.patch("/api/me/growth/plans/{plan_id}/milestones/{milestone_id}")
-    async def growth_plan_milestone_update(request: Request, plan_id: uuid.UUID, milestone_id: uuid.UUID):
-        return growth_json(
-            *(
-                await growth_call(
-                    request,
-                    "PATCH",
-                    f"/v1/growth/plans/{plan_id}/milestones/{milestone_id}",
-                    read_body=True,
-                )
-            )
-        )
+    @app.post("/api/me/growth/revisions/{revision_id}/accept")
+    async def growth_revision_accept(request: Request, revision_id: uuid.UUID):
+        return await growth_proxy(request, "POST", f"/v1/growth/revisions/{revision_id}/accept")
 
-    @app.get("/api/me/growth/plans/{plan_id}/history")
-    async def growth_plan_history(request: Request, plan_id: uuid.UUID):
-        return growth_json(
-            *(await growth_call(request, "GET", f"/v1/growth/plans/{plan_id}/history", expect_items=True))
-        )
+    @app.post("/api/me/growth/revisions/{revision_id}/reject")
+    async def growth_revision_reject(request: Request, revision_id: uuid.UUID):
+        note = request.query_params.get("note")
+        remote = f"/v1/growth/revisions/{revision_id}/reject"
+        if note:
+            remote = f"{remote}?{urlencode({'note': note[:500]})}"
+        return await growth_proxy(request, "POST", remote)
+
+    @app.patch("/api/me/growth/actions/{action_id}")
+    async def growth_action_update(request: Request, action_id: uuid.UUID):
+        return await growth_proxy(request, "PATCH", f"/v1/growth/actions/{action_id}", read_body=True)
 
     @app.get("/api/me/growth/timeline")
     async def growth_timeline(request: Request):
-        data, status, headers, scope = await growth_call(request, "GET", "/v1/growth/timeline", expect_items=True)
-        return growth_json(
-            data,
-            status,
-            headers,
-            {"organizationId": scope.org, "projectionVersion": GROWTH_PROJECTION_VERSION, "requestId": request_id(request)},
+        _session, user, scope, _payload = await growth_prepare(request, "GET")
+        goals = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/goals"), expect_items=True)
+        plans = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/plans"), expect_items=True)
+        evidence = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/evidence"), expect_items=True)
+        caps = growth_require(growth_source(request, user, scope, "GET", "/v1/growth/capabilities"))
+        items = growth_timeline_items(
+            [item for item in goals.get("items", []) if isinstance(item, dict)],
+            [item for item in plans.get("items", []) if isinstance(item, dict)],
+            [item for item in evidence.get("items", []) if isinstance(item, dict)],
         )
+        payload = {
+            "generated_at": _growth_now_iso(),
+            "items": items[:80],
+            "next_cursor": None,
+            "source_status": growth_sync_status(caps),
+            "organizationId": scope.org,
+            "projectionVersion": GROWTH_PROJECTION_VERSION,
+            "requestId": request_id(request),
+        }
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/me/growth/evidence")
     async def growth_evidence(request: Request):
-        data, status, headers, scope = await growth_call(request, "GET", "/v1/growth/evidence", expect_items=True)
-        return growth_json(
-            data,
-            status,
-            headers,
-            {"organizationId": scope.org, "projectionVersion": GROWTH_PROJECTION_VERSION, "requestId": request_id(request)},
-        )
+        return await growth_proxy(request, "GET", "/v1/growth/evidence", expect_items=True, extra_scope=True)
 
-    @app.get("/api/me/growth/consents")
-    async def growth_consents(request: Request):
-        return growth_json(
-            *(await growth_call(request, "GET", "/v1/growth/consents", expect_items=True))
-        )
+    @app.get("/api/me/growth/grants")
+    async def growth_grants(request: Request):
+        return await growth_proxy(request, "GET", "/v1/growth/grants", expect_items=True)
 
-    @app.post("/api/me/growth/consents")
-    async def growth_consent_create(request: Request):
-        return growth_json(*(await growth_call(request, "POST", "/v1/growth/consents", read_body=True)))
+    @app.post("/api/me/growth/grants")
+    async def growth_grant_create(request: Request):
+        return await growth_proxy(request, "POST", "/v1/growth/grants", read_body=True)
 
-    @app.delete("/api/me/growth/consents/{consent_id}")
-    async def growth_consent_revoke(request: Request, consent_id: uuid.UUID):
-        return growth_json(
-            *(await growth_call(request, "DELETE", f"/v1/growth/consents/{consent_id}"))
-        )
+    @app.post("/api/me/growth/grants/{grant_id}/revoke")
+    async def growth_grant_revoke(request: Request, grant_id: uuid.UUID):
+        return await growth_proxy(request, "POST", f"/v1/growth/grants/{grant_id}/revoke")
 
     @app.get("/api/my-services")
     def my_services(request: Request):

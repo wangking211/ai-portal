@@ -21,7 +21,7 @@ from .config import Settings
 from .source_http import MAX_SOURCE_RESPONSE_BYTES, response_within_limit, validate_source_base
 from .sso_policy import Scope
 
-GROWTH_PROJECTION_VERSION = "r4-06-v1"
+GROWTH_PROJECTION_VERSION = "r4-06-v2"
 GROWTH_TIMEOUT_SECONDS = 6.0
 MAX_GROWTH_BODY_BYTES = 64 * 1024
 _SAFE_ERROR_DETAIL = {
@@ -156,9 +156,9 @@ class HttpGrowthSource:
         self.timeout_seconds = timeout_seconds
 
     def _authorization(self, method: str, scope: Scope) -> str:
-        scopes = ["career:profile:read"]
+        scopes = ["career:growth:read"]
         if method.upper() not in {"GET", "HEAD"}:
-            scopes.append("career:profile:write")
+            scopes = ["career:growth:write"]
         now = int(time.time())
         token = jwt.encode(
             {

@@ -3,30 +3,46 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type {
-  GrowthConsent,
+  GrowthAction,
   GrowthEvidenceItem,
   GrowthGoal,
-  GrowthMilestone,
+  GrowthGrant,
   GrowthOverview,
   GrowthPlan,
   GrowthProfile,
-  GrowthTask,
+  GrowthRevision,
   GrowthTimelineItem,
 } from "@/lib/growth";
 import {
-  GROWTH_SOURCE_LABELS,
-  GROWTH_SOURCE_NAMES,
-  GROWTH_VERIFICATION_LABELS,
+  ACTION_KINDS,
+  ACTION_PROVIDERS,
+  ACTION_STATE_LABELS,
+  ACTION_TRANSITIONS,
+  EVIDENCE_TYPE_LABELS,
+  GOAL_KINDS,
+  GOAL_STATUSES,
+  GRANT_POLICIES,
+  GRANT_SCOPE_LABELS,
+  GRANT_TYPES,
+  LIFE_STAGES,
+  MILESTONE_LEVELS,
+  SYNC_SOURCE_NAMES,
+  actionStateLabel,
+  evidenceStatusLabel,
+  evidenceTypeLabel,
   formatGrowthTime,
   growthErrorDetail,
   growthErrorText,
   newIdempotencyKey,
+  optionLabel,
+  planStateLabel,
+  revisionStatusLabel,
   splitList,
-  statusLabel,
-  taskSourceLabel,
+  stateLabel,
+  syncStatusLabel,
 } from "@/lib/growth";
 
-type TabId = "overview" | "profile" | "goals" | "plans" | "timeline" | "evidence" | "reports" | "consents";
+type TabId = "overview" | "profile" | "goals" | "plans" | "timeline" | "evidence" | "reports" | "grants";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "成长总览" },
@@ -36,90 +52,43 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "timeline", label: "成长时间线" },
   { id: "evidence", label: "能力证据" },
   { id: "reports", label: "成长报告" },
-  { id: "consents", label: "授权与隐私" },
+  { id: "grants", label: "授权与隐私" },
 ];
 
-const GOAL_TYPES = [
-  ["LEARNING", "学习成长"],
-  ["CAREER", "职业发展"],
-  ["ASSESSMENT", "测评提升"],
-  ["PROJECT", "项目实践"],
-  ["PERSONAL", "个人成长"],
-];
-const PRIORITIES = [
-  ["HIGH", "高"],
-  ["MEDIUM", "中"],
-  ["LOW", "低"],
-];
-const GOAL_STATUSES = ["ACTIVE", "ACHIEVED", "PAUSED", "ARCHIVED"];
-const PLAN_STATUSES = ["DRAFT", "ACTIVE", "PAUSED", "COMPLETED", "ARCHIVED"];
-const MILESTONE_STATUSES = ["PLANNED", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED"];
-const TASK_STATUSES = ["TODO", "IN_PROGRESS", "DONE", "BLOCKED", "CANCELLED"];
-const SKILL_LEVELS = ["BEGINNER", "DEVELOPING", "PROFICIENT", "ADVANCED"];
-const CONSENT_SCOPES = [
-  ["profile:read", "查看基本档案摘要"],
-  ["goals:read", "查看成长目标"],
-  ["plans:read", "查看成长计划"],
-  ["timeline:read", "预留：查看时间线"],
-  ["evidence:read", "预留：查看能力证据"],
-];
+const GRANTEE_LABELS: Record<string, string> = {
+  ADVISOR: "成长顾问",
+  TEACHER: "教师",
+  MENTOR: "项目导师",
+};
 
 type ProfileDraft = {
-  display_name: string;
-  current_stage: string;
+  life_stage: string;
   interests: string;
-  target_roles: string;
-  preferred_industries: string;
-  learning_preferences: string;
-  skills: { skill: string; level: string; evidence_note: string }[];
-  education: { institution: string; program: string; start_year: string; end_year: string; status: string }[];
-  learning: { title: string; provider: string; period: string; summary: string }[];
+  self_reported_abilities: string;
+  constraints: string;
+  target_countries: string;
+  target_majors: string;
+  birth_year: string;
 };
 
 type WriteResult = { ok: true; data: unknown; status: number } | { ok: false; status: number; detail: string };
 
-function profileDraftFrom(profile: GrowthProfile): ProfileDraft {
+function draftFromProfile(profile: GrowthProfile): ProfileDraft {
   return {
-    display_name: profile.display_name || "",
-    current_stage: profile.current_stage || "",
+    life_stage: profile.life_stage || "UNSPECIFIED",
     interests: (profile.interests || []).join("，"),
-    target_roles: (profile.target_preferences?.target_roles || []).join("，"),
-    preferred_industries: (profile.target_preferences?.preferred_industries || []).join("，"),
-    learning_preferences: (profile.target_preferences?.learning_preferences || []).join("，"),
-    skills: (profile.skill_self_assessments || []).map((item) => ({
-      skill: item.skill,
-      level: item.level,
-      evidence_note: item.evidence_note || "",
-    })),
-    education: (profile.education_experiences || []).map((item) => ({
-      institution: item.institution,
-      program: item.program || "",
-      start_year: item.start_year ? String(item.start_year) : "",
-      end_year: item.end_year ? String(item.end_year) : "",
-      status: item.status || "",
-    })),
-    learning: (profile.learning_experiences || []).map((item) => ({
-      title: item.title,
-      provider: item.provider || "",
-      period: item.period || "",
-      summary: item.summary || "",
-    })),
+    self_reported_abilities: (profile.self_reported_abilities || []).join("，"),
+    constraints: (profile.constraints || []).join("，"),
+    target_countries: (profile.target_countries || []).join("，"),
+    target_majors: (profile.target_majors || []).join("，"),
+    birth_year: profile.birth_year ? String(profile.birth_year) : "",
   };
 }
 
-function statusTone(value: string): string {
-  if (["ok", "ACTIVE", "COMPLETED", "ACHIEVED", "DONE"].includes(value)) return "is-ok";
-  if (["not_connected", "PAUSED", "DRAFT", "PLANNED", "TODO", "NOT_STARTED"].includes(value)) return "is-muted";
-  if (["temporarily_unavailable", "BLOCKED", "CANCELLED", "ARCHIVED"].includes(value)) return "is-warn";
+function tone(value: string): string {
+  if (["ok", "ACTIVE", "COMPLETED", "AVAILABLE", "PROPOSED"].includes(value)) return "is-ok";
+  if (["not_connected", "DRAFT", "PROPOSED", "unverified", "manual_only"].includes(value)) return "is-muted";
   return "is-warn";
-}
-
-function sourceStatusLabel(value: string): string {
-  return GROWTH_SOURCE_LABELS[value] || value;
-}
-
-function verificationLabel(value: string): string {
-  return GROWTH_VERIFICATION_LABELS[value] || value;
 }
 
 function ProgressBar({ value }: { value: number }) {
@@ -135,8 +104,8 @@ function SyncBadges({ status }: { status: Record<string, string> }) {
   return (
     <div className="gr-sync">
       {Object.entries(status).map(([source, state]) => (
-        <span className={`gr-badge ${statusTone(state)}`} key={source}>
-          {GROWTH_SOURCE_NAMES[source] || source}：{sourceStatusLabel(state)}
+        <span className={`gr-badge ${tone(state)}`} key={source}>
+          {SYNC_SOURCE_NAMES[source] || source}：{syncStatusLabel(state)}
         </span>
       ))}
     </div>
@@ -176,54 +145,49 @@ function OverviewPanel({
         <article className="gr-stat"><span>档案完整度</span><strong>{Math.round(overview.profile_completion * 100)}%</strong><button type="button" onClick={() => onTab("profile")}>完善档案</button></article>
         <article className="gr-stat"><span>进行中目标</span><strong>{overview.active_goals.length}</strong><button type="button" onClick={() => onTab("goals")}>管理目标</button></article>
         <article className="gr-stat"><span>进行中计划</span><strong>{overview.active_plans.length}</strong><button type="button" onClick={() => onTab("plans")}>查看计划</button></article>
-        <article className="gr-stat"><span>能力证据</span><strong>{overview.evidence_summary.total}</strong><span className="gr-stat-note">自我申报 {overview.evidence_summary.self_reported} · 测评来源 {overview.evidence_summary.assessment_verified}</span><button type="button" onClick={() => onTab("evidence")}>查看证据</button></article>
+        <article className="gr-stat"><span>能力证据</span><strong>{overview.evidence_summary.total}</strong><span className="gr-stat-note">自我申报 {overview.evidence_summary.self_reported} · 官方认证 {overview.evidence_summary.official}</span><button type="button" onClick={() => onTab("evidence")}>查看证据</button></article>
       </div>
-
       <section className="gr-section">
-        <div className="gr-section-head"><h2>来源同步状态</h2><span className="gr-muted">未接入来源按真实状态显示，不伪装为 0%</span></div>
+        <div className="gr-section-head"><h2>来源同步状态</h2><span className="gr-muted">未接入或未验证来源按真实状态显示，不伪装为 0%</span></div>
         <SyncBadges status={overview.sync_status} />
       </section>
-
       <div className="gr-two-col">
         <section className="gr-section">
           <div className="gr-section-head"><h2>当前成长计划</h2>{plan ? <button type="button" className="gr-link" onClick={() => onTab("plans")}>全部计划</button> : null}</div>
           {plan ? (
             <article className="gr-card">
-              <div className="gr-card-head"><h3>{plan.title}</h3><span className={`gr-badge ${statusTone(plan.status)}`}>{statusLabel(plan.status)}</span></div>
-              <p>{plan.summary || "尚未填写计划摘要。"}</p>
-              <ProgressBar value={plan.progress.completion} />
-              <p className="gr-muted">里程碑 {plan.progress.milestones_completed}/{plan.progress.milestones_total} · 任务 {plan.progress.tasks_completed}/{plan.progress.tasks_total}</p>
+              <div className="gr-card-head"><h3>{plan.title}</h3><span className={`gr-badge ${tone(plan.state)}`}>{planStateLabel(plan.state)}</span></div>
+              <p>{plan.goal || "尚未填写计划目标。"}</p>
+              <ProgressBar value={plan.progress?.completion || 0} />
+              <p className="gr-muted">行动 {plan.progress?.actions_completed || 0}/{plan.progress?.actions_total || 0} · 最新修订 {plan.latest_revision_status ? revisionStatusLabel(plan.latest_revision_status) : "无"}</p>
             </article>
           ) : (
-            <div className="gr-empty"><p>还没有进行中的成长计划。可以从一个清晰的小目标开始。</p><button type="button" className="btn" onClick={() => onTab("plans")}>创建成长计划</button></div>
+            <div className="gr-empty"><p>还没有进行中的成长计划。CP-GROWTH 的计划由修订产生，确认后生效。</p><button type="button" className="btn" onClick={() => onTab("plans")}>创建成长计划</button></div>
           )}
         </section>
-
         <section className="gr-section">
-          <div className="gr-section-head"><h2>下一步待办</h2><span className="gr-muted">最多 5 项</span></div>
+          <div className="gr-section-head"><h2>下一步行动</h2><span className="gr-muted">最多 5 项</span></div>
           {overview.pending_actions.length ? (
             <ul className="gr-list">
               {overview.pending_actions.map((action) => (
-                <li key={`${action.plan_id}-${action.task_id}`} className="gr-list-item">
-                  <div className="gr-card-head"><strong>{action.title}</strong><span className={`gr-badge ${statusTone(action.status)}`}>{statusLabel(action.status)}</span></div>
-                  <p className="gr-muted">{action.plan_title} · {action.milestone_title}{action.planned_date ? ` · 计划 ${action.planned_date}` : ""}</p>
-                  {action.source ? <p className="gr-muted">来源：{taskSourceLabel(action.source)}</p> : null}
+                <li key={`${action.plan_id}-${action.action_id}`} className="gr-list-item">
+                  <div className="gr-card-head"><strong>{action.title}</strong><span className={`gr-badge ${tone(action.state)}`}>{actionStateLabel(action.state)}</span></div>
+                  <p className="gr-muted">{action.plan_title} · {action.kind || "TASK"} / {action.provider || "MANUAL"}{action.due_date ? ` · 截止 ${formatGrowthTime(action.due_date)}` : ""}</p>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="gr-empty"><p>当前没有待办任务。可以在成长计划里添加里程碑或任务。</p></div>
+            <div className="gr-empty"><p>当前没有待处理行动。可以在已生效计划中推进行动状态。</p></div>
           )}
         </section>
       </div>
-
       <section className="gr-section">
         <div className="gr-section-head"><h2>最近进展</h2><button type="button" className="gr-link" onClick={() => onTab("timeline")}>完整时间线</button></div>
         {overview.recent_events.length ? (
           <ul className="gr-timeline">
             {overview.recent_events.map((event) => (
               <li key={event.id}>
-                <div className="gr-card-head"><strong>{event.title}</strong><span className={`gr-badge ${event.verified ? "is-ok" : "is-muted"}`}>{verificationLabel(event.verification_status)}</span></div>
+                <div className="gr-card-head"><strong>{event.title}</strong><span className={`gr-badge ${event.verified ? "is-ok" : "is-muted"}`}>{event.verified ? "来源已验证" : "自我申报"}</span></div>
                 <p className="gr-muted">{event.detail} · {formatGrowthTime(event.occurred_at)}</p>
               </li>
             ))}
@@ -236,6 +200,45 @@ function OverviewPanel({
   );
 }
 
+function ActionCard({ action, planActive, busy, onProgress }: { action: GrowthAction; planActive: boolean; busy: boolean; onProgress: (action: GrowthAction, payload: Record<string, unknown>) => void }) {
+  const nextStates = ACTION_TRANSITIONS[action.state] || [];
+  return (
+    <article className="gr-milestone">
+      <div className="gr-card-head">
+        <h5>{action.title}</h5>
+        <span className={`gr-badge ${tone(action.state)}`}>{actionStateLabel(action.state)}</span>
+      </div>
+      <p className="gr-muted">{action.kind} · {action.provider}{action.due_date ? ` · 截止 ${formatGrowthTime(action.due_date)}` : ""}{action.check_in ? ` · 记录：${action.check_in}` : ""}</p>
+      {action.details ? <p>{action.details}</p> : null}
+      {action.resource_ref ? <p className="gr-muted">来源引用：{action.resource_ref}{action.resource_grant_ref ? ` · 授权 ${action.resource_grant_ref}` : ""}</p> : null}
+      {planActive ? (
+        <>
+          <div className="gr-inline-form">
+            <label>行动状态
+              <select
+                value={action.state}
+                disabled={busy || nextStates.length === 0}
+                onChange={(event) => onProgress(action, { state: event.target.value })}
+              >
+                <option value={action.state}>{ACTION_STATE_LABELS[action.state] || action.state}</option>
+                {nextStates.map((state) => <option key={state} value={state}>{ACTION_STATE_LABELS[state] || state}</option>)}
+              </select>
+            </label>
+            <span className="gr-muted">版本 v{action.version}</span>
+          </div>
+          <details className="gr-reflect">
+            <summary>记录进展 / 复盘（check-in）</summary>
+            <form onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); onProgress(action, { state: action.state, check_in: String(data.get("check_in") || "") }); }}>
+              <label>进展记录<textarea name="check_in" defaultValue={action.check_in || ""} rows={2} maxLength={2000} /></label>
+              <button type="submit" className="gr-link" disabled={busy}>保存记录</button>
+            </form>
+          </details>
+        </>
+      ) : <p className="gr-muted">计划确认生效后才能更新行动状态。</p>}
+    </article>
+  );
+}
+
 export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
   const [tab, setTab] = useState<TabId>("overview");
   const [overview, setOverview] = useState<GrowthOverview | null>(null);
@@ -244,13 +247,14 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
   const [profile, setProfile] = useState<GrowthProfile | null>(null);
   const [profileDraft, setProfileDraft] = useState<ProfileDraft | null>(null);
   const [goals, setGoals] = useState<GrowthGoal[] | null>(null);
-  const [goalHistory, setGoalHistory] = useState<Record<string, { version: number; change_reason: string; created_at: string | null }[]>>({});
   const [plans, setPlans] = useState<GrowthPlan[] | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [planDetail, setPlanDetail] = useState<GrowthPlan | null>(null);
   const [timeline, setTimeline] = useState<GrowthTimelineItem[] | null>(null);
   const [timelineSource, setTimelineSource] = useState("all");
   const [evidence, setEvidence] = useState<GrowthEvidenceItem[] | null>(null);
-  const [consents, setConsents] = useState<GrowthConsent[] | null>(null);
+  const [grants, setGrants] = useState<GrowthGrant[] | null>(null);
+  const [grantType, setGrantType] = useState("ADVISOR");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -259,7 +263,6 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     setNotice("");
     setError(growthErrorText(status, detail, fallback));
   }, []);
-
   const succeed = useCallback((message: string) => {
     setError("");
     setNotice(message);
@@ -289,12 +292,9 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     try {
       const response = await fetch("/api/me/growth/profile", { cache: "no-store", credentials: "same-origin" });
       const payload = (await response.json().catch(() => null)) as GrowthProfile | null;
-      if (!response.ok || !payload) {
-        fail(response.status, growthErrorDetail(payload));
-        return;
-      }
+      if (!response.ok || !payload) return fail(response.status, growthErrorDetail(payload));
       setProfile(payload);
-      setProfileDraft(profileDraftFrom(payload));
+      setProfileDraft(draftFromProfile(payload));
     } catch {
       fail(0, "");
     }
@@ -304,10 +304,7 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     try {
       const response = await fetch("/api/me/growth/goals", { cache: "no-store", credentials: "same-origin" });
       const payload = (await response.json().catch(() => null)) as { items?: GrowthGoal[] } | null;
-      if (!response.ok || !payload || !Array.isArray(payload.items)) {
-        fail(response.status, growthErrorDetail(payload));
-        return;
-      }
+      if (!response.ok || !payload || !Array.isArray(payload.items)) return fail(response.status, growthErrorDetail(payload));
       setGoals(payload.items);
     } catch {
       fail(0, "");
@@ -318,12 +315,24 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     try {
       const response = await fetch("/api/me/growth/plans", { cache: "no-store", credentials: "same-origin" });
       const payload = (await response.json().catch(() => null)) as { items?: GrowthPlan[] } | null;
-      if (!response.ok || !payload || !Array.isArray(payload.items)) {
-        fail(response.status, growthErrorDetail(payload));
-        return;
-      }
+      if (!response.ok || !payload || !Array.isArray(payload.items)) return fail(response.status, growthErrorDetail(payload));
       setPlans(payload.items);
-      setSelectedPlanId((current) => (payload.items?.some((plan) => plan.id === current) ? current : payload.items?.[0]?.id || ""));
+      setSelectedPlanId((current) => (payload.items?.some((item) => item.id === current) ? current : payload.items?.[0]?.id || ""));
+    } catch {
+      fail(0, "");
+    }
+  }, [fail]);
+
+  const loadPlanDetail = useCallback(async (planId: string) => {
+    if (!planId) {
+      setPlanDetail(null);
+      return;
+    }
+    try {
+      const response = await fetch(`/api/me/growth/plans/${planId}`, { cache: "no-store", credentials: "same-origin" });
+      const payload = (await response.json().catch(() => null)) as GrowthPlan | null;
+      if (!response.ok || !payload) return fail(response.status, growthErrorDetail(payload));
+      setPlanDetail(payload);
     } catch {
       fail(0, "");
     }
@@ -333,10 +342,7 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     try {
       const response = await fetch("/api/me/growth/timeline", { cache: "no-store", credentials: "same-origin" });
       const payload = (await response.json().catch(() => null)) as { items?: GrowthTimelineItem[] } | null;
-      if (!response.ok || !payload || !Array.isArray(payload.items)) {
-        fail(response.status, growthErrorDetail(payload));
-        return;
-      }
+      if (!response.ok || !payload || !Array.isArray(payload.items)) return fail(response.status, growthErrorDetail(payload));
       setTimeline(payload.items);
     } catch {
       fail(0, "");
@@ -347,25 +353,19 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     try {
       const response = await fetch("/api/me/growth/evidence", { cache: "no-store", credentials: "same-origin" });
       const payload = (await response.json().catch(() => null)) as { items?: GrowthEvidenceItem[] } | null;
-      if (!response.ok || !payload || !Array.isArray(payload.items)) {
-        fail(response.status, growthErrorDetail(payload));
-        return;
-      }
+      if (!response.ok || !payload || !Array.isArray(payload.items)) return fail(response.status, growthErrorDetail(payload));
       setEvidence(payload.items);
     } catch {
       fail(0, "");
     }
   }, [fail]);
 
-  const loadConsents = useCallback(async () => {
+  const loadGrants = useCallback(async () => {
     try {
-      const response = await fetch("/api/me/growth/consents", { cache: "no-store", credentials: "same-origin" });
-      const payload = (await response.json().catch(() => null)) as { items?: GrowthConsent[] } | null;
-      if (!response.ok || !payload || !Array.isArray(payload.items)) {
-        fail(response.status, growthErrorDetail(payload));
-        return;
-      }
-      setConsents(payload.items);
+      const response = await fetch("/api/me/growth/grants", { cache: "no-store", credentials: "same-origin" });
+      const payload = (await response.json().catch(() => null)) as { items?: GrowthGrant[] } | null;
+      if (!response.ok || !payload || !Array.isArray(payload.items)) return fail(response.status, growthErrorDetail(payload));
+      setGrants(payload.items);
     } catch {
       fail(0, "");
     }
@@ -381,8 +381,12 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     if (tab === "plans") void loadPlans();
     if (tab === "timeline") void loadTimeline();
     if (tab === "evidence") void loadEvidence();
-    if (tab === "consents") void loadConsents();
-  }, [tab, loadProfile, loadGoals, loadPlans, loadTimeline, loadEvidence, loadConsents]);
+    if (tab === "grants") void loadGrants();
+  }, [tab, loadProfile, loadGoals, loadPlans, loadTimeline, loadEvidence, loadGrants]);
+
+  useEffect(() => {
+    if (tab === "plans" && selectedPlanId) void loadPlanDetail(selectedPlanId);
+  }, [tab, selectedPlanId, loadPlanDetail]);
 
   async function write(method: string, path: string, body?: unknown, options?: { ifMatch?: string; idempotencyKey?: string }): Promise<WriteResult> {
     const headers: Record<string, string> = { "X-CSRF-Token": csrfToken };
@@ -390,17 +394,9 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     if (options?.ifMatch) headers["If-Match"] = options.ifMatch;
     if (options?.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
     try {
-      const response = await fetch(path, {
-        method,
-        headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-        cache: "no-store",
-        credentials: "same-origin",
-      });
+      const response = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, cache: "no-store", credentials: "same-origin" });
       const payload = (await response.json().catch(() => null)) as unknown;
-      if (!response.ok) {
-        return { ok: false, status: response.status, detail: growthErrorDetail(payload) };
-      }
+      if (!response.ok) return { ok: false, status: response.status, detail: growthErrorDetail(payload) };
       return { ok: true, data: payload, status: response.status };
     } catch {
       return { ok: false, status: 0, detail: "" };
@@ -410,42 +406,20 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile || !profileDraft) return;
-    setBusy("profile");
-    const parseYear = (value: string): number | null => {
-      const numeric = Number(value);
-      return Number.isInteger(numeric) && numeric >= 1900 && numeric <= 2100 ? numeric : null;
-    };
+    const year = Number(profileDraft.birth_year);
+    const birthYear = Number.isInteger(year) && year >= 1900 ? year : null;
     const payload = {
-      display_name: profileDraft.display_name.trim() || null,
-      current_stage: profileDraft.current_stage.trim() || null,
+      life_stage: profileDraft.life_stage || "UNSPECIFIED",
       interests: splitList(profileDraft.interests),
-      target_preferences: {
-        target_roles: splitList(profileDraft.target_roles),
-        preferred_industries: splitList(profileDraft.preferred_industries),
-        learning_preferences: splitList(profileDraft.learning_preferences),
-      },
-      education_experiences: profileDraft.education
-        .filter((item) => item.institution.trim())
-        .map((item) => ({
-          institution: item.institution.trim(),
-          program: item.program.trim(),
-          start_year: parseYear(item.start_year),
-          end_year: parseYear(item.end_year),
-          status: item.status.trim(),
-        })),
-      learning_experiences: profileDraft.learning
-        .filter((item) => item.title.trim())
-        .map((item) => ({
-          title: item.title.trim(),
-          provider: item.provider.trim(),
-          period: item.period.trim(),
-          summary: item.summary.trim(),
-        })),
-      skill_self_assessments: profileDraft.skills
-        .filter((item) => item.skill.trim())
-        .map((item) => ({ skill: item.skill.trim(), level: item.level, evidence_note: item.evidence_note.trim() })),
+      self_reported_abilities: splitList(profileDraft.self_reported_abilities),
+      constraints: splitList(profileDraft.constraints),
+      target_countries: splitList(profileDraft.target_countries),
+      target_majors: splitList(profileDraft.target_majors),
+      birth_year: birthYear,
     };
-    const result = await write("PATCH", "/api/me/growth/profile", payload, { ifMatch: `"${profile.version}"` });
+    setBusy("profile");
+    const options = profile.version > 0 && profile.exists ? { ifMatch: `"${profile.version}"` } : {};
+    const result = await write("PATCH", "/api/me/growth/profile", payload, options);
     setBusy("");
     if (!result.ok) return fail(result.status, result.detail);
     succeed("成长档案已保存。");
@@ -457,183 +431,131 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
     const form = event.currentTarget;
     const data = new FormData(form);
     setBusy("goal-create");
-    const result = await write(
-      "POST",
-      "/api/me/growth/goals",
-      {
-        goal_type: String(data.get("goal_type") || "LEARNING"),
-        title: String(data.get("title") || "").trim(),
-        description: String(data.get("description") || "").trim(),
-        target_date: String(data.get("target_date") || "") || null,
-        priority: String(data.get("priority") || "MEDIUM"),
-      },
-      { idempotencyKey: newIdempotencyKey() },
-    );
+    const result = await write("POST", "/api/me/growth/goals", {
+      title: String(data.get("title") || "").trim(),
+      kind: String(data.get("kind") || "SKILL_GROWTH"),
+      status: String(data.get("status") || "ACTIVE"),
+      start_date: String(data.get("start_date") || "") || null,
+      end_date: String(data.get("end_date") || "") || null,
+      alternative: String(data.get("alternative") || "").trim(),
+      source: "SELF",
+    }, { idempotencyKey: newIdempotencyKey() });
     setBusy("");
     if (!result.ok) return fail(result.status, result.detail);
     form.reset();
-    succeed("成长目标已创建，由你确认后生效。");
+    succeed("成长目标已创建。");
     await Promise.all([loadGoals(), loadOverview(false)]);
   }
 
   async function changeGoalStatus(goal: GrowthGoal, status: string) {
     setBusy(`goal-${goal.id}`);
-    const result = await write("PATCH", `/api/me/growth/goals/${goal.id}`, { status, change_reason: "我在成长工作台更新目标状态" }, { ifMatch: `"${goal.version}"` });
+    const result = await write("PATCH", `/api/me/growth/goals/${goal.id}`, { status }, { ifMatch: `"${goal.version}"` });
     setBusy("");
     if (!result.ok) return fail(result.status, result.detail);
-    succeed("目标状态已更新并记录版本。");
+    succeed("目标状态已更新。");
     await Promise.all([loadGoals(), loadOverview(false)]);
-  }
-
-  async function loadGoalHistory(goalId: string) {
-    setBusy(`history-${goalId}`);
-    try {
-      const response = await fetch(`/api/me/growth/goals/${goalId}/history`, { cache: "no-store", credentials: "same-origin" });
-      const payload = (await response.json().catch(() => null)) as { items?: { version: number; change_reason: string; created_at: string | null }[] } | null;
-      if (!response.ok || !payload || !Array.isArray(payload.items)) {
-        fail(response.status, growthErrorDetail(payload));
-        return;
-      }
-      setGoalHistory((current) => ({ ...current, [goalId]: payload.items || [] }));
-    } catch {
-      fail(0, "");
-    } finally {
-      setBusy("");
-    }
   }
 
   async function createPlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const phaseTitle = String(data.get("phase_title") || "").trim();
     const milestoneTitle = String(data.get("milestone_title") || "").trim();
-    const taskTitle = String(data.get("task_title") || "").trim();
-    const goalId = String(data.get("goal_id") || "");
-    const phase = phaseTitle
-      ? {
-          title: phaseTitle,
-          description: "",
-          status: "NOT_STARTED",
-          milestones: milestoneTitle
-            ? [
-                {
-                  title: milestoneTitle,
-                  owner_label: String(data.get("owner_label") || "").trim(),
-                  planned_date: String(data.get("milestone_date") || "") || null,
-                  status: "PLANNED",
-                  tasks: taskTitle ? [{ title: taskTitle, status: "TODO" }] : [],
-                },
-              ]
-            : [],
-        }
-      : null;
+    const actionTitle = String(data.get("action_title") || "").trim();
+    const actionDue = String(data.get("action_due_date") || "");
+    const milestoneKey = milestoneTitle ? "m1" : null;
+    const body: Record<string, unknown> = {
+      title: String(data.get("title") || "").trim(),
+      goal: String(data.get("goal") || "").trim(),
+      goal_id: String(data.get("goal_id") || "") || null,
+      target_role_label: String(data.get("target_role_label") || "").trim() || null,
+      horizon_start: String(data.get("horizon_start") || "") || null,
+      horizon_end: String(data.get("horizon_end") || "") || null,
+      milestones: milestoneTitle ? [{
+        milestone_key: "m1",
+        title: milestoneTitle,
+        outcome: String(data.get("milestone_outcome") || "").trim(),
+        level: String(data.get("milestone_level") || "MONTH"),
+        start_date: String(data.get("milestone_start") || "") || null,
+        end_date: String(data.get("milestone_end") || "") || null,
+      }] : [],
+      actions: [{
+        title: actionTitle,
+        details: String(data.get("action_details") || "").trim(),
+        kind: String(data.get("action_kind") || "TASK"),
+        provider: String(data.get("action_provider") || "MANUAL"),
+        due_date: actionDue ? `${actionDue}T00:00:00+00:00` : null,
+        milestone_key: milestoneKey,
+      }],
+    };
     setBusy("plan-create");
-    const result = await write(
-      "POST",
-      "/api/me/growth/plans",
-      {
-        title: String(data.get("title") || "").trim(),
-        summary: String(data.get("summary") || "").trim(),
-        goal_id: goalId || null,
-        start_date: String(data.get("start_date") || "") || null,
-        target_date: String(data.get("target_date") || "") || null,
-        phases: phase ? [phase] : [],
-      },
-      { idempotencyKey: newIdempotencyKey() },
-    );
+    const result = await write("POST", "/api/me/growth/plans", body, { idempotencyKey: newIdempotencyKey() });
     setBusy("");
     if (!result.ok) return fail(result.status, result.detail);
     form.reset();
-    succeed("成长计划已创建。");
+    const created = result.data as GrowthPlan;
+    if (created?.id) setSelectedPlanId(created.id);
+    succeed("成长计划已创建为草稿修订，请提交并确认生效。");
     await Promise.all([loadPlans(), loadGoals(), loadOverview(false)]);
   }
 
-  async function changePlanStatus(plan: GrowthPlan, status: string) {
-    setBusy(`plan-${plan.id}`);
-    const result = await write("PATCH", `/api/me/growth/plans/${plan.id}`, { status, change_reason: "我在成长工作台更新计划状态" }, { ifMatch: `"${plan.version}"` });
+  async function revisionAction(plan: GrowthPlan, revision: GrowthRevision, action: "submit" | "accept" | "reject") {
+    setBusy(`revision-${action}`);
+    const options = action === "accept" ? { ifMatch: `"${revision.version}"`, idempotencyKey: newIdempotencyKey() } : undefined;
+    const result = await write("POST", `/api/me/growth/revisions/${revision.id}/${action}`, undefined, options);
     setBusy("");
     if (!result.ok) return fail(result.status, result.detail);
-    succeed("成长计划状态已更新。");
-    await Promise.all([loadPlans(), loadOverview(false)]);
+    succeed(action === "submit" ? "修订已提交待确认。" : action === "accept" ? "修订已生效，计划已激活。" : "修订已拒绝。");
+    await Promise.all([loadPlanDetail(plan.id), loadPlans(), loadOverview(false)]);
   }
 
-  async function addMilestone(plan: GrowthPlan, event: FormEvent<HTMLFormElement>) {
+  async function progressAction(plan: GrowthPlan, action: GrowthAction, payload: Record<string, unknown>) {
+    setBusy(`action-${action.id}`);
+    const result = await write("PATCH", `/api/me/growth/actions/${action.id}`, payload, { ifMatch: `"${action.version}"` });
+    setBusy("");
+    if (!result.ok) return fail(result.status, result.detail);
+    succeed("行动进展已更新。");
+    await Promise.all([loadPlanDetail(plan.id), loadPlans(), loadOverview(false)]);
+  }
+
+  async function createGrant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const selectedPhase = String(data.get("phase_id") || "");
-    const newPhaseTitle = String(data.get("new_phase_title") || "").trim();
-    const title = String(data.get("title") || "").trim();
-    const taskTitle = String(data.get("task_title") || "").trim();
-    if (selectedPhase === "__new__" && !newPhaseTitle) {
-      return fail(422, "", "请填写新阶段名称。");
-    }
-    const body: Record<string, unknown> = {
-      phase_id: selectedPhase === "__new__" ? null : selectedPhase,
-      milestone: {
-        title,
-        owner_label: String(data.get("owner_label") || "").trim(),
-        planned_date: String(data.get("planned_date") || "") || null,
-        status: "PLANNED",
-        tasks: taskTitle ? [{ title: taskTitle, status: "TODO" }] : [],
-      },
-    };
-    if (selectedPhase === "__new__") {
-      body.new_phase = { title: newPhaseTitle, description: "", target_date: null };
-    }
-    setBusy(`milestone-add-${plan.id}`);
-    const result = await write("POST", `/api/me/growth/plans/${plan.id}/milestones`, body, { ifMatch: `"${plan.version}"` });
-    setBusy("");
-    if (!result.ok) return fail(result.status, result.detail);
-    form.reset();
-    succeed("里程碑已添加。");
-    await Promise.all([loadPlans(), loadOverview(false)]);
-  }
-
-  async function patchMilestone(plan: GrowthPlan, milestone: GrowthMilestone, payload: Record<string, unknown>) {
-    setBusy(`milestone-${milestone.id}`);
-    const result = await write("PATCH", `/api/me/growth/plans/${plan.id}/milestones/${milestone.id}`, payload, { ifMatch: `"${plan.version}"` });
-    setBusy("");
-    if (!result.ok) return fail(result.status, result.detail);
-    succeed("里程碑或任务已更新并记录版本。");
-    await Promise.all([loadPlans(), loadOverview(false)]);
-  }
-
-  async function createConsent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
+    const policy = GRANT_POLICIES[String(data.get("grantee_type") || "ADVISOR")] || GRANT_POLICIES.ADVISOR;
     const scopes = data.getAll("scopes").map((item) => String(item));
     if (scopes.length === 0) return fail(422, "", "请至少选择一项授权范围。");
     const days = Number(String(data.get("expiry_days") || "30"));
-    const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-    setBusy("consent-create");
-    const result = await write("POST", "/api/me/growth/consents", {
-      grantee_subject: String(data.get("grantee_subject") || "").trim(),
-      grantee_role: String(data.get("grantee_role") || "advisor"),
-      purpose: String(data.get("purpose") || "").trim(),
+    const body = {
+      grantee_type: String(data.get("grantee_type") || "ADVISOR"),
+      grantee_ref: String(data.get("grantee_ref") || "").trim(),
+      purpose: policy.purpose,
       scopes,
-      expires_at: expiresAt,
-    });
+      expires_at: new Date(Date.now() + days * 86400000).toISOString(),
+      verification_ref: String(data.get("verification_ref") || "").trim() || null,
+      crosswalk_ref: null,
+    };
+    setBusy("grant-create");
+    const result = await write("POST", "/api/me/growth/grants", body, { idempotencyKey: newIdempotencyKey() });
     setBusy("");
     if (!result.ok) return fail(result.status, result.detail);
     form.reset();
-    succeed("授权已创建，可随时撤回。");
-    await loadConsents();
+    succeed("授权已创建。");
+    await loadGrants();
   }
 
-  async function revokeConsent(consent: GrowthConsent) {
-    setBusy(`consent-${consent.id}`);
-    const result = await write("DELETE", `/api/me/growth/consents/${consent.id}`);
+  async function revokeGrant(grant: GrowthGrant) {
+    setBusy(`grant-${grant.id}`);
+    const result = await write("POST", `/api/me/growth/grants/${grant.id}/revoke`);
     setBusy("");
     if (!result.ok) return fail(result.status, result.detail);
-    succeed("授权已撤回，后续访问将立即被拒绝。");
-    await loadConsents();
+    succeed("授权已撤销，相关证据与绑定将同步失效。");
+    await Promise.all([loadGrants(), loadEvidence(), loadOverview(false)]);
   }
 
-  const selectedPlan = (plans || []).find((plan) => plan.id === selectedPlanId) || null;
+  const selectedPlan = planDetail || (plans || []).find((plan) => plan.id === selectedPlanId) || null;
   const filteredTimeline = (timeline || []).filter((item) => timelineSource === "all" || item.source === timelineSource);
+  const grantPolicy = GRANT_POLICIES[grantType] || GRANT_POLICIES.ADVISOR;
 
   return (
     <div className="gr-shell">
@@ -644,91 +566,43 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
             type="button"
             className={tab === item.id ? "is-active" : ""}
             aria-current={tab === item.id ? "page" : undefined}
-            onClick={() => {
-              setError("");
-              setNotice("");
-              setTab(item.id);
-            }}
+            onClick={() => { setError(""); setNotice(""); setTab(item.id); }}
           >
             {item.label}
           </button>
         ))}
       </nav>
-
       {error ? <p className="gr-alert" role="alert">{error}</p> : null}
       {notice ? <p className="gr-notice" role="status">{notice}</p> : null}
 
-      {tab === "overview" ? (
-        <OverviewPanel overview={overview} loading={overviewLoading} fatal={fatal} onRetry={() => void loadOverview()} onTab={setTab} />
-      ) : null}
+      {tab === "overview" ? <OverviewPanel overview={overview} loading={overviewLoading} fatal={fatal} onRetry={() => void loadOverview()} onTab={setTab} /> : null}
 
       {tab === "profile" ? (
         <section>
-          <div className="gr-section-head"><h2>个人成长档案</h2><span className="gr-muted">仅本人可见；默认不公开给雇主，也不用于匹配</span></div>
-          {!profileDraft || !profile ? (
-            <div className="gr-empty"><p>正在读取档案…</p></div>
-          ) : (
+          <div className="gr-section-head"><h2>个人成长档案</h2><span className="gr-muted">由 Career CP-GROWTH 保存；仅本人可见，不自动公开或用于匹配</span></div>
+          {!profileDraft || !profile ? <div className="gr-empty"><p>正在读取档案…</p></div> : (
             <form className="gr-form" onSubmit={(event) => void saveProfile(event)}>
+              {profile.is_minor === true || profile.guardian_required ? (
+                <p className="gr-alert" role="status">当前档案年龄未知或为未成年人：按 CP-GROWTH 规则默认需要监护人确认。</p>
+              ) : null}
               <div className="gr-form-grid">
-                <label>显示名称<input value={profileDraft.display_name} maxLength={80} onChange={(event) => setProfileDraft({ ...profileDraft, display_name: event.target.value })} /></label>
-                <label>当前阶段<input value={profileDraft.current_stage} maxLength={160} placeholder="例如：高中阶段 · 项目实践" onChange={(event) => setProfileDraft({ ...profileDraft, current_stage: event.target.value })} /></label>
+                <label>成长阶段
+                  <select value={profileDraft.life_stage} onChange={(event) => setProfileDraft({ ...profileDraft, life_stage: event.target.value })}>
+                    {LIFE_STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+                <label>出生年份（可选，用于适龄资源过滤）<input value={profileDraft.birth_year} inputMode="numeric" maxLength={4} onChange={(event) => setProfileDraft({ ...profileDraft, birth_year: event.target.value })} /></label>
               </div>
-              <label>兴趣方向（逗号分隔）<input value={profileDraft.interests} maxLength={400} onChange={(event) => setProfileDraft({ ...profileDraft, interests: event.target.value })} /></label>
-              <fieldset className="gr-fieldset">
-                <legend>目标偏好</legend>
-                <div className="gr-form-grid">
-                  <label>目标角色/方向<input value={profileDraft.target_roles} onChange={(event) => setProfileDraft({ ...profileDraft, target_roles: event.target.value })} /></label>
-                  <label>偏好领域<input value={profileDraft.preferred_industries} onChange={(event) => setProfileDraft({ ...profileDraft, preferred_industries: event.target.value })} /></label>
-                </div>
-                <label>学习偏好<input value={profileDraft.learning_preferences} placeholder="例如：项目实践，教师反馈" onChange={(event) => setProfileDraft({ ...profileDraft, learning_preferences: event.target.value })} /></label>
-              </fieldset>
-
-              <fieldset className="gr-fieldset">
-                <legend>教育经历</legend>
-                {profileDraft.education.map((item, index) => (
-                  <div className="gr-row-card" key={`edu-${index}`}>
-                    <div className="gr-form-grid gr-form-grid-4">
-                      <label>学校<input value={item.institution} maxLength={120} onChange={(event) => setProfileDraft({ ...profileDraft, education: profileDraft.education.map((row, i) => i === index ? { ...row, institution: event.target.value } : row) })} /></label>
-                      <label>项目/学段<input value={item.program} maxLength={120} onChange={(event) => setProfileDraft({ ...profileDraft, education: profileDraft.education.map((row, i) => i === index ? { ...row, program: event.target.value } : row) })} /></label>
-                      <label>开始年份<input value={item.start_year} inputMode="numeric" onChange={(event) => setProfileDraft({ ...profileDraft, education: profileDraft.education.map((row, i) => i === index ? { ...row, start_year: event.target.value } : row) })} /></label>
-                      <label>结束年份<input value={item.end_year} inputMode="numeric" onChange={(event) => setProfileDraft({ ...profileDraft, education: profileDraft.education.map((row, i) => i === index ? { ...row, end_year: event.target.value } : row) })} /></label>
-                    </div>
-                    <button type="button" className="gr-link danger" onClick={() => setProfileDraft({ ...profileDraft, education: profileDraft.education.filter((_, i) => i !== index) })}>移除</button>
-                  </div>
-                ))}
-                <button type="button" className="gr-link" onClick={() => setProfileDraft({ ...profileDraft, education: [...profileDraft.education, { institution: "", program: "", start_year: "", end_year: "", status: "" }] })}>+ 添加教育经历</button>
-              </fieldset>
-
-              <fieldset className="gr-fieldset">
-                <legend>学习经历</legend>
-                {profileDraft.learning.map((item, index) => (
-                  <div className="gr-row-card" key={`learn-${index}`}>
-                    <div className="gr-form-grid">
-                      <label>学习主题<input value={item.title} maxLength={120} onChange={(event) => setProfileDraft({ ...profileDraft, learning: profileDraft.learning.map((row, i) => i === index ? { ...row, title: event.target.value } : row) })} /></label>
-                      <label>提供方<input value={item.provider} maxLength={120} onChange={(event) => setProfileDraft({ ...profileDraft, learning: profileDraft.learning.map((row, i) => i === index ? { ...row, provider: event.target.value } : row) })} /></label>
-                      <label>时间<input value={item.period} maxLength={80} onChange={(event) => setProfileDraft({ ...profileDraft, learning: profileDraft.learning.map((row, i) => i === index ? { ...row, period: event.target.value } : row) })} /></label>
-                    </div>
-                    <label>摘要<input value={item.summary} maxLength={500} onChange={(event) => setProfileDraft({ ...profileDraft, learning: profileDraft.learning.map((row, i) => i === index ? { ...row, summary: event.target.value } : row) })} /></label>
-                    <button type="button" className="gr-link danger" onClick={() => setProfileDraft({ ...profileDraft, learning: profileDraft.learning.filter((_, i) => i !== index) })}>移除</button>
-                  </div>
-                ))}
-                <button type="button" className="gr-link" onClick={() => setProfileDraft({ ...profileDraft, learning: [...profileDraft.learning, { title: "", provider: "", period: "", summary: "" }] })}>+ 添加学习经历</button>
-              </fieldset>
-
-              <fieldset className="gr-fieldset">
-                <legend>技能自评（只标记为自我申报，不显示为已认证）</legend>
-                {profileDraft.skills.map((item, index) => (
-                  <div className="gr-form-grid gr-form-grid-3" key={`skill-${index}`}>
-                    <label>技能<input value={item.skill} maxLength={60} onChange={(event) => setProfileDraft({ ...profileDraft, skills: profileDraft.skills.map((row, i) => i === index ? { ...row, skill: event.target.value } : row) })} /></label>
-                    <label>自评水平<select value={item.level} onChange={(event) => setProfileDraft({ ...profileDraft, skills: profileDraft.skills.map((row, i) => i === index ? { ...row, level: event.target.value } : row) })}>{SKILL_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}</select></label>
-                    <label>依据说明<input value={item.evidence_note} maxLength={300} onChange={(event) => setProfileDraft({ ...profileDraft, skills: profileDraft.skills.map((row, i) => i === index ? { ...row, evidence_note: event.target.value } : row) })} /></label>
-                  </div>
-                ))}
-                <button type="button" className="gr-link" onClick={() => setProfileDraft({ ...profileDraft, skills: [...profileDraft.skills, { skill: "", level: "BEGINNER", evidence_note: "" }] })}>+ 添加技能自评</button>
-              </fieldset>
+              <label>兴趣方向（逗号分隔）<input value={profileDraft.interests} maxLength={600} onChange={(event) => setProfileDraft({ ...profileDraft, interests: event.target.value })} /></label>
+              <label>自我申报能力（逗号分隔；不代表已认证）<input value={profileDraft.self_reported_abilities} maxLength={600} onChange={(event) => setProfileDraft({ ...profileDraft, self_reported_abilities: event.target.value })} /></label>
+              <div className="gr-form-grid">
+                <label>约束条件<input value={profileDraft.constraints} placeholder="例如：每周可投入 4 小时" onChange={(event) => setProfileDraft({ ...profileDraft, constraints: event.target.value })} /></label>
+                <label>目标国家/地区<input value={profileDraft.target_countries} onChange={(event) => setProfileDraft({ ...profileDraft, target_countries: event.target.value })} /></label>
+              </div>
+              <label>目标专业/方向<input value={profileDraft.target_majors} onChange={(event) => setProfileDraft({ ...profileDraft, target_majors: event.target.value })} /></label>
               <div className="gr-actions">
                 <button className="btn" type="submit" disabled={Boolean(busy)}>{busy === "profile" ? "保存中…" : "保存档案"}</button>
-                <span className="gr-muted">当前版本 v{profile.version} · 保存时使用 If-Match 乐观锁</span>
+                <span className="gr-muted">{profile.exists ? `当前版本 v${profile.version}，保存时使用 If-Match` : "尚未建档，首次保存会创建成长档案"}</span>
               </div>
             </form>
           )}
@@ -737,15 +611,16 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
 
       {tab === "goals" ? (
         <section>
-          <div className="gr-section-head"><h2>我的成长目标</h2><span className="gr-muted">目标只有在你确认后生效，每次变更保留版本与审计</span></div>
+          <div className="gr-section-head"><h2>我的成长目标</h2><span className="gr-muted">目标由用户确认；每次变更由 Career 记录审计与版本</span></div>
           <form className="gr-form gr-create" onSubmit={(event) => void createGoal(event)}>
-            <div className="gr-form-grid">
-              <label>目标类型<select name="goal_type" defaultValue="LEARNING">{GOAL_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>优先级<select name="priority" defaultValue="MEDIUM">{PRIORITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>期望时间<input name="target_date" type="date" /></label>
+            <div className="gr-form-grid gr-form-grid-3">
+              <label>目标类型<select name="kind" defaultValue="SKILL_GROWTH">{GOAL_KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>初始状态<select name="status" defaultValue="ACTIVE">{GOAL_STATUSES.slice(0, 4).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>目标标题<input name="title" required minLength={2} maxLength={160} /></label>
+              <label>开始日期<input name="start_date" type="date" /></label>
+              <label>结束日期<input name="end_date" type="date" /></label>
+              <label>备选方案（可选）<input name="alternative" maxLength={500} /></label>
             </div>
-            <label>目标标题<input name="title" required minLength={2} maxLength={160} /></label>
-            <label>目标说明<textarea name="description" maxLength={2000} rows={2} /></label>
             <button className="btn" type="submit" disabled={Boolean(busy)}>{busy === "goal-create" ? "创建中…" : "创建目标"}</button>
           </form>
           {!goals ? <p className="gr-muted">正在读取目标…</p> : goals.length === 0 ? (
@@ -754,18 +629,16 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
             <div className="gr-card-grid">
               {goals.map((goal) => (
                 <article className="gr-card" key={goal.id}>
-                  <div className="gr-card-head"><h3>{goal.title}</h3><span className={`gr-badge ${statusTone(goal.status)}`}>{statusLabel(goal.status)}</span></div>
-                  <p>{goal.description || "暂无补充说明。"}</p>
-                  <p className="gr-muted">类型 {goal.goal_type} · 优先级 {statusLabel(goal.priority)} · 目标日期 {goal.target_date || "未设置"} · v{goal.version}</p>
+                  <div className="gr-card-head"><h3>{goal.title}</h3><span className={`gr-badge ${tone(goal.status)}`}>{stateLabel(goal.status)}</span></div>
+                  <p>{goal.alternative || "暂无备选方案。"}</p>
+                  <p className="gr-muted">类型 {optionLabel(GOAL_KINDS, goal.kind)} · 时间 {goal.start_date || "未设置"} 至 {goal.end_date || "未设置"} · 来源 {goal.source} · v{goal.version}</p>
                   <div className="gr-inline-form">
-                    <label>状态<select value={goal.status} disabled={Boolean(busy)} onChange={(event) => void changeGoalStatus(goal, event.target.value)}>{GOAL_STATUSES.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
-                    <button type="button" className="gr-link" disabled={Boolean(busy)} onClick={() => void loadGoalHistory(goal.id)}>查看版本历史</button>
+                    <label>状态
+                      <select value={goal.status} disabled={Boolean(busy)} onChange={(event) => void changeGoalStatus(goal, event.target.value)}>
+                        {GOAL_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                    </label>
                   </div>
-                  {goalHistory[goal.id] ? (
-                    <ul className="gr-list gr-history">
-                      {goalHistory[goal.id].map((item) => <li key={item.version}>v{item.version} · {item.change_reason || "无变更说明"} · {formatGrowthTime(item.created_at)}</li>)}
-                    </ul>
-                  ) : null}
                 </article>
               ))}
             </div>
@@ -775,100 +648,101 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
 
       {tab === "plans" ? (
         <section>
-          <div className="gr-section-head"><h2>成长计划</h2><span className="gr-muted">阶段 → 里程碑 → 任务 → 来源引用，不复制源系统业务对象</span></div>
+          <div className="gr-section-head"><h2>成长计划</h2><span className="gr-muted">CP-GROWTH 多年方案：里程碑 + 行动 + 修订确认；行动来源只保存引用</span></div>
           <form className="gr-form gr-create" onSubmit={(event) => void createPlan(event)}>
             <div className="gr-form-grid">
-              <label>计划标题<input name="title" required minLength={2} maxLength={200} /></label>
+              <label>计划标题<input name="title" required minLength={2} maxLength={160} /></label>
               <label>关联目标<select name="goal_id" defaultValue=""><option value="">不关联目标</option>{(goals || []).filter((goal) => goal.status !== "ARCHIVED").map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}</select></label>
-              <label>开始日期<input name="start_date" type="date" /></label>
-              <label>目标日期<input name="target_date" type="date" /></label>
+              <label>目标角色标签（可选）<input name="target_role_label" maxLength={160} /></label>
+              <label>计划目标说明<input name="goal" required minLength={4} maxLength={2000} /></label>
+              <label>规划开始日期<input name="horizon_start" type="date" /></label>
+              <label>规划结束日期<input name="horizon_end" type="date" /></label>
             </div>
-            <label>计划摘要<input name="summary" maxLength={2000} /></label>
-            <div className="gr-form-grid gr-form-grid-4">
-              <label>首个阶段（可选）<input name="phase_title" maxLength={160} placeholder="阶段一 · 探索" /></label>
-              <label>首个里程碑（可选）<input name="milestone_title" maxLength={200} placeholder="完成基础学习" /></label>
-              <label>负责人<input name="owner_label" maxLength={80} placeholder="学员 / 导师" /></label>
-              <label>里程碑日期<input name="milestone_date" type="date" /></label>
-            </div>
-            <label>首个任务（可选，来源可在创建后补充）<input name="task_title" maxLength={160} /></label>
+            <fieldset className="gr-fieldset">
+              <legend>首个里程碑（可选）</legend>
+              <div className="gr-form-grid gr-form-grid-4">
+                <label>里程碑标题<input name="milestone_title" maxLength={160} /></label>
+                <label>层级<select name="milestone_level" defaultValue="MONTH">{MILESTONE_LEVELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label>开始日期<input name="milestone_start" type="date" /></label>
+                <label>结束日期<input name="milestone_end" type="date" /></label>
+              </div>
+              <label>预期成果<input name="milestone_outcome" maxLength={1000} /></label>
+            </fieldset>
+            <fieldset className="gr-fieldset">
+              <legend>首个行动（至少 1 项，来源为手动记录）</legend>
+              <div className="gr-form-grid gr-form-grid-4">
+                <label>行动标题<input name="action_title" required minLength={2} maxLength={160} /></label>
+                <label>类型<select name="action_kind" defaultValue="TASK">{ACTION_KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label>提供方<select name="action_provider" defaultValue="MANUAL">{ACTION_PROVIDERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                <label>截止日期<input name="action_due_date" type="date" /></label>
+              </div>
+              <label>行动说明<input name="action_details" maxLength={2000} /></label>
+            </fieldset>
             <button className="btn" type="submit" disabled={Boolean(busy)}>{busy === "plan-create" ? "创建中…" : "创建成长计划"}</button>
           </form>
           {!plans ? <p className="gr-muted">正在读取计划…</p> : plans.length === 0 ? (
-            <div className="gr-empty"><p>还没有成长计划。可以先创建一个阶段和里程碑，再逐步补充任务。</p></div>
+            <div className="gr-empty"><p>还没有成长计划。创建一个草稿修订后提交并确认生效。</p></div>
           ) : (
             <div className="gr-plan-layout">
               <div className="gr-plan-list">
                 {plans.map((plan) => (
                   <button key={plan.id} type="button" className={`gr-plan-pick ${plan.id === selectedPlanId ? "is-active" : ""}`} onClick={() => setSelectedPlanId(plan.id)}>
                     <strong>{plan.title}</strong>
-                    <span className="gr-muted">{statusLabel(plan.status)} · {Math.round(plan.progress.completion * 100)}% · v{plan.version}</span>
-                    <ProgressBar value={plan.progress.completion} />
+                    <span className="gr-muted">{planStateLabel(plan.state)} · 最新修订 {plan.latest_revision_status ? revisionStatusLabel(plan.latest_revision_status) : "无"}</span>
                   </button>
                 ))}
               </div>
-              {selectedPlan ? (
-                <div className="gr-plan-detail">
-                  <div className="gr-card-head"><h3>{selectedPlan.title}</h3><span className={`gr-badge ${statusTone(selectedPlan.status)}`}>{statusLabel(selectedPlan.status)}</span></div>
-                  <p>{selectedPlan.summary || "暂无计划摘要。"}</p>
-                  <p className="gr-muted">周期 {selectedPlan.start_date || "未设置"} 至 {selectedPlan.target_date || "未设置"} · 版本 v{selectedPlan.version}</p>
-                  <div className="gr-inline-form">
-                    <label>计划状态<select value={selectedPlan.status} disabled={Boolean(busy)} onChange={(event) => void changePlanStatus(selectedPlan, event.target.value)}>{PLAN_STATUSES.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
-                    <span className="gr-muted">里程碑 {selectedPlan.progress.milestones_completed}/{selectedPlan.progress.milestones_total} · 任务 {selectedPlan.progress.tasks_completed}/{selectedPlan.progress.tasks_total}</span>
-                  </div>
+              {selectedPlan ? (() => {
+                const revisions = selectedPlan.revisions || [];
+                const latest = revisions.find((item) => item.id === selectedPlan.latest_revision_id) || revisions[revisions.length - 1] || null;
+                const active = revisions.find((item) => item.id === selectedPlan.active_revision_id) || null;
+                const displayRevision = active || latest;
+                const planActive = selectedPlan.state === "ACTIVE" && Boolean(selectedPlan.active_revision_id);
+                return (
+                  <div className="gr-plan-detail">
+                    <div className="gr-card-head"><h3>{selectedPlan.title}</h3><span className={`gr-badge ${tone(selectedPlan.state)}`}>{planStateLabel(selectedPlan.state)}</span></div>
+                    <p>{selectedPlan.goal || "暂无计划目标说明。"}</p>
+                    <p className="gr-muted">类型 {selectedPlan.kind} · 最新修订 {selectedPlan.latest_revision_status ? revisionStatusLabel(selectedPlan.latest_revision_status) : "无"} · 已生效修订 {active ? `#${active.revision_number}` : "无"}</p>
 
-                  {selectedPlan.phases.length === 0 ? <div className="gr-empty"><p>这个计划还没有阶段或里程碑。</p></div> : selectedPlan.phases.map((phase) => (
-                    <div className="gr-phase" key={phase.id}>
-                      <div className="gr-phase-head"><h4>{phase.position}. {phase.title}</h4><span className="gr-muted">{phase.target_date || "未设置阶段日期"}</span></div>
-                      {phase.description ? <p className="gr-muted">{phase.description}</p> : null}
-                      {phase.milestones.length === 0 ? <p className="gr-muted">该阶段暂无里程碑。</p> : phase.milestones.map((milestone) => (
-                        <article className="gr-milestone" key={milestone.id}>
-                          <div className="gr-card-head"><h5>{milestone.title}</h5><span className={`gr-badge ${statusTone(milestone.status)}`}>{statusLabel(milestone.status)}</span></div>
-                          <p className="gr-muted">{milestone.owner_label || "未指定负责人"} · {milestone.planned_date || "未设置日期"}</p>
-                          {milestone.description ? <p>{milestone.description}</p> : null}
-                          <div className="gr-inline-form">
-                            <label>里程碑状态<select value={milestone.status} disabled={Boolean(busy)} onChange={(event) => void patchMilestone(selectedPlan, milestone, { status: event.target.value, change_reason: "更新里程碑状态" })}>{MILESTONE_STATUSES.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
+                    {latest ? (
+                      <div className="gr-milestone">
+                        <div className="gr-card-head"><h4>最新修订 #{latest.revision_number}</h4><span className={`gr-badge ${tone(latest.status)}`}>{revisionStatusLabel(latest.status)}</span></div>
+                        <p className="gr-muted">规划周期 {latest.horizon_start || "未设置"} 至 {latest.horizon_end || "未设置"} · 修订版本 v{latest.version}</p>
+                        {latest.status === "DRAFT" ? <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => void revisionAction(selectedPlan, latest, "submit")}>提交确认</button> : null}
+                        {latest.status === "REVIEW" ? (
+                          <div className="gr-actions">
+                            <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => void revisionAction(selectedPlan, latest, "accept")}>确认生效</button>
+                            <button type="button" className="gr-link danger" disabled={Boolean(busy)} onClick={() => void revisionAction(selectedPlan, latest, "reject")}>拒绝修订</button>
                           </div>
-                          {milestone.tasks.length ? (
-                            <ul className="gr-task-list">
-                              {milestone.tasks.map((task: GrowthTask) => (
-                                <li key={task.id}>
-                                  <div><strong>{task.title}</strong><span className="gr-muted"> {taskSourceLabel(task.source)}</span>{task.source?.url ? <a href={task.source.url} target="_blank" rel="noreferrer"> 打开来源</a> : null}</div>
-                                  <select aria-label={`任务状态 ${task.title}`} value={task.status} disabled={Boolean(busy)} onChange={(event) => void patchMilestone(selectedPlan, milestone, { tasks: milestone.tasks.map((item) => item.id === task.id ? { ...item, status: event.target.value } : item), change_reason: "更新任务状态" })}>{TASK_STATUSES.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : <p className="gr-muted">暂无任务。</p>}
-                          <form className="gr-reflect" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void patchMilestone(selectedPlan, milestone, { reflection: String(data.get("reflection") || ""), evidence_summary: String(data.get("evidence_summary") || ""), change_reason: "记录阶段复盘" }); }}>
-                            <div className="gr-form-grid">
-                              <label>复盘记录<textarea name="reflection" defaultValue={milestone.reflection} rows={2} maxLength={2000} placeholder="完成了什么、遇到什么困难？" /></label>
-                              <label>完成证据摘要<textarea name="evidence_summary" defaultValue={milestone.evidence_summary} rows={2} maxLength={2000} placeholder="只记录摘要与来源，不上传源系统原文。" /></label>
-                            </div>
-                            <button type="submit" className="gr-link" disabled={Boolean(busy)}>保存复盘</button>
-                          </form>
-                        </article>
-                      ))}
-                    </div>
-                  ))}
+                        ) : null}
+                        {latest.status === "REJECTED" || latest.status === "SUPERSEDED" || latest.status === "ACTIVE" ? <p className="gr-muted">该修订当前为 {revisionStatusLabel(latest.status)}。</p> : null}
+                      </div>
+                    ) : <p className="gr-muted">暂无修订记录。</p>}
 
-                  <form className="gr-form gr-inline-add" onSubmit={(event) => void addMilestone(selectedPlan, event)}>
-                    <h4>添加里程碑</h4>
-                    <div className="gr-form-grid gr-form-grid-3">
-                      <label>所属阶段
-                        <select name="phase_id" defaultValue={selectedPlan.phases[0]?.id || "__new__"}>
-                          {selectedPlan.phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.title}</option>)}
-                          <option value="__new__">新建阶段</option>
-                        </select>
-                      </label>
-                      <label>新阶段名称（选择新建阶段时）<input name="new_phase_title" maxLength={160} /></label>
-                      <label>里程碑标题<input name="title" required minLength={2} maxLength={200} /></label>
-                      <label>负责人<input name="owner_label" maxLength={80} /></label>
-                      <label>计划日期<input name="planned_date" type="date" /></label>
-                      <label>首个任务（可选）<input name="task_title" maxLength={160} /></label>
-                    </div>
-                    <button className="btn" type="submit" disabled={Boolean(busy)}>添加里程碑</button>
-                  </form>
-                </div>
-              ) : null}
+                    {displayRevision ? (
+                      <>
+                        <div className="gr-phase">
+                          <h4>{planActive ? "已生效计划里程碑" : "最新修订里程碑"}</h4>
+                          {displayRevision.milestones.length === 0 ? <p className="gr-muted">暂无里程碑。</p> : displayRevision.milestones.map((milestone) => (
+                            <div className="gr-milestone" key={milestone.id}>
+                              <div className="gr-card-head"><h5>{milestone.title}</h5><span className="gr-badge is-muted">{optionLabel(MILESTONE_LEVELS, milestone.level)}</span></div>
+                              <p>{milestone.outcome || "暂无预期成果说明。"}</p>
+                              <p className="gr-muted">{milestone.milestone_key ? `标识 ${milestone.milestone_key} · ` : ""}{milestone.start_date || "未设置"} 至 {milestone.end_date || "未设置"}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="gr-phase">
+                          <h4>{planActive ? "可更新行动" : "修订中的行动"}</h4>
+                          {displayRevision.actions.length === 0 ? <p className="gr-muted">暂无行动。</p> : displayRevision.actions.map((action) => (
+                            <ActionCard key={action.id} action={action} planActive={planActive} busy={Boolean(busy)} onProgress={(item, payload) => void progressAction(selectedPlan, item, payload)} />
+                          ))}
+                        </div>
+                      </>
+                    ) : null}
+                    <p className="gr-muted">计划来源引用：{selectedPlan.source_refs.length ? selectedPlan.source_refs.join("、") : "无"}</p>
+                  </div>
+                );
+              })() : null}
             </div>
           )}
         </section>
@@ -876,24 +750,25 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
 
       {tab === "timeline" ? (
         <section>
-          <div className="gr-section-head"><h2>成长时间线</h2><span className="gr-muted">仅聚合已授权来源；未接入来源不会显示为空白进度</span></div>
+          <div className="gr-section-head"><h2>成长时间线</h2><span className="gr-muted">由 Portal BFF 聚合 Career 已授权目标、计划、行动与能力证据</span></div>
           <div className="gr-filters">
             <label>来源筛选
               <select value={timelineSource} onChange={(event) => setTimelineSource(event.target.value)}>
                 <option value="all">全部来源</option>
-                <option value="career">Career 目标/计划</option>
-                <option value="assessment">Assessment 测评引用</option>
-                <option value="portfolio">作品/项目</option>
+                <option value="career">Career 目标/计划/行动</option>
+                <option value="assessment">Assessment 测评</option>
+                <option value="aicourse">AICourse 学习</option>
+                <option value="deeptutor">DeepTutor 辅导</option>
               </select>
             </label>
           </div>
           {!timeline ? <p className="gr-muted">正在读取时间线…</p> : filteredTimeline.length === 0 ? (
-            <div className="gr-empty"><p>该筛选下暂无已授权记录。AICourse / DeepTutor 尚未接入，不会伪造课程或辅导动态。</p></div>
+            <div className="gr-empty"><p>该筛选下暂无记录。AICourse/DeepTutor 证据只有在 Career 收到经授权事件后才会出现。</p></div>
           ) : (
             <ul className="gr-timeline">
               {filteredTimeline.map((item) => (
                 <li key={item.id}>
-                  <div className="gr-card-head"><strong>{item.title}</strong><span className={`gr-badge ${item.verified ? "is-ok" : "is-muted"}`}>{GROWTH_SOURCE_NAMES[item.source] || item.source} · {verificationLabel(item.verification_status)}</span></div>
+                  <div className="gr-card-head"><strong>{item.title}</strong><span className={`gr-badge ${item.verified ? "is-ok" : "is-muted"}`}>{SYNC_SOURCE_NAMES[item.source] || item.source} · {item.verified ? "来源已验证" : "自我申报"}</span></div>
                   <p>{item.detail}</p>
                   <p className="gr-muted">{formatGrowthTime(item.occurred_at)} · 来源引用 {item.source_ref}</p>
                 </li>
@@ -905,17 +780,18 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
 
       {tab === "evidence" ? (
         <section>
-          <div className="gr-section-head"><h2>能力证据</h2><span className="gr-muted">每项都标注来源与验证状态；自我申报不会显示为已认证</span></div>
+          <div className="gr-section-head"><h2>能力证据</h2><span className="gr-muted">来自 CP-GROWTH；不包含原始回答、分数、聊天全文或附件</span></div>
           {!evidence ? <p className="gr-muted">正在读取能力证据…</p> : evidence.length === 0 ? (
-            <div className="gr-empty"><p>还没有能力证据。可以先在个人档案中记录技能自评，或等待已授权来源接入。</p></div>
+            <div className="gr-empty"><p>还没有能力证据。职业档案自评或经授权来源事件可形成证据投影。</p></div>
           ) : (
             <div className="gr-card-grid">
               {evidence.map((item) => (
                 <article className="gr-card" key={item.id}>
-                  <div className="gr-card-head"><h3>{item.title}</h3><span className={`gr-badge ${item.verified ? "is-ok" : "is-muted"}`}>{verificationLabel(item.verification_status)}</span></div>
-                  <p>{item.detail}</p>
-                  <p className="gr-muted">来源 {GROWTH_SOURCE_NAMES[item.source] || item.source} · {formatGrowthTime(item.observed_at)}</p>
-                  <p className="gr-muted">来源引用：{item.source_ref}{item.expires_at ? ` · 授权到期 ${formatGrowthTime(item.expires_at)}` : ""}</p>
+                  <div className="gr-card-head"><h3>{EVIDENCE_TYPE_LABELS[item.evidence_type] || evidenceTypeLabel(item.evidence_type)}</h3><span className={`gr-badge ${item.official_certification ? "is-ok" : "is-muted"}`}>{item.official_certification ? "官方认证" : "未认证"}</span></div>
+                  <p>来源 {item.source} · 质量 {item.quality} · 状态 {evidenceStatusLabel(item.status)}</p>
+                  <p className="gr-muted">来源引用：{item.source_ref}{item.source_version ? ` @ ${item.source_version}` : ""}</p>
+                  <p className="gr-muted">观察时间 {formatGrowthTime(item.observed_at)}{item.expires_at ? ` · 到期 ${formatGrowthTime(item.expires_at)}` : ""}</p>
+                  {item.grant_ref ? <p className="gr-muted">授权引用 {item.grant_ref}{item.purpose ? ` · 用途 ${item.purpose}` : ""}</p> : null}
                 </article>
               ))}
             </div>
@@ -925,54 +801,60 @@ export function WorkspaceGrowth({ csrfToken }: { csrfToken: string }) {
 
       {tab === "reports" ? (
         <section>
-          <div className="gr-section-head"><h2>成长报告</h2><span className="gr-muted">当前仅提供基于已加载数据的规则汇总，AI 生成保持关闭</span></div>
+          <div className="gr-section-head"><h2>成长报告</h2><span className="gr-muted">当前仅提供基于已加载数据的规则汇总；AI 生成保持关闭</span></div>
           {overview ? (
             <article className="gr-card gr-report">
               <h3>阶段摘要（规则汇总）</h3>
-              <p>截至 {formatGrowthTime(overview.generated_at)}，档案完整度 {Math.round(overview.profile_completion * 100)}%，进行中目标 {overview.active_goals.length} 个，进行中计划 {overview.active_plans.length} 个，能力证据 {overview.evidence_summary.total} 项（自我申报 {overview.evidence_summary.self_reported} 项，测评来源 {overview.evidence_summary.assessment_verified} 项）。</p>
+              <p>截至 {formatGrowthTime(overview.generated_at)}，档案完整度 {Math.round(overview.profile_completion * 100)}%，进行中目标 {overview.active_goals.length} 个，进行中计划 {overview.active_plans.length} 个，能力证据 {overview.evidence_summary.total} 项（自我申报 {overview.evidence_summary.self_reported} 项，官方认证 {overview.evidence_summary.official} 项，可用 {overview.evidence_summary.available} 项）。</p>
               <h4>依据与来源</h4>
               <ul>
-                <li>Career Platform：档案、目标、计划与版本历史（当前主要来源）</li>
-                <li>Assessment：{sourceStatusLabel(overview.sync_status.assessment || "not_connected")}，仅允许最小化结果引用，不含分数或答案</li>
-                <li>AICourse / DeepTutor：{sourceStatusLabel(overview.sync_status.aicourse || "not_connected")}，未接入前不生成课程/辅导结论</li>
+                <li>Career CP-GROWTH：档案、目标、计划修订、行动与能力证据投影（当前主要来源）</li>
+                <li>Assessment：{syncStatusLabel(overview.sync_status.assessment || "not_connected")}，官方结果发布与 crosswalk 未批准时不展示官方能力</li>
+                <li>AICourse / DeepTutor：{syncStatusLabel(overview.sync_status.aicourse || "not_connected")} / {syncStatusLabel(overview.sync_status.deeptutor || "not_connected")}，未接入前不生成课程/辅导结论</li>
+                <li>AI 顾问建议：{syncStatusLabel(overview.sync_status.advisory || "manual_only")}，未配置已批准 Runtime/Release 时保持手动模式</li>
               </ul>
-              <p className="gr-muted">本页不保存报告副本；AI 辅助生成、发布确认和来源引用式结论需在后续阶段完成审批后再启用。</p>
+              <p className="gr-muted">本页不保存报告副本；AI 辅助生成、发布确认和引用式结论需后续阶段审批后再启用。</p>
             </article>
           ) : <div className="gr-empty"><p>成长总览暂不可用，无法生成规则汇总。</p></div>}
         </section>
       ) : null}
 
-      {tab === "consents" ? (
+      {tab === "grants" ? (
         <section>
-          <div className="gr-section-head"><h2>授权与隐私</h2><span className="gr-muted">顾问/教师只有在你明确授权且未过期时可查看指定范围；撤回立即生效</span></div>
-          <form className="gr-form gr-create" onSubmit={(event) => void createConsent(event)}>
+          <div className="gr-section-head"><h2>授权与隐私</h2><span className="gr-muted">按 CP-GROWTH 授权模型授予顾问/教师/导师指定用途与范围；撤销立即生效</span></div>
+          <form className="gr-form gr-create" onSubmit={(event) => void createGrant(event)}>
             <div className="gr-form-grid">
-              <label>被授权人标识<input name="grantee_subject" required maxLength={128} placeholder="例如：advisor-001" /></label>
-              <label>角色<select name="grantee_role" defaultValue="advisor"><option value="advisor">成长顾问</option><option value="teacher">教师/导师</option></select></label>
-              <label>用途<input name="purpose" required maxLength={200} placeholder="例如：阶段辅导与计划复盘" /></label>
+              <label>被授权角色
+                <select name="grantee_type" value={grantType} onChange={(event) => setGrantType(event.target.value)}>
+                  {GRANT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label>被授权人标识<input name="grantee_ref" required maxLength={128} placeholder="例如：advisor-001" /></label>
+              <label>用途<input value={grantPolicy.purpose} readOnly /></label>
               <label>有效期<select name="expiry_days" defaultValue="30"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="180">180 天</option><option value="365">365 天</option></select></label>
+              {grantPolicy.needsVerification ? <label>关系验证引用（教师/导师必填）<input name="verification_ref" required maxLength={256} placeholder="owner identity / assignment mapping ref" /></label> : <input type="hidden" name="verification_ref" value="" />}
             </div>
             <fieldset className="gr-fieldset">
               <legend>授权范围</legend>
               <div className="gr-check-grid">
-                {CONSENT_SCOPES.map(([value, label]) => (
-                  <label key={value} className="gr-check"><input type="checkbox" name="scopes" value={value} defaultChecked={value === "profile:read" || value === "goals:read" || value === "plans:read"} />{label}</label>
+                {grantPolicy.scopes.map(([value, label]) => (
+                  <label key={value} className="gr-check"><input type="checkbox" name="scopes" value={value} defaultChecked />{label}</label>
                 ))}
               </div>
             </fieldset>
-            <button className="btn" type="submit" disabled={Boolean(busy)}>{busy === "consent-create" ? "授权中…" : "创建授权"}</button>
+            <button className="btn" type="submit" disabled={Boolean(busy)}>{busy === "grant-create" ? "授权中…" : "创建授权"}</button>
           </form>
-          {!consents ? <p className="gr-muted">正在读取授权记录…</p> : consents.length === 0 ? (
-            <div className="gr-empty"><p>还没有授权记录。你的档案默认只有本人可见。</p></div>
+          {!grants ? <p className="gr-muted">正在读取授权记录…</p> : grants.length === 0 ? (
+            <div className="gr-empty"><p>还没有授权记录。你的成长档案默认只有本人可见。</p></div>
           ) : (
             <div className="gr-card-grid">
-              {consents.map((consent) => (
-                <article className="gr-card" key={consent.id}>
-                  <div className="gr-card-head"><h3>{consent.grantee_subject}</h3><span className={`gr-badge ${consent.active ? "is-ok" : "is-muted"}`}>{consent.active ? "生效中" : "已失效/已撤回"}</span></div>
-                  <p className="gr-muted">{consent.grantee_role === "teacher" ? "教师/导师" : "成长顾问"} · 用途：{consent.purpose}</p>
-                  <p className="gr-muted">范围：{consent.scopes.map((scope) => CONSENT_SCOPES.find(([value]) => value === scope)?.[1] || scope).join("、")}</p>
-                  <p className="gr-muted">到期：{formatGrowthTime(consent.expires_at)}{consent.revoked_at ? ` · 撤回于 ${formatGrowthTime(consent.revoked_at)}` : ""}</p>
-                  {consent.active ? <button type="button" className="gr-link danger" disabled={Boolean(busy)} onClick={() => void revokeConsent(consent)}>撤回授权</button> : null}
+              {grants.map((grant) => (
+                <article className="gr-card" key={grant.id}>
+                  <div className="gr-card-head"><h3>{grant.grantee_ref}</h3><span className={`gr-badge ${grant.status === "ACTIVE" ? "is-ok" : "is-muted"}`}>{grant.status}</span></div>
+                  <p className="gr-muted">{GRANTEE_LABELS[grant.grantee_type] || grant.grantee_type} · 用途 {grant.purpose}</p>
+                  <p className="gr-muted">范围：{(grant.scopes || []).map((scope) => GRANT_SCOPE_LABELS[scope] || scope).join("、")}</p>
+                  <p className="gr-muted">到期：{formatGrowthTime(grant.expires_at)}{grant.revoked_at ? ` · 撤销于 ${formatGrowthTime(grant.revoked_at)}` : ""}</p>
+                  {grant.status === "ACTIVE" ? <button type="button" className="gr-link danger" disabled={Boolean(busy)} onClick={() => void revokeGrant(grant)}>撤销授权</button> : null}
                 </article>
               ))}
             </div>
