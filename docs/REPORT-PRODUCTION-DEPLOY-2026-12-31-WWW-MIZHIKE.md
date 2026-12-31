@@ -60,6 +60,24 @@
    - 验证（curl 系统证书校验 `ssl_verify_result=0`）：`https://mizhike.com/` 301 → `https://www.mizhike.com/`；`http://mizhike.com/` 301；`http://www.mizhike.com/` 308；`https://portal.mizhike.com/` 308；`https://www.mizhike.com/` 200；`edu.mizhike.com` / `youth.mizhike.com/programs/ai-literacy` 200；`auth.mizhike.com/health` 200。
    - 注：为让 Next.js 生产页面上的旧路由（如 `/products/ai-course`）生效，`/api/public/canonical` 返回旧路由目标绝对地址，由 Next proxy 返回 308（直接访问 FastAPI 仍为 301）。
 
+## 追加部署：品牌 SVG Logo 资产包（2027-01-01 00:34 CST）
+
+- 资产来源：用户提供的 `知习行LOGO_SVG官网使用资产包_V1.0.zip`（6 个 SVG：横版/紧凑/图形/应用图标/反白/单色 + README）。
+- 仓库落地：`frontend/public/assets/brand/zhixixing-*.svg`、`docs/website/brand/`（归档含 README）；提交 `3cbc6cd Integrate Zhixixing SVG logo asset pack into official website`。
+- 视觉接入（仅 `theme-mizhike-blue` 官网主题，其他站点保持文本占位）：
+  - 页头：`zhixixing-logo-compact.svg`（桌面/平板，高 44px）；≤640px 切换为 `zhixixing-symbol.svg`（高 36px）
+  - 页脚（深色底）：`zhixixing-logo-reversed.svg`（高 48px，移动端 42px）
+  - favicon：`frontend/app/icon.svg` 替换为 `zhixixing-app-icon.svg`
+  - JSON-LD Organization 增加 `logo` 指向 `/assets/brand/zhixixing-app-icon.svg`
+- 生产更新（app server 182.44.14.229）：
+  - 备份：`/opt/ai-portal-backups/predeploy-logo-20270101-003412/`（改动前 4 个前端文件 + 旧 `.next` + build 日志）
+  - 上传 `SiteChrome.tsx`、`layout.tsx`、`structuredData.ts`、`icon.svg`、`site-brand.css` 及 6 个 SVG 到 `/opt/ai-portal/frontend/`
+  - 在 `node:22-bookworm-slim` 容器内 `next build` 成功，新 `BUILD_ID=Wcsfl7uTrIuqJQqUXw_5a`；重启 `ai-portal-web` 后三服务 active。
+- 公网验证（`https://www.mizhike.com/`）：
+  - HTML 含 `site-brand-logo-wide`（compact SVG）、`site-brand-logo-mark`（symbol SVG）、`site-footer-logo`（reversed SVG）、JSON-LD logo（app-icon SVG）
+  - `/assets/brand/*.svg` 4 个关键文件与 `/icon.svg` 均 200 `image/svg+xml`，SHA-256 与资产包一致
+- 资产说明：资产包 README 注明为初版可用矢量稿，不代表商标注册审查或最终品牌签字确认；正式印刷/商标申请前仍需品牌方确认，文字最终定稿可转曲。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
