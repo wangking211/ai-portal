@@ -25,7 +25,7 @@
 | 解决方案结构 | 业务挑战 → 解决路径 → 产品组合 → 业务流程 → 可衡量结果建议 → 咨询 CTA | 页面区块可组合出该结构 | 内容包 5 个方案页均按该结构配置，结果指标仅写“衡量建议”，并显式声明不构成效果承诺 |
 | 品牌视觉 | 品牌蓝 `#0B5BFF`、辅助 `#00B2FF`、海潮 `#6AD4FF`、橙 `#FF8A00`、文字 `#102B59`/`#334155`、浅底 `#F3F8FF`、边框 `#DCE8F7` | 仅有 `corporate-blue`（`#102749`/`#1760c7`）等主题；`DESIGN.md` 记录的是青绿体系 | **已改进**：新增 `theme-mizhike-blue`（全部 token 落 CSS 变量，校验 AA 对比度），CMS 主题下拉可选 |
 | 客户案例 | 仅发布授权案例；`permissions_status=approved` 才能公开 | CMS 页面可写任意卡片，但没有案例内容类型与授权字段/门禁 | **缺口**：本轮 `/cases` 只呈现“典型应用场景（非客户案例）”与发布原则，不编造案例；案例内容类型/授权门禁列入后续阶段 |
-| 新闻与洞察 | 列表/详情/分类/搜索/分页、草稿+预览+发布+下线 | 通用 `article` 类型处于 `fixture_only`（需 fixture 开关），未作为正式官网内容启用；CMS 页面系统本身可建列表页 | **缺口**：本轮 `/insights` 只呈现“内容主题（筹备中）”；文章类型正式启用、分页/详情/真实内容列入 Phase 3 |
+| 新闻与洞察 | 列表/详情/分类/搜索/分页、草稿+预览+发布+下线 | 通用 `article` 类型处于 `fixture_only`（需 fixture 开关），未作为正式官网内容启用；CMS 页面系统可建列表页与详情页 | **部分补齐**：本轮配置 `/insights` 列表 + 3 篇通用“实践方法”详情页（`/insights/<slug>`，走同一套 CMS 草稿/发布/回滚，进入 sitemap），不编造新闻/日期/作者；正式 `article` 类型、分类/搜索/分页与真实新闻稿件仍列入 Phase 3 |
 | 表单 | 姓名、公司、邮箱/电话、关注方向、需求说明、隐私同意；未接后端时标注演示状态 | `/contact` 已有 `LeadForm` + 服务端线索 API；同时页面还固定渲染 `PublicConsult`（咨询匹配表单） | 复用现有表单与后端；**注意** `/contact` 当前同页出现两个表单（既有行为，既有 e2e 依赖），需产品确认官网是否只保留其一 |
 | SEO | 唯一 title/description/canonical、OG、sitemap、robots、Organization/WebSite/BreadcrumbList、`zh-CN` | title/description/canonical/hreflang/OG/robots/sitemap 已有；**无 JSON-LD 结构化数据**；无 OG image 资产 | **已改进**：首页输出 Organization + WebSite，内页输出 BreadcrumbList（安全序列化）；OG image 待真实品牌素材 |
 | 页脚 | 公司全称、联系方式、导航、产品入口、隐私/协议、备案、官方社交账号 | 品牌、导航、ICP、版权；无隐私/协议入口 | **已改进**：仅当站点已发布 `/privacy`、`/terms` 时在页脚输出链接；ICP/版权/默认 SEO 仍由 CMS 站点配置维护 |
@@ -46,11 +46,11 @@
 
 | 文件 | 改进 |
 |---|---|
-| `content/website-v1/bundle.json` | 官网 V1.0 CMS v2 草稿配置包：`corporate` 站点、`theme: mizhike-blue`、`proposedDomain: mizhike.com`、8 项导航、25 页（首页/关于/产品中心/10 产品详情/解决方案总览/5 方案详情/行业应用/客户案例/新闻洞察/联系我们/隐私政策/用户协议）、138 个区块，全部通过严格 schema 校验 |
+| `content/website-v1/bundle.json` | 官网 V1.0 CMS v2 草稿配置包：`corporate` 站点、`theme: mizhike-blue`、`proposedDomain: mizhike.com`、8 项导航、28 页（首页/关于/产品中心/10 产品详情/解决方案总览/5 方案详情/行业应用/客户案例/新闻洞察/3 篇实践方法详情/联系我们/隐私政策/用户协议）、153 个区块，全部通过严格 schema 校验 |
 | `frontend/app/globals.css` | 新增 `.site-shell.theme-mizhike-blue`：任务包全部品牌色 token（CSS 变量），Hero 渐变、主按钮、eyebrow 适配；不改全局 admin/workspace 样式 |
 | `frontend/components/CmsEditor.tsx` | 主题下拉新增 `mizhike-blue` 及现有 8 个 talent 主题，CMS 可正确回显/切换 |
 | `frontend/components/SiteChrome.tsx` | 头部主 CTA 由“指向 `/contact` 的导航项”驱动（无配置时回退“咨询”）；页脚支持按已发布路由渲染隐私政策/用户协议链接 |
-| `frontend/lib/structuredData.ts`、`frontend/app/page.tsx`、`frontend/app/[...route]/page.tsx` | 新增 JSON-LD（首页 Organization + WebSite；内页 BreadcrumbList），`<`/`>`/`&`/U+2028/U+2029 转义；页脚法务链接仅在路由已发布时输出 |
+| `frontend/lib/structuredData.ts`、`frontend/app/page.tsx`、`frontend/app/[...route]/page.tsx` | 新增 JSON-LD（首页 Organization + WebSite；内页 BreadcrumbList），`<`/`>`/`&`/U+2028/U+2029 转义；Open Graph `locale` 规范为 `zh_CN`/`en_US`；补齐 `twitter.summary` 卡片元信息；页脚法务链接仅在路由已发布时输出 |
 | `src/ai_portal/website_config.py`、`scripts/apply_website_bundle.py` | 复用严格导入校验与草稿写入的 CLI（默认 dry-run，只写草稿，不绕过审核发布） |
 | `tests/test_website_v1.py` | 4 项测试：配置包与任务包一致性/合规约束、导入→审核→发布→公开 API/sitemap、CLI 模块 dry-run/apply、主题 token 与 SEO 契约 |
 
@@ -66,7 +66,7 @@
 | 产品正式访问 URL | 待逐项核准 | 内容包不含任何外链按钮 |
 | 真实产品截图/演示素材 | 缺失 | 不使用 `assetId`；页面标注“截图与演示材料将在真实素材审核确认后提供” |
 | 客户案例与授权 | 无 | `/cases` 仅显示“典型应用场景（非客户案例）”与发布原则 |
-| 新闻/洞察文章 | 无 | `/insights` 仅显示“内容主题（筹备中）” |
+| 新闻/洞察文章 | 无真实稿件 | `/insights` 已配置 3 篇通用实践方法文章（CMS 页面）；真实新闻、行业洞察与作者署名待业务提供 |
 | 企业介绍/解决方案/产品资料下载文件 | 无 | 不出现下载入口 |
 | 隐私政策/用户协议定稿 | 待法务 | 占位稿并明确标注 |
 | OG 图片 | 缺失 | 仅输出文本 OG 元信息，待设计提供 1200×630 素材 |

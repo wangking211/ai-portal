@@ -20,11 +20,11 @@
 
 - 站点：`corporate`，品牌“知习行”，主题 `mizhike-blue`，语言 `zh-CN`，建议域名 `mizhike.com`。
 - 导航（8）：首页、产品、解决方案、行业应用、客户案例、新闻洞察、关于我们、预约演示（`/contact`，渲染为头部主按钮）。
-- 25 页 / 138 区块：
+- 28 页 / 153 区块：
   - 首页（Hero 按任务包主文案 + 客户挑战 + 整体能力链 + 5 个重点产品 + 5 个解决方案 + 交付与生态能力 + 典型应用场景 + CTA）；
   - 关于我们、产品中心（`directory` 搜索/分类筛选，10 个产品）、10 个产品详情（统一个人模板：定位/痛点/关键能力/流程/场景/协同/CTA）；
   - 解决方案总览 + 5 个方案详情（业务挑战→解决路径→产品组合→业务流程→可衡量结果建议→咨询 CTA）；
-  - 行业应用、客户案例（无授权案例时仅展示典型场景与发布原则）、新闻与洞察（内容筹备中）、联系我们（复用 `LeadForm`）、隐私政策/用户协议（占位稿，标注待法务审核）。
+  - 行业应用、客户案例（无授权案例时仅展示典型场景与发布原则）、新闻与洞察列表 + 3 篇通用实践方法详情页（不编造新闻/日期/作者）、联系我们（官网主题仅保留 `LeadForm`）、隐私政策/用户协议（占位稿，标注待法务审核）。
 - 合规约束：无虚构客户/案例/数据/百分比/绝对化用语；无未核准外链；无 `assetId`/假截图；结果指标均为客户可配置的衡量建议。
 
 ### 应用到本地/目标环境
@@ -58,9 +58,9 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 
 ## Phase 3 内容与案例（待实施）
 
-- 启用/扩展正式内容类型：`case`（含 `permissions_status=approved` 授权门禁，未授权绝不公开）与 `insight/article`（草稿、预览、发布、下线、更新时间、分类、搜索、分页、详情）。
-- 接入真实案例、新闻/洞察文章、产品截图与演示资料。
-- 为 `/insights`、`/cases` 增加列表/详情路由与 sitemap 收录（复用内容信封与发布门禁，不新增平行表）。
+- 启用/扩展正式内容类型：`case`（含 `permissions_status=approved` 授权门禁，未授权绝不公开）与 `article`（正式启用而非 fixture-only：分类、搜索、分页、更新时间、列表/详情自动生成）。当前 `/insights` 列表与 3 篇实践方法详情是 CMS 页面配置，已进 sitemap，但尚无文章类型/分页/搜索。
+- 接入真实案例、新闻/洞察稿件、产品截图与演示资料。
+- 授权案例与文章上线后替换对应占位页，并保持旧 URL 可访问（重定向或沿用 slug）。
 
 ## Phase 4 转化与集成（部分具备，待业务确认）
 
@@ -81,5 +81,6 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 - `python -m pytest tests/test_website_v1.py tests/test_r402_visual_contract.py tests/test_004a.py -q` → 17 passed（含 004a 既有官网回归）。
 - `cd frontend && npm run lint` → 通过；`npm run typecheck` → 通过；`npm run build` → 通过。
 - 本地临时数据目录 + Next 生产构建实测：导入发布后 `/`、`/products`、`/products/mindos`、`/products/aicourse`、`/solutions/enterprise-ai`、`/cases`、`/insights`、`/contact`、`/privacy`、`/terms` 返回 200；HTML 含 `theme-mizhike-blue`、`application/ld+json`（Organization/WebSite/BreadcrumbList）、头部“预约演示”、页脚隐私政策/用户协议；旧路由 `/products/ai-course` 返回 404。
-- Playwright（本机 Edge/Chromium headless，真实 Next 生产构建）15 个代表路由 × 5 视口（1440/1024/768/390/360）共 75 次页面检查：0 问题——无横向溢出、每页唯一 H1、无重复 ID、触控目标 ≥44px、无破图、无控制台错误、头部 CTA 为“预约演示”、JSON-LD 类型正确；`/contact` 在官网主题下仅 1 个表单。
+- Playwright（本机 Edge/Chromium headless，真实 Next 生产构建）18 个代表路由（含 2 篇洞察详情）× 5 视口（1440/1024/768/390/360）共 90 次页面检查：0 问题——无横向溢出、每页唯一 H1、无重复 ID、触控目标 ≥44px、无破图、无控制台错误、头部 CTA 为“预约演示”、JSON-LD 类型正确；`/contact` 在官网主题下仅 1 个表单。
+- 元信息核对：`og:locale=zh_CN`、`twitter:card/title/description` 输出正确；`/insights` 三张卡片链接到 3 篇实践方法详情页并进入 sitemap。
 - 未执行：生产部署、真实 DNS/TLS/备案、法务与品牌审批、真实产品素材与案例授权。

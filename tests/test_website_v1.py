@@ -36,6 +36,11 @@ SOLUTION_ROUTES = [
     "/solutions/knowledge-intelligence",
     "/solutions/commerce",
 ]
+INSIGHT_ROUTES = [
+    "/insights/knowledge-to-capability",
+    "/insights/role-capability-learning-path",
+    "/insights/enterprise-ai-collaboration-path",
+]
 BASE_ROUTES = ["/", "/about", "/products", "/solutions", "/industries", "/cases", "/insights", "/contact", "/privacy", "/terms"]
 NAV_LABELS = ["首页", "产品", "解决方案", "行业应用", "客户案例", "新闻洞察", "关于我们", "预约演示"]
 
@@ -69,8 +74,8 @@ def test_website_v1_bundle_matches_task_pack_scope():
     assert site["state"] == "draft"
     assert [item["label"] for item in site["navigation"]] == NAV_LABELS
     pages = site["pages"]
-    assert set(pages) == set(BASE_ROUTES + PRODUCT_ROUTES + SOLUTION_ROUTES)
-    assert len(pages) == 25
+    assert set(pages) == set(BASE_ROUTES + PRODUCT_ROUTES + SOLUTION_ROUTES + INSIGHT_ROUTES)
+    assert len(pages) == 28
     # 首页主文案与主 CTA 按任务包落地
     home_blocks = pages["/"]["blocks"]
     hero = home_blocks[0]
@@ -90,7 +95,9 @@ def test_website_v1_bundle_matches_task_pack_scope():
     # 产品详情按统一模板：痛点 / 能力 / 流程 / 场景 / 协同 / CTA
     for route in PRODUCT_ROUTES:
         types = [block["type"] for block in pages[route]["blocks"]]
-        assert types == ["hero", "feature_split", "feature_list", "timeline", "cards", "cards", "cta"], route
+        assert types == ["hero", "feature_list", "feature_list", "timeline", "cards", "cards", "cta"], route
+        pains = pages[route]["blocks"][1]
+        assert len(pains["items"]) == 3 and pages[route]["blocks"][1]["title"] == "客户痛点", route
     # 解决方案按“挑战 → 路径 → 产品组合 → 流程 → 衡量建议 → CTA”
     for route in SOLUTION_ROUTES:
         types = [block["type"] for block in pages[route]["blocks"]]
@@ -98,12 +105,20 @@ def test_website_v1_bundle_matches_task_pack_scope():
         product_block = pages[route]["blocks"][2]
         hrefs = {item.get("href") for item in product_block["items"]}
         assert hrefs and hrefs <= set(PRODUCT_ROUTES), route
-    # 联系页使用现有线索表单；案例/洞察不编造客户、文章或数据
+    # 联系页使用现有线索表单；未授权案例不伪装成客户案例；洞察为实践方法文章而非虚构新闻
     assert pages["/contact"]["blocks"][-1]["type"] == "lead_form"
     cases_text = json.dumps(pages["/cases"], ensure_ascii=False)
     assert "非客户案例" in cases_text and "授权" in cases_text
-    insights_text = json.dumps(pages["/insights"], ensure_ascii=False)
-    assert "筹备中" in insights_text and "暂无可发布文章" in insights_text
+    insights_index = pages["/insights"]
+    assert insights_index["blocks"][1]["type"] == "cards"
+    insight_hrefs = {item.get("href") for item in insights_index["blocks"][1]["items"]}
+    assert insight_hrefs == set(INSIGHT_ROUTES)
+    for route in INSIGHT_ROUTES:
+        insight_text = json.dumps(pages[route], ensure_ascii=False)
+        assert "实践方法" in insight_text
+        types = [block["type"] for block in pages[route]["blocks"]]
+        assert types == ["hero", "feature_list", "timeline", "feature_split", "cta"]
+        assert "常见误区" in insight_text
     assert "效果承诺" in json.dumps(pages["/solutions/enterprise-ai"], ensure_ascii=False)
     # 未核准的产品外链、截图素材与虚构数据不得出现
     raw = json.dumps(bundle, ensure_ascii=False)
@@ -135,7 +150,7 @@ def test_website_v1_import_submit_publish_and_public_render(settings):
     assert imported.status_code == 200, imported.text
     body = imported.json()
     assert body["state"] == "draft"
-    assert body["summary"]["pages"] == 25
+    assert body["summary"]["pages"] == 28
     assert body["diff"]["removed"], "replace mode should list legacy 004a routes as removed"
     draft = client.get("/api/admin/sites/corporate/revisions", cookies={SESSION_COOKIE: editor}).json()["draft"]
     assert draft["theme"] == "mizhike-blue"
@@ -166,16 +181,17 @@ def test_website_v1_import_submit_publish_and_public_render(settings):
     assert published.status_code == 200, published.text
     public_site = reviewer_client.get("/api/public/site", headers={"Host": "www.example.test"}).json()
     assert public_site["theme"] == "mizhike-blue"
-    assert len(public_site["pages"]) == 25
+    assert len(public_site["pages"]) == 28
     home = reviewer_client.get("/api/public/pages", params={"route": "/"}, headers={"Host": "www.example.test"}).json()
     assert home["page"]["blocks"][0]["title"] == "让 AI 连接知识、学习、人才与业务"
-    for route in ("/products/mindos", "/solutions/commerce", "/privacy", "/terms", "/industries", "/cases", "/insights"):
+    for route in ("/products/mindos", "/solutions/commerce", "/privacy", "/terms", "/industries", "/cases", "/insights", *INSIGHT_ROUTES):
         response = reviewer_client.get("/api/public/pages", params={"route": route}, headers={"Host": "www.example.test"})
         assert response.status_code == 200, route
     assert reviewer_client.get("/api/public/pages", params={"route": "/products/ai-course"}, headers={"Host": "www.example.test"}).status_code == 404
     sitemap = reviewer_client.get("/sitemap.xml", headers={"Host": "www.example.test"}).text
     assert "www.example.test/products/mindos</loc>" in sitemap
     assert "www.example.test/privacy</loc>" in sitemap
+    assert "www.example.test/insights/knowledge-to-capability</loc>" in sitemap
     robots = reviewer_client.get("/robots.txt", headers={"Host": "www.example.test"}).text
     assert "sitemap" in robots.lower()
 
@@ -186,7 +202,7 @@ def test_website_v1_config_module_dry_run_and_apply(settings):
     conn = app.state.db.raw
     dry = apply_website_bundle(conn, bundle, site_id="corporate", locale="zh-CN", mode="replace", dry_run=True)
     assert dry["ok"] and dry["dryRun"]
-    assert dry["summary"]["pages"] == 25 and dry["summary"]["navigation"] == 8
+    assert dry["summary"]["pages"] == 28 and dry["summary"]["navigation"] == 8
     applied = apply_website_bundle(
         conn,
         bundle,
@@ -198,7 +214,7 @@ def test_website_v1_config_module_dry_run_and_apply(settings):
     )
     assert applied["ok"] and applied["revision"] >= 2 and applied["editVersion"] >= 1
     draft = app.state.store.draft_site("corporate", "zh-CN")
-    assert draft is not None and len(draft["pages"]) == 25
+    assert draft is not None and len(draft["pages"]) == 28
     assert draft["theme"] == "mizhike-blue"
     # 应用后仍未发布：公开站点保持 rev1
     public_before = app.state.store.published_site("corporate", "zh-CN")
@@ -229,6 +245,8 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     assert "buildStructuredData" in helper and '"@type": "Organization"' in helper and '"@type": "BreadcrumbList"' in helper
     assert "\\u003c" in helper
     assert "fetchPublicSite" in route and '"/privacy"' in route and '"/terms"' in route
+    assert "ogLocale(payload.locale)" in home and "ogLocale(payload.locale)" in route
+    assert "twitter:" in home and "twitter:" in route and "ogLocale" in helper and '"zh_CN"' in helper
     # 官网品牌主题的联系页只保留留资表单，不再混入教育向的公开咨询匹配模块
     assert 'payload.site.theme !== "mizhike-blue"' in route and "showPublicConsult" in route
     # 文本占位站点图标（非正式 Logo）；正式品牌 SVG 到位后替换

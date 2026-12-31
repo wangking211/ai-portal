@@ -4,7 +4,7 @@ import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
 import { TalentDirectory } from "@/components/public/TalentDirectory";
 import { fetchPublicPage, fetchPublicSite, fetchTalentDirectory } from "@/lib/api";
-import { buildStructuredData, serializeJsonLd } from "@/lib/structuredData";
+import { buildStructuredData, ogLocale, serializeJsonLd } from "@/lib/structuredData";
 
 export async function generateMetadata({
   searchParams,
@@ -28,8 +28,13 @@ export async function generateMetadata({
       description: page.seo.description,
       url: payload.canonical,
       siteName: payload.site.brand,
-      locale: payload.locale,
+      locale: ogLocale(payload.locale),
       type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: page.seo.title,
+      description: page.seo.description,
     },
     robots: isProduction ? { index: true, follow: true } : { index: false, follow: false },
   };

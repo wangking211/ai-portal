@@ -6,7 +6,7 @@ import { TypedContent } from "@/components/public/TypedContent";
 import { SiteChrome } from "@/components/SiteChrome";
 import { fetchPublicPage, fetchPublicSite } from "@/lib/api";
 import { localeHref } from "@/lib/localeHref";
-import { buildStructuredData, serializeJsonLd } from "@/lib/structuredData";
+import { buildStructuredData, ogLocale, serializeJsonLd } from "@/lib/structuredData";
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next", "works", "u", "org", "market"]);
@@ -44,8 +44,13 @@ export async function generateMetadata({
       description: page.seo.description,
       url: payload.canonical,
       siteName: payload.site.brand,
-      locale: payload.locale,
+      locale: ogLocale(payload.locale),
       type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: page.seo.title,
+      description: page.seo.description,
     },
     robots: isProduction ? { index: true, follow: true } : { index: false, follow: false },
   };

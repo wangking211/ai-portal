@@ -5,10 +5,11 @@
 
 ## 包含内容
 
-- `bundle.json`：符合 `portal.cms/v2` 严格 schema 的 CMS 草稿导入包（单站点 `corporate`，25 页、138 区块）。
+- `bundle.json`：符合 `portal.cms/v2` 严格 schema 的 CMS 草稿导入包（单站点 `corporate`，28 页、153 区块）。
   - 主题：`mizhike-blue`（`frontend/app/globals.css` 中的 `.site-shell.theme-mizhike-blue`）。
   - 导航：首页 / 产品 / 解决方案 / 行业应用 / 客户案例 / 新闻洞察 / 关于我们 / 预约演示（`/contact`，显示为头部主按钮）。
-  - 路由：首页、`/about`、`/products`、10 个 `/products/<slug>`、`/solutions`、5 个 `/solutions/<slug>`、`/industries`、`/cases`、`/insights`、`/contact`、`/privacy`、`/terms`。
+  - 路由：首页、`/about`、`/products`、10 个 `/products/<slug>`、`/solutions`、5 个 `/solutions/<slug>`、`/industries`、`/cases`、`/insights`、3 个 `/insights/<slug>` 实践方法详情、`/contact`、`/privacy`、`/terms`。
+  - 洞察详情（实践方法，非虚构新闻）：`/insights/knowledge-to-capability`、`/insights/role-capability-learning-path`、`/insights/enterprise-ai-collaboration-path`。
   - 产品 slug 对应任务包：`mindos`、`reading-intelligence`、`deeptutor`、`aicourse`、`assessment`、`aitalent`、`career-platform`、`content-intelligence`、`device-control`、`robot`。
   - 产品 `productId` 复用 `content/004a/config/products.json` 中的注册 ID（仅作引用校验，不复制主数据）。
 
@@ -16,7 +17,7 @@
 
 - 正式 Logo SVG、VI 定稿、公司英文法定名称、联系方式/地址、ICP 备案与版权信息；
 - 真实产品截图/演示素材、产品正式访问 URL（外链）；
-- 客户案例与授权、新闻/洞察文章；
+- 客户案例与授权、真实新闻与行业洞察稿件（当前仅内置 3 篇通用实践方法文章，不含虚构新闻/日期/作者）；
 - 隐私政策/用户协议法务定稿（页面为占位稿并明确标注）；
 - OG 分享图片、资料下载文件。
 

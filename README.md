@@ -44,7 +44,7 @@ python scripts/run_local.py
 ## 知习行官方网站 V1.0（mizhike.com）配置包
 
 - 审查结论与实施计划：`docs/website/AUDIT_REPORT.md`、`docs/website/IMPLEMENTATION_PLAN.md`。
-- CMS v2 草稿包：`content/website-v1/bundle.json`（`corporate` 站点 25 页、主题 `mizhike-blue`、8 项导航含主 CTA“预约演示”），说明见 `content/website-v1/README.md`。
+- CMS v2 草稿包：`content/website-v1/bundle.json`（`corporate` 站点 28 页、主题 `mizhike-blue`、8 项导航含主 CTA“预约演示”），说明见 `content/website-v1/README.md`。
 - 校验/应用（默认 dry-run，只写草稿，不绕过审核发布）：
 
 ```powershell

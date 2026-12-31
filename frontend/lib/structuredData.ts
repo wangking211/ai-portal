@@ -48,6 +48,11 @@ export function buildStructuredData(input: {
   return graph;
 }
 
+/** Open Graph expects language_TERRITORY (e.g. zh_CN), not BCP 47 (zh-CN). */
+export function ogLocale(locale: string): string {
+  return locale === "en-US" ? "en_US" : "zh_CN";
+}
+
 /** Serialize JSON-LD safely for inline <script> injection. */
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value)
