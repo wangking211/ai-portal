@@ -300,6 +300,12 @@ def test_r405_admin_service_exceptions_read_only(settings):
 
 
 def test_r405_frontend_services_contract_and_no_schema_expansion():
+    from ai_portal.hosts import surface_allows
+
+    assert surface_allows("workspace", "/api/my-services", local_rp_enabled=False, single_host=False)
+    assert surface_allows("workspace", "/workspace/services", local_rp_enabled=False, single_host=False)
+    assert surface_allows("admin", "/api/admin/service-exceptions", local_rp_enabled=False, single_host=False)
+    assert not surface_allows("public", "/api/my-services", local_rp_enabled=False, single_host=False)
     root = Path(__file__).resolve().parents[1]
     page = (root / "frontend/app/workspace/services/page.tsx").read_text(encoding="utf-8")
     for text in (

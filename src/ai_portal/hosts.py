@@ -15,6 +15,7 @@ WORKSPACE_PREFIXES = (
     "/workspace",
     "/api/me",
     "/api/apps",
+    "/api/my-services",
     "/api/org",
     "/api/csrf",
     "/api/workspace",
