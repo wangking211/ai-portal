@@ -379,7 +379,36 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
             pass
         else:
             raise AssertionError(f"invalid redirect map accepted: {bad}")
-    # 文本占位站点图标（非正式 Logo）；正式品牌 SVG 到位后替换
+    # 官网品牌 SVG 资产包（知习行 LOGO SVG 官网使用资产包 V1.0）
+    brand_dir = ROOT / "frontend" / "public" / "assets" / "brand"
+    expected_hashes = {
+        "zhixixing-logo-horizontal.svg": "87cec06207681a173e350260254896385174b4bcd36f010b10b3162ebbdebe9f",
+        "zhixixing-logo-compact.svg": "f59b7c71357eb611009d0ef4c32f59d014c2e7129396ef306fc15c2479887f5d",
+        "zhixixing-symbol.svg": "f04551a068d9e955f96df735dd2b166049786ec7eb7537b6fffd11057308a066",
+        "zhixixing-app-icon.svg": "a99ffc471ddc520d39a0be5a9b2393971851e7adc83ddb21e478d9ab88b7da15",
+        "zhixixing-logo-reversed.svg": "13bd236101c47f72de668dd26623b177a08b8ae3b411dfc0db6bc7298fdb1a39",
+        "zhixixing-logo-monochrome.svg": "c7226ced3ad49d045ba836607eea0e583359d9796d6da76e9ee0862746d33d86",
+    }
+    import hashlib
+
+    for name, digest in expected_hashes.items():
+        raw = (brand_dir / name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == digest, name
+        svg = raw.decode("utf-8")
+        assert "<svg" in svg and "aria-label=" in svg
+        lowered = svg.lower()
+        assert "<script" not in lowered and "javascript:" not in lowered and " onload=" not in lowered
+        assert "<image" not in lowered and "href=\"http" not in lowered
+    assert "/assets/brand/zhixixing-logo-compact.svg" in chrome
+    assert "/assets/brand/zhixixing-symbol.svg" in chrome
+    assert "/assets/brand/zhixixing-logo-reversed.svg" in chrome
+    assert 'site.theme === "mizhike-blue"' in chrome and "officialBrand" in chrome
+    brand_css = (ROOT / "frontend" / "app" / "site-brand.css").read_text(encoding="utf-8")
+    assert ".site-brand-logo" in brand_css and "height: 44px" in brand_css and ".site-footer-logo" in brand_css
+    assert 'import "./site-brand.css"' in (ROOT / "frontend" / "app" / "layout.tsx").read_text(encoding="utf-8")
+    assert "logo:" in helper and "/assets/brand/zhixixing-app-icon.svg" in helper
+    # 站点图标已替换为资产包中的应用图标
     icon = (ROOT / "frontend" / "app" / "icon.svg").read_text(encoding="utf-8")
-    assert "<svg" in icon and "知" in icon
-    assert "#0B5BFF" in icon
+    assert "<svg" in icon and "#0B5BFF" in icon and "zhixixing-app-icon" not in icon
+    assert hashlib.sha256((ROOT / "frontend" / "app" / "icon.svg").read_bytes()).hexdigest() == expected_hashes["zhixixing-app-icon.svg"]
+    assert (ROOT / "docs" / "website" / "brand" / "README.md").is_file()

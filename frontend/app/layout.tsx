@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./lead-form.css";
+import "./site-brand.css";
 
 export const metadata: Metadata = {
   title: "知习行",

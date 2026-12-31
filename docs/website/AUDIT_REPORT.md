@@ -30,7 +30,7 @@
 | SEO | 唯一 title/description/canonical、OG、sitemap、robots、Organization/WebSite/BreadcrumbList、`zh-CN` | title/description/canonical/hreflang/OG/robots/sitemap 已有；**无 JSON-LD 结构化数据**；无 OG image 资产 | **已改进**：首页输出 Organization + WebSite，内页输出 BreadcrumbList（安全序列化）；OG image 待真实品牌素材 |
 | 页脚 | 公司全称、联系方式、导航、产品入口、隐私/协议、备案、官方社交账号 | 品牌、导航、ICP、版权；无隐私/协议入口 | **已改进**：仅当站点已发布 `/privacy`、`/terms` 时在页脚输出链接；ICP/版权/默认 SEO 仍由 CMS 站点配置维护 |
 | 法务页面 | 隐私政策、用户协议需法务审核 | 无 | 内容包提供“占位稿”并明确标注待法务审核，不冒充定稿 |
-| Logo / 截图 / 资料下载 | 正式 SVG Logo、真实产品截图、真实文件 | 未取得；素材仅 6 张示意场景图（`review_required`） | **资产缺口**：不生成假 Logo/假截图/假下载；页面文案明确截图将在真实素材审核后提供 |
+| Logo / 截图 / 资料下载 | 正式 SVG Logo、真实产品截图、真实文件 | 已收到 `知习行LOGO_SVG官网使用资产包_V1.0`（6 个 SVG：横版/紧凑/图形/应用图标/反白/单色） | **Logo 已集成**：官网主题页头使用紧凑横版（移动端用独立图形）、页脚使用反白版、站点图标应用图标，并登记于 `docs/website/brand/`；真实产品截图与资料下载仍缺，不生成假截图/假下载 |
 | 真实产品外链 | 仅核准 URL 显示 | 现有外链白名单/未核准不展示机制 | 内容包不含任何外链；待业务逐项核准后再配置 |
 | 部署 | DNS、HTTPS、备案、CI、回滚 | 已有隔离 TLS 脚本、staging 门禁、生产部署报告与回滚逻辑 | 未执行生产发布；本轮只提交草稿配置包与代码 |
 
@@ -59,13 +59,14 @@
 | `tests/test_case_study.py` | 案例校验、授权门禁（pending 发布 409、公开 404、篡改修订仍 fail-closed）、站点隔离、公开 allowlist（不含 permissionsStatus）、前后端契约测试 |
 | `content_types.py`、`content_authz.py`、`content_registry.py`、`content_public.py`、`content_routes.py`、`ContentAdmin.tsx`、`EntityEditor.tsx`、`TypedContent.tsx` | 新增 `insight` 新闻与洞察内容类型（无迁移）：分节正文/分类/标签/日期校验与 HTML 标记拒绝；审核发布后公开列表（分类/搜索/加载更多）与详情、公开 API；CMS「新闻洞察」编辑与前端详情渲染 |
 | `tests/test_insight.py` | 洞察字段校验（含 HTML 拒绝、日期顺序、未知字段）、未发布不公开、审核发布后列表/详情/API、站点隔离、前后端契约测试 |
+| `frontend/public/assets/brand/zhixixing-*.svg`、`frontend/components/SiteChrome.tsx`、`frontend/app/site-brand.css`、`frontend/app/icon.svg` | 引入 `知习行LOGO_SVG官网使用资产包_V1.0`：官网主题（`mizhike-blue`）页头使用紧凑横版 SVG（≤640px 切换独立图形标志）、页脚使用反白版、favicon 使用应用图标；结构化数据 Organization 增加 logo；其他站点继续使用文本占位品牌 |
 | `tests/test_website_v1.py` | 4 项测试：配置包与任务包一致性/合规约束、导入→审核→发布→公开 API/sitemap、CLI 模块 dry-run/apply、主题 token 与 SEO 契约 |
 
 ## 4. 资产缺口（上线前必须由业务/法务/运维提供）
 
 | 资产 | 状态 | 处理方式（本轮） |
 |---|---|---|
-| 正式 LOGO SVG（横版/竖版/反白） | 缺失 | 暂用文本品牌名“知习行”占位，`app/icon.svg` 为文本“知”占位图标，不生成假 Logo |
+| 正式 LOGO SVG（横版/竖版/反白） | 已收到 V1.0 资产包（初版矢量稿） | 已落地到 `frontend/public/assets/brand/zhixixing-*.svg` 与 `docs/website/brand/`；页头紧凑横版、移动端图形标志、页脚反白版、`app/icon.svg` 应用图标；仍为非最终商标签核稿，正式印刷/注册前需品牌方确认 |
 | 正式 VI 色值 / 字体授权 | 草案 | 使用任务包暂定色值并集中在 `theme-mizhike-blue`，正式 VI 确认后仅改 token |
 | 公司英文法定名称 | 待核准 | 未在页面展示英文名 |
 | 联系方式、地址、商务联系人 | 待提供 | 仅使用咨询表单，不写虚构邮箱/电话/地址 |
@@ -85,5 +86,5 @@
 2. **域名**：`proposedDomain` 仅作建议，不会写入 Host 白名单；需管理员在后台域名管理中将 `mizhike.com`/`www.mizhike.com` 绑定到 `corporate` 站点并完成验证，否则按设计返回 404。
 3. **案例授权/文章发布**：`case_study` 已有 `permissionsStatus=approved` 的字段级门禁（发布、回滚、公开投影均强制校验），未授权案例不能被发布或公开；正式文章类型（含分类/搜索/分页）仍未启用，`/insights` 目前是 CMS 页面配置的 3 篇实践方法。真实案例与新闻稿件到位前不得把场景说明包装成客户案例或正式新闻。
 4. **双表单（已对官网主题处理）**：`/contact` 原本同时渲染 `PublicConsult`（公开咨询匹配表单）与 `LeadForm`（咨询留资表单）。现已在 `[...route]/page.tsx` 对 `theme-mizhike-blue` 隐藏教育向的公开咨询匹配模块，官网只保留咨询留资表单；其他既有站点/主题行为不变。若官网后续也需要咨询匹配模块，可再按站点配置开启。
-5. **站点图标**：`frontend/app/icon.svg` 为文本“知”占位图标（非正式 Logo），用于消除 favicon 404 与提供基本站点标识；正式品牌 SVG 到位后替换。
+5. **品牌 Logo 与站点图标**：已替换为 `知习行LOGO_SVG官网使用资产包_V1.0` 的 `zhixixing-app-icon.svg`（`frontend/app/icon.svg`）；官网主题页头/页脚使用同一资产包的紧凑横版/图形/反白 SVG。资产包 README 注明其为初版可用矢量稿，不代表商标注册审查或最终品牌签字确认，正式印刷/商标申请前需确认。
 6. **证据等级**：本轮验证为本地自动化测试 + 本地 Next 生产构建与 Playwright 浏览器核对，不等于生产上线、真实 VI/法务审批或真实 AICourse/DeepTutor 接入。

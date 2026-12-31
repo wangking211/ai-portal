@@ -72,7 +72,7 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 ## Phase 5 质量与上线（待实施）
 
 - 真实素材替换与品牌/法务签核；Lighthouse/真实设备回归与 360/390/768/1024/1440 截图归档。
-- OG 图片（1200×630）与正式 Logo SVG。
+- OG 图片（1200×630）；Logo SVG 资产包 V1.0 已集成（仍待品牌方最终商标签核/文字转曲定稿）。
 - 生产配置、HTTPS、域名、监控、回滚演练与上线记录。
 
 ## 本轮验证证据

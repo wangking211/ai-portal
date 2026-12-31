@@ -21,6 +21,7 @@ export function buildStructuredData(input: {
     "@id": orgId,
     name: brand,
     url: rootUrl,
+    logo: `${rootUrl.replace(/\/$/, "")}/assets/brand/zhixixing-app-icon.svg`,
   };
   const graph: Record<string, unknown>[] = [organization];
   if (path === "/") {

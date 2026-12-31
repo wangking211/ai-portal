@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="知习行">
-  <rect width="64" height="64" rx="14" fill="#0B5BFF"/>
-  <text x="32" y="45" text-anchor="middle" font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" font-size="36" font-weight="700" fill="#FFFFFF">知</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="知习行应用图标"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0B5BFF"/><stop offset="1" stop-color="#003A9E"/></linearGradient><linearGradient id="mark" x1="35" y1="200" x2="210" y2="35"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#8CE7FF"/></linearGradient></defs><rect x="4" y="4" width="248" height="248" rx="54" fill="url(#bg)"/><path d="M43 116 C83 73 137 53 168 66 C190 76 184 98 160 118 L77 181 C120 163 166 165 207 190" fill="none" stroke="url(#mark)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path d="M187 28 C191 40 195 44 208 48 C195 52 191 56 187 69 C183 56 179 52 166 48 C179 44 183 40 187 28Z" fill="#FF9A1F"/></svg>

@@ -1,0 +1,35 @@
+/* 知习行官网 V1.0 品牌 SVG 资产（来源：知习行LOGO_SVG官网使用资产包_V1.0，见 docs/website/brand/README.md） */
+.site-shell .site-brand-logo {
+  display: block;
+  width: auto;
+  height: 44px;
+  max-width: none;
+  flex: 0 0 auto;
+}
+
+.site-shell .site-brand-logo-mark {
+  display: none;
+  height: 36px;
+  width: auto;
+}
+
+.site-footer .site-footer-logo {
+  display: block;
+  width: auto;
+  height: 48px;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .site-shell .site-brand-logo-wide {
+    display: none;
+  }
+
+  .site-shell .site-brand-logo-mark {
+    display: block;
+  }
+
+  .site-footer .site-footer-logo {
+    height: 42px;
+  }
+}

@@ -34,6 +34,8 @@ export function SiteChrome({
   footerLinks?: { label: string; path: string }[];
 }) {
   const locale = site.locale || "zh-CN";
+  // 知习行官网 V1.0 主题使用已确认的 SVG 资产包（public/assets/brand）；其他站点保留文本占位品牌。
+  const officialBrand = site.theme === "mizhike-blue";
   // 指向 /contact 的导航项作为主 CTA（例如官网 V1.0 的“预约演示”），未配置时保留默认“咨询”入口。
   const primaryNav = site.navigation.find((item) => item.path === "/contact");
   const menuNav = site.navigation.filter((item) => item.path !== "/contact");
@@ -63,8 +65,30 @@ export function SiteChrome({
             previewMode={previewMode}
             ariaLabel={`${site.brand} 首页`}
           >
-            <span className="site-logo" aria-hidden="true">知</span>
-            <span>{site.brand}</span>
+            {officialBrand ? (
+              <>
+                <img
+                  className="site-brand-logo site-brand-logo-wide"
+                  src="/assets/brand/zhixixing-logo-compact.svg"
+                  alt="知习行｜广州市知习行信息科技有限公司"
+                  width={190}
+                  height={44}
+                />
+                <img
+                  className="site-brand-logo site-brand-logo-mark"
+                  src="/assets/brand/zhixixing-symbol.svg"
+                  alt=""
+                  aria-hidden="true"
+                  width={42}
+                  height={36}
+                />
+              </>
+            ) : (
+              <>
+                <span className="site-logo" aria-hidden="true">知</span>
+                <span>{site.brand}</span>
+              </>
+            )}
           </PublicLink>
           <nav className="site-nav" aria-label="站点导航">
             {menuNav.map((item) => (
@@ -105,7 +129,17 @@ export function SiteChrome({
       <footer className="site-footer">
         <div className="site-wrap site-footer-grid">
           <div>
-            <strong>{site.brand}</strong>
+            {officialBrand ? (
+              <img
+                className="site-footer-logo"
+                src="/assets/brand/zhixixing-logo-reversed.svg"
+                alt="知习行｜广州市知习行信息科技有限公司"
+                width={215}
+                height={48}
+              />
+            ) : (
+              <strong>{site.brand}</strong>
+            )}
             <p>AI · 学习 · 人才</p>
             {site.youthGate ? <p>未成年人相关咨询请由家长或学校联系人提交，公开表单不收集学生敏感信息。</p> : null}
           </div>

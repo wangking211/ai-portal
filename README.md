@@ -56,7 +56,8 @@ python scripts/apply_website_bundle.py
 python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 ```
 
-- 上线前仍需业务/法务/运维提供：正式 Logo 与 VI、联系方式与备案信息、真实产品截图与产品 URL、授权案例、文章内容、隐私政策/用户协议定稿、`mizhike.com` 域名验证与 DNS/TLS。
+- 品牌 Logo：`知习行LOGO_SVG官网使用资产包_V1.0` 已落地到 `frontend/public/assets/brand/` 与 `docs/website/brand/`，官网主题页头/页脚/favicon 已使用；正式印刷与商标申请前仍需品牌方最终确认。
+- 上线前仍需业务/法务/运维提供：VI 最终签核、联系方式与备案信息、真实产品截图与产品 URL、授权案例、文章内容、隐私政策/用户协议定稿。
 
 ## 测试
 
