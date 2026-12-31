@@ -132,7 +132,8 @@ def test_website_v1_bundle_matches_task_pack_scope():
     # 未核准的产品外链、截图素材与虚构数据不得出现
     raw = json.dumps(bundle, ensure_ascii=False)
     assert "assetId" not in raw
-    assert not re.search(r"https?://", raw)
+    # 仅允许文案中提及本站域名 https://www.mizhike.com（如隐私政策/用户协议），不允许任何其他外链
+    assert not re.search(r"https?://", raw.replace("https://www.mizhike.com", ""))
     assert not re.search(r"\d+\s*%", raw)
     assert not re.search(r"(行业第一|领先全球|百分百|颠覆)", raw)
 

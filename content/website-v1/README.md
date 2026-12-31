@@ -5,7 +5,7 @@
 
 ## 包含内容
 
-- `bundle.json`：符合 `portal.cms/v2` 严格 schema 的 CMS 草稿导入包（单站点 `corporate`，30 页、208 区块；含产品/方案/洞察常见问题、自查清单、交付路径与行业落地要点等。内容已于 2027-01-01 扩充）。
+- `bundle.json`：符合 `portal.cms/v2` 严格 schema 的 CMS 草稿导入包（单站点 `corporate`，30 页、230 区块；含产品/方案/洞察常见问题、自查清单、交付路径与行业落地要点等；`/privacy` 与 `/terms` 为 V1.0 完整草案文本，待法务审核并补充统一社会信用代码、注册地址、专用联系邮箱及生效日期）。
   - 主题：`mizhike-blue`（`frontend/app/globals.css` 中的 `.site-shell.theme-mizhike-blue`）。
   - 导航：首页 / 产品 / 解决方案 / 行业应用 / 客户案例 / 新闻洞察 / 关于我们 / 预约演示（`/contact`，显示为头部主按钮）。
   - 路由：首页、`/about`、`/products`、10 个 `/products/<slug>`、`/solutions`、5 个 `/solutions/<slug>`、`/industries`、`/cases`、`/insights`、3 个 `/insights/<slug>` 实践方法详情、`/contact`、`/privacy`、`/terms`。
@@ -20,7 +20,7 @@
 - 真实产品截图/演示素材、产品正式访问 URL（外链）；
 - 客户案例内容与授权：`case_study` 内容类型与授权门禁已提供（CMS「客户案例」页签，仅 `permissionsStatus=approved` 可发布公开）；当前无真实授权案例，`/cases` 为典型场景占位页；
 - 真实新闻与行业洞察稿件：`insight` 内容类型已提供（CMS「新闻洞察」，含分类/搜索/加载更多列表与详情）；当前内置 5 篇通用实践方法 CMS 页面文章，不含虚构新闻/日期/作者，真实稿件待业务提供后录入发布；
-- 隐私政策/用户协议法务定稿（页面为占位稿并明确标注）；
+- 隐私政策/用户协议法务定稿（页面已配置 V1.0 完整草案文本，正式发布前需法务审核并补充主体登记信息、联系邮箱与生效日期）；
 - OG 分享图片、资料下载文件。
 
 ## 校验与应用
