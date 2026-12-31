@@ -84,7 +84,7 @@ def test_r406_surface_and_growth_source_config_are_fail_closed(settings):
     for token in (r"me\/growth", "If-Match", '"PATCH"', '"DELETE"'):
         assert token in proxy
     migrations = sorted(path.name for path in (root / "src/ai_portal/migrations").glob("*.sql"))
-    assert len(migrations) == 26 and migrations[-1] == "023_portal.sql"
+    assert len(migrations) == 27 and migrations[-1] == "024_portal.sql"
 
 
 def test_r406_growth_bff_forwards_session_scope_csrf_and_etag(settings):
@@ -272,4 +272,4 @@ def test_r406_frontend_growth_contract_states_and_safety():
     for token in (".gr-shell", ".gr-tabs", ".gr-plan-layout", ".gr-task-list", ".gr-progress", ":focus-visible", "@media (max-width: 560px)"):
         assert token in css
     migrations = sorted(path.name for path in (root / "src/ai_portal/migrations").glob("*.sql"))
-    assert len(migrations) == 26 and migrations[-1] == "023_portal.sql"
+    assert len(migrations) == 27 and migrations[-1] == "024_portal.sql"

@@ -153,7 +153,7 @@ def test_b02b2b1_b02_migration_023_fresh_upgrade_idempotent(tmp_path):
     with closing(connect(tmp_path / "fresh.sqlite")) as conn:
         apply_migrations(conn, kind="portal")
         apply_migrations(conn, kind="portal")
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 24
         assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '023_portal.sql'").fetchone()
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
         assert conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='showcase_revocation_receipts'").fetchone()
@@ -168,7 +168,7 @@ def test_b02b2b1_b02_migration_023_fresh_upgrade_idempotent(tmp_path):
         before = [tuple(row) for row in conn.execute("SELECT * FROM showcase_listings ORDER BY listing_id")]
         apply_migrations(conn, kind="portal")
         assert "023_portal.sql" in {row[0] for row in conn.execute("SELECT filename FROM schema_migrations")}
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 24
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 14
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
         assert [tuple(row) for row in conn.execute("SELECT * FROM showcase_listings ORDER BY listing_id")] == before

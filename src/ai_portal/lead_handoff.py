@@ -967,7 +967,7 @@ def purge_expired_leads(conn: sqlite3.Connection, *, now: datetime | None = None
         ids = [row["lead_id"] for row in rows]
         for lead_id in ids:
             conn.execute(
-                "UPDATE leads SET contact_encrypted = '', purpose = '', retention_purged_at = ? WHERE lead_id = ?",
+                "UPDATE leads SET contact_encrypted = '', purpose = '', full_name = NULL, organization = NULL, interests = NULL, retention_purged_at = ? WHERE lead_id = ?",
                 (stamp, lead_id),
             )
         conn.commit()

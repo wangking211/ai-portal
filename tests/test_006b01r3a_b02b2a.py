@@ -115,11 +115,11 @@ def _product_payload(work_id="work-t", revision_id="rev-t", **kw):
 def test_b02b2a_a01_ddl_baseline_unchanged(tmp_path):
     with closing(connect(tmp_path / "baseline.sqlite")) as conn:
         apply_migrations(conn, kind="portal")
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 24
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 14
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
     migrations = sorted(path.name for path in (Path(__file__).resolve().parents[1] / "src/ai_portal/migrations").glob("*_portal.sql"))
-    assert len(migrations) == 23 and migrations[-1] == "023_portal.sql"
+    assert len(migrations) == 24 and migrations[-1] == "024_portal.sql"
 
 
 def test_b02b2a_a03_a04_a08_public_strict_tenant_identity_and_pinned_version(settings, tmp_path, monkeypatch):

@@ -26,10 +26,9 @@ function requestId(): string {
 
 /**
  * variant="website" is used by the 知习行官网 V1.0 theme (mizhike-blue).
- * It collects the task pack fields (name / organization / interest areas / requirement)
- * and submits them through the existing lead protocol: structured fields are composed
- * into the lead `purpose` text until the lead schema adds dedicated columns.
- * variant="default" keeps the original single-purpose form unchanged.
+ * It collects the task pack fields (name / organization / contact / interest areas / requirement)
+ * and submits them as structured lead fields (fullName, organization, interests) alongside the
+ * existing contact / purpose / consent protocol. variant="default" keeps the original form unchanged.
  */
 export function LeadForm({ youthGate = false, variant = "default" }: { youthGate?: boolean; variant?: "default" | "website" }) {
   const website = variant === "website";
@@ -38,23 +37,6 @@ export function LeadForm({ youthGate = false, variant = "default" }: { youthGate
   const [pending, setPending] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => requestId());
   const [contactMode, setContactMode] = useState<"email" | "tel">("email");
-
-  function composePurpose(data: FormData): string {
-    const rawPurpose = String(data.get("purpose") || "").trim();
-    if (!website) return rawPurpose;
-    const fullName = String(data.get("fullName") || "").trim();
-    const organization = String(data.get("organization") || "").trim();
-    const interests = data.getAll("interests").map(String).filter(Boolean);
-    return [
-      `姓名：${fullName}`,
-      organization ? `公司/机构：${organization}` : "",
-      interests.length ? `关注方向：${interests.join("、")}` : "",
-      `需求说明：${rawPurpose}`,
-    ]
-      .filter(Boolean)
-      .join("\n")
-      .slice(0, 500);
-  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,10 +52,17 @@ export function LeadForm({ youthGate = false, variant = "default" }: { youthGate
         },
         body: JSON.stringify({
           contact: data.get("contact"),
-          purpose: composePurpose(data),
+          purpose: String(data.get("purpose") || "").trim(),
           consent: data.get("consent") === "true",
           guardianConsent: youthGate ? data.get("guardianConsent") === "true" : undefined,
           noticeVersion: "portal-privacy-v1",
+          ...(website
+            ? {
+                fullName: String(data.get("fullName") || "").trim(),
+                organization: String(data.get("organization") || "").trim(),
+                interests: data.getAll("interests").map(String).filter(Boolean),
+              }
+            : {}),
         }),
       });
       const payload = await response.json();
@@ -143,7 +132,7 @@ export function LeadForm({ youthGate = false, variant = "default" }: { youthGate
       ) : null}
       <label>
         {website ? "需求说明（必填）" : "咨询目的"}
-        <textarea name="purpose" required maxLength={website ? 240 : 500} />
+        <textarea name="purpose" required maxLength={500} />
       </label>
       {youthGate ? (
         <label>

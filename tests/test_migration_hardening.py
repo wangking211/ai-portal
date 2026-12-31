@@ -36,7 +36,7 @@ def test_apply_migrations_records_checksums_and_legacy_rows_backfill(tmp_path, m
             row["filename"]: row["checksum"]
             for row in conn.execute("SELECT filename, checksum FROM schema_migrations")
         }
-        assert len(rows) == len(migrations) == 23
+        assert len(rows) == len(migrations) == 24
         for migration in migrations:
             assert rows[migration.name] == hashlib.sha256(migration.read_bytes()).hexdigest()
         apply_migrations(conn, kind="portal")

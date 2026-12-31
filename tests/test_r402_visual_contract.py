@@ -110,9 +110,9 @@ def test_r402_keeps_scope_no_new_migrations_dependencies_or_public_data():
     package = json.loads((ROOT / "frontend/package.json").read_text(encoding="utf-8"))
     assert set(package["dependencies"]) == {"next", "react", "react-dom"}
     migrations = sorted(path.name for path in (ROOT / "src/ai_portal/migrations").glob("*.sql"))
-    assert len(migrations) == 26
-    assert migrations[-1] == "023_portal.sql"
-    assert not list((ROOT / "src/ai_portal/migrations").glob("024_*"))
+    assert len(migrations) == 27
+    assert migrations[-1] == "024_portal.sql"
+    assert not list((ROOT / "src/ai_portal/migrations").glob("025_*"))
     css = (ROOT / "frontend/app/globals.css").read_text(encoding="utf-8")
     assert css.count("theme-talent-youth") >= 2
     editorial = json.loads((ROOT / "content/005/editorial/site_solution_pages.json").read_text(encoding="utf-8"))

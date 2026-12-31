@@ -336,7 +336,7 @@ def test_r405_frontend_services_contract_and_no_schema_expansion():
     proxy = (root / "frontend/lib/proxy.ts").read_text(encoding="utf-8")
     assert "my-services" in proxy and "service-exceptions" in proxy
     migrations = sorted(path.name for path in (root / "src/ai_portal/migrations").glob("*.sql"))
-    assert len(migrations) == 26 and migrations[-1] == "023_portal.sql"
+    assert len(migrations) == 27 and migrations[-1] == "024_portal.sql"
     # Planning sample offers must not be imported as runtime data or auto-published.
     assert not list((root / "src/ai_portal").rglob("offers.example.json"))
     assert not list((root / "data").rglob("offers.example.json")) if (root / "data").exists() else True

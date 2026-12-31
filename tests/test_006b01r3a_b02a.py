@@ -72,7 +72,7 @@ def test_trigger_fence_all_dml_modes_scope_isolation_and_unknown_authority(tmp_p
         assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '021_portal.sql'").fetchone()
         assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '022_portal.sql'").fetchone()
         assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '023_portal.sql'").fetchone()
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 24
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
         for site_id, locale in (("a", "zh-CN"), ("a", "en-US"), ("b", "zh-CN")):
             _seed_legacy_scope(conn, site_id, locale)

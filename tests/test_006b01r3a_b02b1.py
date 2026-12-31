@@ -151,7 +151,7 @@ def test_b02b1_01_migration_upgrade_fresh_repeat_and_trigger_fence(tmp_path):
 
         apply_migrations(conn, kind="portal")
         assert "022_portal.sql" in {row[0] for row in conn.execute("SELECT filename FROM schema_migrations")}
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 24
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 14
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
         assert conn.execute("SELECT 1 FROM schema_migrations WHERE filename = '023_portal.sql'").fetchone()
@@ -167,7 +167,7 @@ def test_b02b1_01_migration_upgrade_fresh_repeat_and_trigger_fence(tmp_path):
     with closing(connect(fresh)) as conn:
         apply_migrations(conn, kind="portal")
         apply_migrations(conn, kind="portal")
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 24
         triggers = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
         assert {
             "r3a_showcase_insert_fence",

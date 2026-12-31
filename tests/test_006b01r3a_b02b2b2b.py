@@ -290,6 +290,6 @@ def test_b02b2b2b_candidate_not_registered_and_no_schema_change(settings):
     response = client.post("/api/test/showcase-revocation", headers={"Host": "www.example.test"}, content=b"{}")
     assert response.status_code in {404, 405}
     with closing(connect(settings.portal_db)) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 23
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 24
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] == 40
         assert conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'r3a_%'").fetchone()[0] == 14

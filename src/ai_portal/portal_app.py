@@ -87,6 +87,32 @@ RP_COOKIE_PREFIX = "rp_session_"
 LOGIN_TXN_COOKIE = "oidc_txn"
 RATE_WINDOW = 60
 RATE_LIMIT = 8
+LEAD_INTERESTS = ("企业 AI", "教育机构", "企业学习与人才", "知识与内容", "AI 电商/供应链", "合作伙伴", "其他")
+
+
+def _lead_optional_text(payload: dict, key: str, *, max_length: int) -> str | None:
+    value = payload.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{key} invalid")
+    text = sanitize_text(value, max_length=max_length)
+    return text or None
+
+
+def _lead_interests(payload: dict) -> list[str] | None:
+    value = payload.get("interests")
+    if value is None:
+        return None
+    if not isinstance(value, list) or len(value) > len(LEAD_INTERESTS):
+        raise ValueError("interests invalid")
+    cleaned: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or item not in LEAD_INTERESTS:
+            raise ValueError("interests invalid")
+        if item not in cleaned:
+            cleaned.append(item)
+    return cleaned or None
 
 ROLE_PERMS = {
     "site_editor": {"site.draft"},
@@ -2737,14 +2763,35 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
         purpose = sanitize_text(str(payload.get("purpose") or ""), max_length=500)
         if not purpose:
             raise HTTPException(status_code=400, detail="purpose required")
+        try:
+            full_name = _lead_optional_text(payload, "fullName", max_length=80)
+            organization = _lead_optional_text(payload, "organization", max_length=120)
+            interests = _lead_interests(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        interests_json = json.dumps(interests, ensure_ascii=False) if interests else None
         if binding.site_id == "youth-ai":
             if payload.get("guardianConsent") is not True:
                 raise HTTPException(status_code=400, detail="guardian or school consent required")
+            if full_name or organization or interests:
+                raise HTTPException(status_code=400, detail="structured fields not accepted for youth site")
             lowered = purpose.lower()
             if any(token in purpose for token in ("身份证", "护照", "成绩单", "病历")) or any(token in lowered for token in ("id card", "passport")):
                 raise HTTPException(status_code=400, detail="sensitive minor data is not accepted")
         body_hash = payload_hash(
-            json.dumps({"contact": contact, "purpose": purpose, "consent": True, "noticeVersion": notice_version}, sort_keys=True)
+            json.dumps(
+                {
+                    "contact": contact,
+                    "purpose": purpose,
+                    "consent": True,
+                    "noticeVersion": notice_version,
+                    "fullName": full_name,
+                    "organization": organization,
+                    "interests": interests or [],
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+            )
         )
         existing = conn.execute(
             "SELECT lead_id, status, payload_hash, consent_state FROM leads WHERE tenant_id = ? AND site_id = ? AND idempotency_key = ?",
@@ -2778,8 +2825,8 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                 INSERT INTO leads (
                   lead_id, tenant_id, site_id, consent_at, source, contact_encrypted, purpose, status, external_ref,
                   dedupe_key, idempotency_key, created_at, payload_hash, notice_version, receipt_token_hash, consent_state,
-                  consent_id, consent_version, retention_expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'granted', ?, 1, ?)
+                  consent_id, consent_version, retention_expires_at, full_name, organization, interests
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'granted', ?, 1, ?, ?, ?, ?)
                 """,
                 (
                     lead_id,
@@ -2798,6 +2845,9 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
                     receipt_hash,
                     lead_id,
                     retention_until,
+                    full_name,
+                    organization,
+                    interests_json,
                 ),
             )
             handoff_event_id = str(uuid.uuid4())
@@ -2914,13 +2964,18 @@ def create_portal_app(settings: Settings | None = None) -> FastAPI:
     def admin_leads(request: Request):
         session, user = require_perm(request, "lead.read")
         allowed_ids = {row["site_id"] for row in accessible_sites(session, user)}
-        rows = [
-            dict(row)
-            for row in conn.execute(
-                "SELECT lead_id, site_id, status, source, consent_state FROM leads ORDER BY created_at DESC"
-            ).fetchall()
-            if row["site_id"] in allowed_ids
-        ]
+        rows = []
+        for row in conn.execute(
+            "SELECT lead_id, site_id, status, source, consent_state, full_name, organization, interests FROM leads ORDER BY created_at DESC"
+        ).fetchall():
+            if row["site_id"] not in allowed_ids:
+                continue
+            item = dict(row)
+            try:
+                item["interests"] = json.loads(row["interests"]) if row["interests"] else []
+            except (TypeError, ValueError):
+                item["interests"] = []
+            rows.append(item)
         return {"leads": rows}
 
     @app.get("/api/admin/audit")

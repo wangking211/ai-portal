@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from ai_portal.cms_import import load_candidate_assets, load_candidate_products, validate_bundle
+from ai_portal.lead_handoff import purge_expired_leads
 from ai_portal.portal_app import SESSION_COOKIE, create_portal_app
 from ai_portal.website_config import apply_website_bundle, load_website_bundle
 from tests.helpers import bind_session, csrf_token
@@ -221,6 +223,77 @@ def test_website_v1_config_module_dry_run_and_apply(settings):
     assert public_before is not None and public_before["theme"] != "mizhike-blue"
 
 
+def test_website_v1_structured_lead_fields_migration_and_retention(settings):
+    app, _editor, _row, _sid = bind_session(settings, "editor")
+    client = TestClient(app)
+    host = {"Host": "www.example.test"}
+
+    def post(key: str, **extra):
+        body = {
+            "contact": "website-lead@example.com",
+            "purpose": "希望了解 MindOS 产品演示",
+            "consent": True,
+            "noticeVersion": "portal-privacy-v1",
+        }
+        body.update(extra)
+        return client.post("/api/public/leads", headers={**host, "Idempotency-Key": key}, json=body)
+
+    structured = post(
+        "website-lead-1",
+        fullName="测试用户",
+        organization="测试机构",
+        interests=["企业 AI", "合作伙伴", "企业 AI"],
+    )
+    assert structured.status_code == 202, structured.text
+    lead_id = structured.json()["leadId"]
+    row = app.state.db.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
+    assert row["full_name"] == "测试用户"
+    assert row["organization"] == "测试机构"
+    assert json.loads(row["interests"]) == ["企业 AI", "合作伙伴"]
+    assert row["purpose"] == "希望了解 MindOS 产品演示"
+    assert row["consent_state"] == "granted"
+
+    # 同 key 同 payload 幂等返回；同 key 不同结构化字段判定冲突
+    assert post(
+        "website-lead-1",
+        fullName="测试用户",
+        organization="测试机构",
+        interests=["企业 AI", "合作伙伴", "企业 AI"],
+    ).json()["leadId"] == lead_id
+    assert post("website-lead-1", fullName="其他姓名", organization="测试机构", interests=["企业 AI"]).status_code == 409
+
+    # 字段校验：关注方向白名单/类型、姓名类型
+    assert post("website-lead-2", interests=["不存在的方向"]).status_code == 400
+    assert post("website-lead-3", interests="企业 AI").status_code == 400
+    assert post("website-lead-4", fullName=123).status_code == 400
+
+    # 旧协议（不带结构化字段）保持兼容
+    legacy = post("website-lead-5", contact="legacy-lead@example.com")
+    assert legacy.status_code == 202
+    legacy_row = app.state.db.execute("SELECT * FROM leads WHERE lead_id = ?", (legacy.json()["leadId"],)).fetchone()
+    assert legacy_row["full_name"] is None and legacy_row["organization"] is None and legacy_row["interests"] is None
+
+    # 管理端线索列表返回结构化字段（供运营跟进）
+    operator_app, operator, _row, _sid = bind_session(settings, "operator")
+    listed = TestClient(operator_app).get("/api/admin/leads", cookies={SESSION_COOKIE: operator}).json()["leads"]
+    item = next(entry for entry in listed if entry["lead_id"] == lead_id)
+    assert item["full_name"] == "测试用户" and item["organization"] == "测试机构"
+    assert item["interests"] == ["企业 AI", "合作伙伴"]
+
+    # 保留期清理同样清除结构化个人字段
+    app.state.db.execute("UPDATE lead_outbox SET state = 'resolved' WHERE lead_id = ?", (lead_id,))
+    app.state.db.execute(
+        "UPDATE leads SET status = 'resolved', retention_expires_at = '2000-01-01T00:00:00Z' WHERE lead_id = ?",
+        (lead_id,),
+    )
+    app.state.db.commit()
+    purged = purge_expired_leads(app.state.db, now=datetime(2026, 1, 1, tzinfo=timezone.utc))
+    assert lead_id in purged["leadIds"]
+    cleaned = app.state.db.execute("SELECT * FROM leads WHERE lead_id = ?", (lead_id,)).fetchone()
+    assert cleaned["contact_encrypted"] == "" and cleaned["purpose"] == ""
+    assert cleaned["full_name"] is None and cleaned["organization"] is None and cleaned["interests"] is None
+
+
 def test_website_v1_theme_tokens_and_public_contract_sources():
     css = CSS_PATH.read_text(encoding="utf-8")
     theme = re.search(r"\.site-shell\.theme-mizhike-blue\s*\{(.*?)\}", css, re.S)
@@ -251,7 +324,7 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     assert 'payload.site.theme !== "mizhike-blue"' in route and "showPublicConsult" in route
     # 官网联系表单按任务包补齐字段（姓名/公司/关注方向/需求说明），默认主题表单不变
     lead_form = (ROOT / "frontend" / "components" / "LeadForm.tsx").read_text(encoding="utf-8")
-    for field in ('name="fullName"', 'name="organization"', 'name="interests"', "WEBSITE_INTERESTS", "composePurpose", 'data-variant={variant}'):
+    for field in ('name="fullName"', 'name="organization"', 'name="interests"', "WEBSITE_INTERESTS", "fullName: String", "organization: String", "interests: data.getAll", 'data-variant={variant}'):
         assert field in lead_form, field
     blocks = (ROOT / "frontend" / "components" / "Blocks.tsx").read_text(encoding="utf-8")
     assert "theme = \"\"" in blocks and "theme?: string" in blocks

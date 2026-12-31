@@ -1,6 +1,6 @@
 # 知习行官方网站 V1.0 · 实施计划与配置操作说明
 
-依据：`docs/website/AUDIT_REPORT.md`。总原则：复用 ai-portal 现有 CMS、发布门禁、线索表单与 Next.js 公共渲染，不新建官网工程、不新增表/迁移、不伪造客户/数据/资产。
+依据：`docs/website/AUDIT_REPORT.md`。总原则：复用 ai-portal 现有 CMS、发布门禁、线索表单与 Next.js 公共渲染，不新建官网工程、不新增表、不伪造客户/数据/资产。线索结构化字段仅通过 `024_portal.sql` 在既有 `leads` 表追加可空列。
 
 ## Phase 0 仓库审查与资产盘点（本轮已完成）
 
@@ -65,7 +65,7 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 ## Phase 4 转化与集成（部分具备，待业务确认）
 
 - `/contact` 表单已有服务端校验与线索受理；官网主题（`mizhike-blue`）已只保留 `LeadForm` 留资表单，教育向 `PublicConsult` 仅在其他主题展示（其他站点行为不变）。
-- 任务包要求的“姓名（必填）/公司机构（选填）/工作邮箱或电话/关注方向（多选）/需求说明/隐私同意”已由 `LeadForm` 的 website 变体采集；因现有线索协议只有 contact + purpose + consent，结构化字段按约定格式合并进 `purpose` 文本（≤500 字）。后续线索协议升级（新增结构化列与迁移）时再改为独立字段，不影响现有 UI。
+- 任务包要求的“姓名（必填）/公司机构（选填）/工作邮箱或电话/关注方向（多选）/需求说明/隐私同意”已由 `LeadForm` 的 website 变体采集；后端 `/api/public/leads` 接受并校验结构化字段 `fullName`/`organization`/`interests`，写入迁移 `024_portal.sql` 为既有 `leads` 表新增的可空列（`full_name`/`organization`/`interests`）；旧协议请求保持兼容。
 - 真实联系方式/商务联系人、隐私同意文案法务版本、CRM/线索外发对接。
 - 产品正式访问 URL 逐项核准后，通过 CMS 配置外链（仅允许白名单 https 域）。
 
@@ -83,5 +83,5 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 - 本地临时数据目录 + Next 生产构建实测：导入发布后 `/`、`/products`、`/products/mindos`、`/products/aicourse`、`/solutions/enterprise-ai`、`/cases`、`/insights`、`/contact`、`/privacy`、`/terms` 返回 200；HTML 含 `theme-mizhike-blue`、`application/ld+json`（Organization/WebSite/BreadcrumbList）、头部“预约演示”、页脚隐私政策/用户协议；旧路由 `/products/ai-course` 返回 404。
 - Playwright（本机 Edge/Chromium headless，真实 Next 生产构建）18 个代表路由（含 2 篇洞察详情）× 5 视口（1440/1024/768/390/360）共 90 次页面检查：0 问题——无横向溢出、每页唯一 H1、无重复 ID、触控目标 ≥44px、无破图、无控制台错误、头部 CTA 为“预约演示”、JSON-LD 类型正确；`/contact` 在官网主题下仅 1 个表单。
 - 元信息核对：`og:locale=zh_CN`、`twitter:card/title/description` 输出正确；`/insights` 三张卡片链接到 3 篇实践方法详情页并进入 sitemap。
-- 联系表单实测（Playwright，390px）：填写姓名/公司/联系方式/2 个关注方向/需求说明/隐私同意并提交，返回“已受理”与撤回凭证；临时库 `leads.purpose` 保存为“姓名：测试用户 / 公司/机构：测试机构 / 关注方向：企业 AI、合作伙伴 / 需求说明：希望了解 MindOS 产品演示”，`consent_state=granted`，页面无横向溢出。
+- 联系表单（自动化 API 测试）：`fullName`/`organization`/`interests` 写入 `leads.full_name`/`organization`/`interests`（JSON 数组），`purpose` 保持原始需求说明；同幂等键同载荷返回同一 leadId、不同载荷 409；未知关注方向/类型错误 400；旧协议无结构化字段仍 202；管理端 `GET /api/admin/leads` 返回结构化字段；`purge_expired_leads` 同时清空联系人、需求说明与结构化字段。旧版浏览器提交“姓名：…”合并文本到 purpose 的兼容路径仍可正常入库（作为普通 purpose 文本）。
 - 未执行：生产部署、真实 DNS/TLS/备案、法务与品牌审批、真实产品素材与案例授权。
