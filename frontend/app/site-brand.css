@@ -96,7 +96,7 @@
 }
 
 @media (max-width: 900px) {
-  .site-hero-motif {
+  .site-shell .site-hero-motif {
     display: none;
   }
 
