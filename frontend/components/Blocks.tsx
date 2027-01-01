@@ -32,7 +32,7 @@ export function Blocks({
       {blocks.map((block, index) => {
         const key = block.id || `${block.type}-${index}`;
         if (block.type === "hero") {
-          return <PublicHero key={key} block={block} media={media} locale={locale} previewMode={previewMode} />;
+          return <PublicHero key={key} block={block} media={media} locale={locale} previewMode={previewMode} theme={theme} />;
         }
         if (CARD_TYPES.includes(block.type)) {
           if (block.type === "product_matrix") return <ProductGrid key={key} block={block} media={media} locale={locale} previewMode={previewMode} />;

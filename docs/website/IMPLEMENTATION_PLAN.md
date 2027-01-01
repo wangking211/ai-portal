@@ -56,6 +56,15 @@ python scripts/apply_website_bundle.py --apply --mode replace --base-published 1
 2. 配置规范域名重定向、TLS 证书、DNS 与 ICP 备案信息（`icp`/`copyright` 在 CMS 站点配置填写真实值）。
 3. 旧路由 301：`content/website-v1/redirects.json` 已配置 14 条 004a → 官网 V1.0 映射（如 `/products/ai-course → /products/aicourse`、`/solutions/k12 → /solutions/education`、`/partners → /contact`）。公开路由仅在新站发布后、旧路由已不在已发布页面且新目标已发布时返回 301；发布前旧页面保持原状。上线前由业务确认映射（`/products/ai-platform`、`/products/skillseekers` 暂导向 `/products`）。
 
+## 2027-01-01 体验优化（已完成）
+
+- 修复官网移动端底部导航死链（原 `/programs`、`/courses`），改为首页/产品/解决方案/预约演示；移动端页头显示「知习行」品牌名。
+- 新增品牌化中文 404 页面（`frontend/app/not-found.tsx`）。
+- 生成 1200×630 默认 OG 分享图并接入全部页面 metadata；`twitter:card=summary_large_image`。
+- 官网主题 Hero 无真实截图时使用官方图形标志作装饰（低透明度、装饰性、移动端隐藏）。
+- 清理产品卡片重复「面向：面向」文案（15 处）。
+- 审计明细与后续建议见 `docs/website/IMPROVEMENT_AUDIT_2027-01-01.md`。
+
 ## Phase 3 内容与案例（类型与门禁已完成，待真实内容）
 
 - **客户案例 `case_study`（已完成）**：复用统一内容信封（无新表），字段含 `title/summary/clientName/industry/challenge/solution/productRefs/outcomes/quote/permissionsStatus/publishedAt/seoTitle/seoDescription`；`permissionsStatus=approved` 才可发布、回滚与公开，公开 payload 不包含授权状态字段；公开 `/cases`（有授权案例发布后由 typed 列表覆盖占位页）、`/cases/<slug>` 与 `/api/public/content/cases[/slug]`；CMS 内容后台新增「客户案例」页签与编辑分区。当前无真实授权案例，`/cases` 仍为典型场景占位页。

@@ -13,16 +13,29 @@ export function PublicHero({
   media,
   locale = "zh-CN",
   previewMode = false,
+  theme = "",
 }: {
   block: Block;
   media?: Record<string, MediaAsset>;
   locale?: string;
   previewMode?: boolean;
+  theme?: string;
 }) {
   const image = approvedImage(block.assetId ? media?.[block.assetId] : undefined);
   const [primary, secondary] = block.actions || [];
+  const officialMotif = !image && theme === "mizhike-blue";
   return (
     <section className={`site-hero${image ? "" : " no-image"}`} data-preview-inert={previewMode ? "true" : undefined}>
+      {officialMotif ? (
+        <img
+          className="site-hero-motif"
+          src="/assets/brand/zhixixing-symbol.svg"
+          alt=""
+          aria-hidden="true"
+          width={420}
+          height={356}
+        />
+      ) : null}
       <div className="site-hero-text">
         {block.kicker ? <span className="site-eyebrow">{block.kicker}</span> : null}
         <h1>{block.title}</h1>

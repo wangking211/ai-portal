@@ -20,6 +20,91 @@
   max-width: 100%;
 }
 
+/* 官网 Hero 品牌图形装饰（使用官方图形资产，不伪造产品截图） */
+.site-shell.theme-mizhike-blue .site-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.site-shell.theme-mizhike-blue .site-hero-text {
+  position: relative;
+  z-index: 1;
+}
+
+.site-shell.theme-mizhike-blue .site-hero.no-image .site-hero-text {
+  max-width: 68%;
+}
+
+.site-hero-motif {
+  position: absolute;
+  right: 5%;
+  top: 50%;
+  width: min(34%, 400px);
+  height: auto;
+  transform: translateY(-50%);
+  opacity: 0.5;
+  pointer-events: none;
+  filter: drop-shadow(0 20px 44px rgba(3, 20, 60, 0.28));
+}
+
+/* 品牌化 404 页面 */
+.not-found-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--p-bg, #f3f8ff);
+}
+
+.not-found-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.not-found-main h1 {
+  margin: 12px 0 16px;
+  font-size: clamp(28px, 4vw, 40px);
+  color: var(--mizhike-text, #102b59);
+}
+
+.not-found-main p {
+  max-width: 46ch;
+  margin: 0 auto 24px;
+  color: var(--mizhike-body, #334155);
+  line-height: 1.8;
+}
+
+.not-found-code {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--mizhike-primary, #0b5bff) !important;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.site-brand-mobile-name {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .site-hero-motif {
+    display: none;
+  }
+
+  .site-shell.theme-mizhike-blue .site-hero.no-image .site-hero-text {
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .site-shell .site-brand-logo-wide {
     display: none;
@@ -27,6 +112,15 @@
 
   .site-shell .site-brand-logo-mark {
     display: block;
+  }
+
+  .site-brand-mobile-name {
+    display: inline;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: var(--navy, #102b59);
   }
 
   .site-footer .site-footer-logo {

@@ -423,3 +423,22 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     assert "<svg" in icon and "#0B5BFF" in icon and "zhixixing-app-icon" not in icon
     assert hashlib.sha256((ROOT / "frontend" / "app" / "icon.svg").read_bytes()).hexdigest() == expected_hashes["zhixixing-app-icon.svg"]
     assert (ROOT / "docs" / "website" / "brand" / "README.md").is_file()
+    # 官网移动端快捷导航必须来自官网已发布路由（不能沿用教育站 /programs、/courses）
+    assert "officialMobileNav" in chrome and 'path: "/products"' in chrome and 'label: "预约演示"' in chrome
+    assert "site-brand-mobile-name" in chrome and 'officialBrand' in chrome
+    # Hero 品牌装饰图形（官方 symbol，仅在无图片的官网主题显示）
+    hero_src = (ROOT / "frontend" / "components" / "public" / "PublicHero.tsx").read_text(encoding="utf-8")
+    blocks_src = (ROOT / "frontend" / "components" / "Blocks.tsx").read_text(encoding="utf-8")
+    assert "site-hero-motif" in hero_src and "zhixixing-symbol.svg" in hero_src and "officialMotif" in hero_src
+    assert "theme={theme}" in blocks_src and "theme?: string" in blocks_src
+    # 默认 OG 分享图与摘要卡片
+    og_png = ROOT / "frontend" / "public" / "assets" / "brand" / "og-default.png"
+    assert og_png.is_file() and og_png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and og_png.stat().st_size > 10000
+    assert "og-default.png" in home and "og-default.png" in route and "summary_large_image" in home and "summary_large_image" in route
+    # 品牌化 404 页面
+    not_found = (ROOT / "frontend" / "app" / "not-found.tsx").read_text(encoding="utf-8")
+    assert "页面未找到" in not_found and 'href="/"' in not_found and 'href="/products"' in not_found and 'href="/contact"' in not_found
+    assert "not-found-main" in brand_css
+    # 内容卡片去除重复“面向：面向”
+    raw_bundle = BUNDLE_PATH.read_text(encoding="utf-8")
+    assert '"面向：面向' not in raw_bundle

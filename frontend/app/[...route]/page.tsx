@@ -35,6 +35,8 @@ export async function generateMetadata({
   if (!payload) return { title: "未找到" };
   const page = payload.page;
   const isProduction = payload.robots === "index,follow";
+  const rootUrl = payload.languages?.[payload.locale] || payload.canonical;
+  const ogImage = `${rootUrl.replace(/\/$/, "")}/assets/brand/og-default.png`;
   return {
     title: page.seo.title,
     description: page.seo.description,
@@ -46,11 +48,13 @@ export async function generateMetadata({
       siteName: payload.site.brand,
       locale: ogLocale(payload.locale),
       type: "website",
+      images: [{ url: ogImage, width: 1200, height: 630, alt: page.seo.title }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: page.seo.title,
       description: page.seo.description,
+      images: [ogImage],
     },
     robots: isProduction ? { index: true, follow: true } : { index: false, follow: false },
   };

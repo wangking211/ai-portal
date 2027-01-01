@@ -40,8 +40,16 @@ export function SiteChrome({
   const primaryNav = site.navigation.find((item) => item.path === "/contact");
   const menuNav = site.navigation.filter((item) => item.path !== "/contact");
   const primaryCta = primaryNav || { label: "咨询", path: "/contact" };
-  const mobileNav =
-    site.mobileNav && site.mobileNav.length
+  // 官网主题的移动端快捷入口必须来自已发布的官网导航，避免沿用教育站的 /programs、/courses。
+  const officialMobileNav = [
+    { label: "首页", path: "/" },
+    { label: "产品", path: "/products" },
+    { label: "解决方案", path: "/solutions" },
+    { label: "预约演示", path: "/contact" },
+  ].filter((item) => site.navigation.some((navItem) => navItem.path === item.path));
+  const mobileNav = officialBrand
+    ? officialMobileNav
+    : site.mobileNav && site.mobileNav.length
       ? site.mobileNav
       : [
           { label: "首页", path: "/" },
@@ -82,6 +90,7 @@ export function SiteChrome({
                   width={42}
                   height={36}
                 />
+                <span className="site-brand-mobile-name" aria-hidden="true">{site.brand}</span>
               </>
             ) : (
               <>
