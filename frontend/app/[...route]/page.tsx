@@ -6,7 +6,7 @@ import { TypedContent } from "@/components/public/TypedContent";
 import { SiteChrome } from "@/components/SiteChrome";
 import { fetchPublicPage, fetchPublicSite } from "@/lib/api";
 import { localeHref } from "@/lib/localeHref";
-import { buildStructuredData, faqsFromBlocks, ogLocale, serializeJsonLd } from "@/lib/structuredData";
+import { buildStructuredData, faqsFromBlocks, ogImagePath, ogLocale, serializeJsonLd } from "@/lib/structuredData";
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next", "works", "u", "org", "market"]);
@@ -36,7 +36,7 @@ export async function generateMetadata({
   const page = payload.page;
   const isProduction = payload.robots === "index,follow";
   const rootUrl = payload.languages?.[payload.locale] || payload.canonical;
-  const ogImage = `${rootUrl.replace(/\/$/, "")}/assets/brand/og-default.png`;
+  const ogImage = `${rootUrl.replace(/\/$/, "")}${ogImagePath(path)}`;
   return {
     title: page.seo.title,
     description: page.seo.description,

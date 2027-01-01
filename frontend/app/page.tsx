@@ -4,7 +4,7 @@ import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
 import { TalentDirectory } from "@/components/public/TalentDirectory";
 import { fetchPublicPage, fetchPublicSite, fetchTalentDirectory } from "@/lib/api";
-import { buildStructuredData, faqsFromBlocks, ogLocale, serializeJsonLd } from "@/lib/structuredData";
+import { buildStructuredData, faqsFromBlocks, ogImagePath, ogLocale, serializeJsonLd } from "@/lib/structuredData";
 
 export async function generateMetadata({
   searchParams,
@@ -17,7 +17,7 @@ export async function generateMetadata({
   const page = payload.page;
   const isProduction = payload.robots === "index,follow";
   const rootUrl = payload.languages?.[payload.locale] || payload.canonical;
-  const ogImage = `${rootUrl.replace(/\/$/, "")}/assets/brand/og-default.png`;
+  const ogImage = `${rootUrl.replace(/\/$/, "")}${ogImagePath("/")}`;
   return {
     title: page.seo.title,
     description: page.seo.description,

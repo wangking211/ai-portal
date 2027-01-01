@@ -112,6 +112,14 @@ export function buildStructuredData(input: {
   return graph;
 }
 
+/** Per-page OG image path (home uses the default PNG; other CMS routes use generated JPEGs). */
+export function ogImagePath(path: string): string {
+  if (!path || path === "/") return "/assets/brand/og-default.png";
+  const slug = path.replace(/^\/+|\/+$/g, "").replaceAll("/", "-");
+  if (!/^[a-z0-9-]+$/.test(slug)) return "/assets/brand/og-default.png";
+  return `/assets/brand/og/${slug}.jpg`;
+}
+
 /** Open Graph expects language_TERRITORY (e.g. zh_CN), not BCP 47 (zh-CN). */
 export function ogLocale(locale: string): string {
   return locale === "en-US" ? "en_US" : "zh_CN";

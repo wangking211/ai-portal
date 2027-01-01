@@ -448,7 +448,21 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     # 默认 OG 分享图与摘要卡片
     og_png = ROOT / "frontend" / "public" / "assets" / "brand" / "og-default.png"
     assert og_png.is_file() and og_png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and og_png.stat().st_size > 10000
-    assert "og-default.png" in home and "og-default.png" in route and "summary_large_image" in home and "summary_large_image" in route
+    assert "ogImagePath" in helper and "ogImagePath(\"/\")" in home and "ogImagePath(path)" in route
+    assert "summary_large_image" in home and "summary_large_image" in route
+    # 每个非首页路由都有独立 OG JPEG（首页用 og-default.png）
+    og_dir = ROOT / "frontend" / "public" / "assets" / "brand" / "og"
+    bundle_pages = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))["sites"][0]["pages"]
+    assert len(bundle_pages) == 30
+    for route in bundle_pages:
+        if route == "/":
+            continue
+        slug = route.strip("/").replace("/", "-")
+        jpg = og_dir / f"{slug}.jpg"
+        assert jpg.is_file(), slug
+        raw_jpg = jpg.read_bytes()
+        assert raw_jpg[:2] == b"\xff\xd8" and len(raw_jpg) > 8000, slug
+    assert (ROOT / "scripts" / "generate_og_images.mjs").is_file()
     # 品牌化 404 页面
     not_found = (ROOT / "frontend" / "app" / "not-found.tsx").read_text(encoding="utf-8")
     assert "页面未找到" in not_found and 'href="/"' in not_found and 'href="/products"' in not_found and 'href="/contact"' in not_found
