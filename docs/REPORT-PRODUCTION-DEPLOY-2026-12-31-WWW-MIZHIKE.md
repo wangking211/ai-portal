@@ -127,6 +127,19 @@
 - `ai-portal-web` 在 `ai-portal-api` 停止后随之停止，已重新启动；三服务 active。
 - 公网验证：`/privacy` 200（47,384 bytes）、`/terms` 200（45,001 bytes），均含生效日期与运营主体、且不再含“法务审核”字样；`/contact` 同步更新。
 
+## 追加部署：体验/美观优化（2027-01-01 11:17–11:20 CST）
+
+- 审计与建议清单：`docs/website/IMPROVEMENT_AUDIT_2027-01-01.md`（已随 `161d434` 提交）。
+- 修复/优化内容：
+  - 移动端底部导航改为「首页 / 产品 / 解决方案 / 预约演示」（修复 `/programs`、`/courses` 404）；移动端页头增加「知习行」品牌名；
+  - 新增品牌化中文 404 页面（`frontend/app/not-found.tsx`）；
+  - 生成 1200×630 默认 OG 分享图 `public/assets/brand/og-default.png` 并接入全部页面 `og:image` / `twitter:image`（`summary_large_image`）；
+  - 官网主题无图 Hero 使用官方 symbol 作右侧装饰（低透明度，≤900px 隐藏；`3a45dca` 修正选择器优先级后移动端确实隐藏）；
+  - 清理产品卡片 15 处「面向：面向」重复文案。
+- 生产发布：bundle 应用为 revision 7（仅 `/`、`/products` 文案变更，`publish_issues=[]`）；前端两次重建（`161d434` → `BUILD_ID=rNS32Cy7M8DmJHjvynrDk`；`3a45dca` → `BUILD_ID=69QD7YyMcllto7OsSsARC`），三服务 active。
+- 备份：`/opt/ai-portal-backups/predeploy-ux-20270101-111711/`、`/opt/ai-portal-backups/predeploy-css-20270101-112027/`。
+- 公网验证：`og:image=https://www.mizhike.com/assets/brand/og-default.png`（PNG 200）；`/programs`、`/courses`、随机不存在路径返回 404 且显示中文品牌 404；移动端底部导航四项均有效；桌面 Hero 显示品牌图形装饰；390px 视口 `.site-hero-motif` computed display=none；产品页不再含「面向：面向」。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
