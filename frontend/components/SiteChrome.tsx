@@ -20,6 +20,19 @@ function isActive(path: string, currentPath: string): boolean {
   return currentPath === path || currentPath.startsWith(`${path.replace(/\/$/, "")}/`);
 }
 
+const OFFICIAL_FOOTER_PRODUCTS = [
+  { label: "MindOS", path: "/products/mindos" },
+  { label: "Reading Intelligence", path: "/products/reading-intelligence" },
+  { label: "DeepTutor", path: "/products/deeptutor" },
+  { label: "AICourse", path: "/products/aicourse" },
+  { label: "Assessment", path: "/products/assessment" },
+  { label: "AITalent", path: "/products/aitalent" },
+  { label: "Career Platform", path: "/products/career-platform" },
+  { label: "Content Intelligence", path: "/products/content-intelligence" },
+  { label: "Device Control", path: "/products/device-control" },
+  { label: "ROBOT", path: "/products/robot" },
+];
+
 export function SiteChrome({
   site,
   currentPath = "/",
@@ -166,6 +179,18 @@ export function SiteChrome({
             <p>{site.icp || "备案信息待配置"} · {site.copyright || `© ${new Date().getFullYear()} ${site.brand}`}</p>
           </div>
         </div>
+        {officialBrand ? (
+          <div className="site-wrap site-footer-products" aria-label="产品入口">
+            <span className="site-footer-products-title">产品</span>
+            <nav className="site-footer-product-links" aria-label="产品入口链接">
+              {OFFICIAL_FOOTER_PRODUCTS.map((item) => (
+                <PublicLink key={item.path} href={item.path} locale={locale} previewMode={previewMode}>
+                  {item.label}
+                </PublicLink>
+              ))}
+            </nav>
+          </div>
+        ) : null}
       </footer>
     </div>
   );

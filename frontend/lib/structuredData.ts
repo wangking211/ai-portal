@@ -1,9 +1,33 @@
 /**
  * JSON-LD builders for public marketing pages.
- * Organization + WebSite on the home page; BreadcrumbList on inner pages.
+ * Organization + WebSite on the home page; BreadcrumbList on inner pages;
+ * FAQPage from visible FAQ blocks; Article/Product for detail pages.
  * Pure functions so the contract can be reviewed without a browser.
  */
 export type BreadcrumbItem = { name: string; url: string };
+export type StructuredFaq = { question: string; answer: string };
+export type StructuredArticle = { headline: string; description: string; section?: string };
+export type StructuredProduct = { name: string; description: string; category?: string };
+
+type FaqSourceBlock = {
+  type?: string;
+  title?: string;
+  items?: { title?: string; name?: string; body?: string; summary?: string }[];
+};
+
+/** Collect visible FAQ entries (feature_list titled 常见问题) from CMS page blocks. */
+export function faqsFromBlocks(blocks: FaqSourceBlock[] | undefined): StructuredFaq[] {
+  const faqs: StructuredFaq[] = [];
+  for (const block of blocks || []) {
+    if (block.type !== "feature_list" || !String(block.title || "").includes("常见问题")) continue;
+    for (const item of block.items || []) {
+      const question = String(item.title || item.name || "").trim();
+      const answer = String(item.body || item.summary || "").trim();
+      if (question && answer) faqs.push({ question, answer });
+    }
+  }
+  return faqs;
+}
 
 export function buildStructuredData(input: {
   brand: string;
@@ -12,16 +36,20 @@ export function buildStructuredData(input: {
   locale: string;
   path: string;
   crumbs: BreadcrumbItem[];
+  faqs?: StructuredFaq[];
+  article?: StructuredArticle;
+  product?: StructuredProduct;
 }): Record<string, unknown>[] {
-  const { brand, canonical, rootUrl, locale, path, crumbs } = input;
+  const { brand, canonical, rootUrl, locale, path, crumbs, faqs = [], article, product } = input;
   const orgId = `${rootUrl}#organization`;
+  const root = rootUrl.replace(/\/$/, "");
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": orgId,
     name: brand,
     url: rootUrl,
-    logo: `${rootUrl.replace(/\/$/, "")}/assets/brand/zhixixing-app-icon.svg`,
+    logo: `${root}/assets/brand/zhixixing-app-icon-512.png`,
   };
   const graph: Record<string, unknown>[] = [organization];
   if (path === "/") {
@@ -44,6 +72,41 @@ export function buildStructuredData(input: {
         name: crumb.name,
         item: index === crumbs.length - 1 ? canonical : crumb.url,
       })),
+    });
+  }
+  if (faqs.length) {
+    graph.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: { "@type": "Answer", text: faq.answer },
+      })),
+    });
+  }
+  if (article && /^\/insights\/[^/]+$/.test(path)) {
+    graph.push({
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: article.headline,
+      description: article.description,
+      articleSection: article.section,
+      inLanguage: locale,
+      mainEntityOfPage: canonical,
+      author: { "@type": "Organization", name: brand, url: rootUrl },
+      publisher: { "@id": orgId },
+    });
+  }
+  if (product && /^\/products\/[^/]+$/.test(path)) {
+    graph.push({
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description: product.description,
+      category: product.category,
+      brand: { "@type": "Brand", name: brand },
+      url: canonical,
     });
   }
   return graph;

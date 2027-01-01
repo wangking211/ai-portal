@@ -417,7 +417,21 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     for rel in ("frontend/components/public/ContentCards.tsx", "frontend/components/public/CatalogDirectory.tsx"):
         source = (ROOT / rel).read_text(encoding="utf-8")
         assert "cjkChars" in source and "\\u3400-\\u9fff" in source
-    assert "logo:" in helper and "/assets/brand/zhixixing-app-icon.svg" in helper
+    assert "logo:" in helper and "/assets/brand/zhixixing-app-icon-512.png" in helper
+    # 结构化数据：FAQPage / Article / Product
+    for token in ('"@type": "FAQPage"', '"@type": "Question"', '"@type": "Article"', '"@type": "Product"', "faqsFromBlocks"):
+        assert token in helper, token
+    assert "faqsFromBlocks(payload.page.blocks)" in home and "faqsFromBlocks(pageBlocks)" in route
+    assert "article," in route and "product," in route and "/^\\/insights\\/[^/]+$/" in route and "/^\\/products\\/[^/]+$/" in route
+    icon512 = ROOT / "frontend" / "public" / "assets" / "brand" / "zhixixing-app-icon-512.png"
+    apple_icon = ROOT / "frontend" / "app" / "apple-icon.png"
+    for png in (icon512, apple_icon):
+        assert png.is_file() and png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and png.stat().st_size > 3000
+    # 页脚产品入口与桌面 5 卡平衡布局/悬浮反馈
+    assert "OFFICIAL_FOOTER_PRODUCTS" in chrome and "site-footer-products" in chrome and 'path: "/products/robot"' in chrome
+    assert "site-footer-products" in brand_css and "site-footer-product-links" in brand_css
+    assert ":has(> :nth-child(5):last-child)" in brand_css
+    assert "translateY(-3px)" in brand_css
     # 站点图标已替换为资产包中的应用图标
     icon = (ROOT / "frontend" / "app" / "icon.svg").read_text(encoding="utf-8")
     assert "<svg" in icon and "#0B5BFF" in icon and "zhixixing-app-icon" not in icon

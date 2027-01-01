@@ -4,7 +4,7 @@ import { Blocks } from "@/components/Blocks";
 import { SiteChrome } from "@/components/SiteChrome";
 import { TalentDirectory } from "@/components/public/TalentDirectory";
 import { fetchPublicPage, fetchPublicSite, fetchTalentDirectory } from "@/lib/api";
-import { buildStructuredData, ogLocale, serializeJsonLd } from "@/lib/structuredData";
+import { buildStructuredData, faqsFromBlocks, ogLocale, serializeJsonLd } from "@/lib/structuredData";
 
 export async function generateMetadata({
   searchParams,
@@ -57,6 +57,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     locale: payload.locale,
     path: "/",
     crumbs: [],
+    faqs: faqsFromBlocks(payload.page.blocks),
   });
   const siteIndex = await fetchPublicSite(payload.locale);
   const footerLinks = [

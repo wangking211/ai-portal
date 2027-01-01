@@ -95,6 +95,89 @@
   display: none;
 }
 
+/* 页脚产品入口（仅官网主题） */
+.site-footer-products {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+}
+
+.site-footer-products-title {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.site-footer-product-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.site-footer-product-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #c7d7ec;
+  text-decoration: none;
+}
+
+.site-footer-product-links a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* 首页 5 个重点产品在桌面端居中排列（3 + 2 平衡布局） */
+@media (min-width: 1024px) {
+  .site-shell.theme-mizhike-blue .site-cards.variant-featured:has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .site-shell.theme-mizhike-blue .site-cards.variant-featured:has(> :nth-child(5):last-child) > * {
+    grid-column: span 2;
+  }
+
+  .site-shell.theme-mizhike-blue .site-cards.variant-featured:has(> :nth-child(5):last-child) > :nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}
+
+/* 卡片轻量悬浮反馈与品牌化时间线箭头 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .site-shell.theme-mizhike-blue .site-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .site-shell.theme-mizhike-blue a.site-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(16, 43, 89, 0.12);
+    border-color: #b9cdf3;
+  }
+}
+
+.site-shell.theme-mizhike-blue .site-steps.is-timeline .site-step {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  .site-shell.theme-mizhike-blue .site-steps.is-timeline .site-step:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    top: 22px;
+    right: -14px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--mizhike-primary, #0b5bff);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 900px) {
   .site-shell .site-hero-motif {
     display: none;

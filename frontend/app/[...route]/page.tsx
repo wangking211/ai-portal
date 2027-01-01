@@ -6,7 +6,7 @@ import { TypedContent } from "@/components/public/TypedContent";
 import { SiteChrome } from "@/components/SiteChrome";
 import { fetchPublicPage, fetchPublicSite } from "@/lib/api";
 import { localeHref } from "@/lib/localeHref";
-import { buildStructuredData, ogLocale, serializeJsonLd } from "@/lib/structuredData";
+import { buildStructuredData, faqsFromBlocks, ogLocale, serializeJsonLd } from "@/lib/structuredData";
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED = new Set(["api", "auth", "admin", "workspace", "rp", "preview", "static", "_next", "works", "u", "org", "market"]);
@@ -76,6 +76,16 @@ export default async function PublicRoute({
   const page = payload.page;
   const pageTitle = page.seo.title.split("｜")[0];
   const rootUrl = payload.languages?.[payload.locale] || payload.canonical;
+  const pageBlocks = page.blocks || [];
+  const heroBlock = pageBlocks.find((block) => block.type === "hero");
+  const category = heroBlock?.kicker ? heroBlock.kicker.split("·")[0].trim() : undefined;
+  const article =
+    /^\/insights\/[^/]+$/.test(path) && path !== "/insights"
+      ? { headline: heroBlock?.title || pageTitle, description: page.seo.description, section: category }
+      : undefined;
+  const product = /^\/products\/[^/]+$/.test(path)
+    ? { name: heroBlock?.title || pageTitle, description: page.seo.description, category }
+    : undefined;
   const structuredData = buildStructuredData({
     brand: payload.site.brand,
     canonical: payload.canonical,
@@ -86,6 +96,9 @@ export default async function PublicRoute({
       { name: "首页", url: rootUrl },
       { name: pageTitle, url: payload.canonical },
     ],
+    faqs: faqsFromBlocks(pageBlocks),
+    article,
+    product,
   });
   // Footer legal links are only rendered when the published site actually contains those routes.
   const siteIndex = await fetchPublicSite(payload.locale);
