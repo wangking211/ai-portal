@@ -65,9 +65,7 @@
 - 既有：`tests/test_006a_showcase.py`、`tests/test_innovation_ap01.py`、`tests/test_005.py`、`tests/test_006b01r3a_b02b1.py`、`tests/test_006b01r3a_b02b2b1.py`、`tests/test_r406_growth.py`。
 - 新增：`tests/test_r406a_works_center.py`；验收矩阵：`tests/acceptance-006b02-r4-06a.csv`。
 
-## 5. ?????2027-01-01?
+## 5. 后续更新（2027-01-01）
 
-- `wangking211/ai-course` ??????????? showcase ??????? `f769913`?`HomeworkSubmission` ????????? revision/digest?`ShowcasePurposeGrant` additive ???`/internal/innovation/v1/eligible` ? `/internal/innovation/v1/publishable-projection`??? grant/revoke API?audience-bound ?? token ? adult/IdentityLink/teacher-review fail closed????? PG16 ????????? Portal ???? 1.3 ? `ai-course/docs/architecture/SHOWCASE_SOURCE_CONTRACT.md`?
-- ????? Portal `HttpShowcaseSource` ? loopback HTTP ?? route handler??? PG16?? eligible?????????????????? Next ??/staging ? JOINT-01 ? AICourse ?? grant UI/?????? UI ?????? Gate ?????
-
-- `ai-course` ?? `6026893` ???? grant ?? UI?`/user?tab=showcase-grants`?`GET /api/showcase/works`??????????????/?? `public_showcase` ????????? UI ??? Next staging JOINT-01 ?????
+- `wangking211/ai-course` 已按本基线缺口实现 showcase 源端适配，提交 `f769913`：`HomeworkSubmission` 批改快照派生不可变 revision/digest、`ShowcasePurposeGrant` additive 迁移、`/internal/innovation/v1/eligible` 与 `/internal/innovation/v1/publishable-projection`、作者 grant/revoke API、audience-bound 服务 token 与 adult/IdentityLink/teacher-review fail closed；真实隔离 PG16 集成测试通过。后续提交 `6026893` 增加作者端「作品授权」UI（`/user?tab=showcase-grants`、`GET /api/showcase/works`），提交 `2f08785` 增加 UI 组件交互测试（mocked fetch，2 tests）。详见 Portal 实现报告 1.3 与 `ai-course/docs/architecture/SHOWCASE_SOURCE_CONTRACT.md`。
+- 已完成 Portal `HttpShowcaseSource` 经 loopback HTTP 真实 route handler（隔离 PG16）的 eligible→发布→公开读取→撤权隐藏闭环；完整 Next 构建/staging 的 JOINT-01、团队逐人授权 UI、其他 purpose UI、预览媒体/公开主页绑定与作者授权 UI 真实浏览器 E2E 仍未做，真实 Gate 仍未通过。
