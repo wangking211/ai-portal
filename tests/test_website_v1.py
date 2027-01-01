@@ -46,7 +46,7 @@ INSIGHT_ROUTES = [
     "/insights/assessment-to-action",
     "/insights/content-workflow-human-review",
 ]
-BASE_ROUTES = ["/", "/about", "/products", "/solutions", "/industries", "/cases", "/insights", "/contact", "/privacy", "/terms"]
+BASE_ROUTES = ["/", "/about", "/products", "/solutions", "/industries", "/cases", "/insights", "/contact", "/downloads", "/privacy", "/terms"]
 NAV_LABELS = ["首页", "产品", "解决方案", "行业应用", "客户案例", "新闻洞察", "关于我们", "预约演示"]
 
 
@@ -80,7 +80,7 @@ def test_website_v1_bundle_matches_task_pack_scope():
     assert [item["label"] for item in site["navigation"]] == NAV_LABELS
     pages = site["pages"]
     assert set(pages) == set(BASE_ROUTES + PRODUCT_ROUTES + SOLUTION_ROUTES + INSIGHT_ROUTES)
-    assert len(pages) == 30
+    assert len(pages) == 31
     # 首页主文案与主 CTA 按任务包落地
     home_blocks = pages["/"]["blocks"]
     hero = home_blocks[0]
@@ -160,7 +160,7 @@ def test_website_v1_import_submit_publish_and_public_render(settings):
     assert imported.status_code == 200, imported.text
     body = imported.json()
     assert body["state"] == "draft"
-    assert body["summary"]["pages"] == 30
+    assert body["summary"]["pages"] == 31
     assert body["diff"]["removed"], "replace mode should list legacy 004a routes as removed"
     draft = client.get("/api/admin/sites/corporate/revisions", cookies={SESSION_COOKIE: editor}).json()["draft"]
     assert draft["theme"] == "mizhike-blue"
@@ -193,7 +193,7 @@ def test_website_v1_import_submit_publish_and_public_render(settings):
     assert published.status_code == 200, published.text
     public_site = reviewer_client.get("/api/public/site", headers={"Host": "www.example.test"}).json()
     assert public_site["theme"] == "mizhike-blue"
-    assert len(public_site["pages"]) == 30
+    assert len(public_site["pages"]) == 31
     home = reviewer_client.get("/api/public/pages", params={"route": "/"}, headers={"Host": "www.example.test"}).json()
     assert home["page"]["blocks"][0]["title"] == "让 AI 连接知识、学习、人才与业务"
     for route in ("/products/mindos", "/solutions/commerce", "/privacy", "/terms", "/industries", "/cases", "/insights", *INSIGHT_ROUTES):
@@ -238,7 +238,7 @@ def test_website_v1_config_module_dry_run_and_apply(settings):
     conn = app.state.db.raw
     dry = apply_website_bundle(conn, bundle, site_id="corporate", locale="zh-CN", mode="replace", dry_run=True)
     assert dry["ok"] and dry["dryRun"]
-    assert dry["summary"]["pages"] == 30 and dry["summary"]["navigation"] == 8
+    assert dry["summary"]["pages"] == 31 and dry["summary"]["navigation"] == 8
     applied = apply_website_bundle(
         conn,
         bundle,
@@ -250,7 +250,7 @@ def test_website_v1_config_module_dry_run_and_apply(settings):
     )
     assert applied["ok"] and applied["revision"] >= 2 and applied["editVersion"] >= 1
     draft = app.state.store.draft_site("corporate", "zh-CN")
-    assert draft is not None and len(draft["pages"]) == 30
+    assert draft is not None and len(draft["pages"]) == 31
     assert draft["theme"] == "mizhike-blue"
     # 应用后仍未发布：公开站点保持 rev1
     public_before = app.state.store.published_site("corporate", "zh-CN")
@@ -453,7 +453,7 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     # 每个非首页路由都有独立 OG JPEG（首页用 og-default.png）
     og_dir = ROOT / "frontend" / "public" / "assets" / "brand" / "og"
     bundle_pages = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))["sites"][0]["pages"]
-    assert len(bundle_pages) == 30
+    assert len(bundle_pages) == 31
     for route in bundle_pages:
         if route == "/":
             continue
@@ -477,6 +477,24 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     assert ".site-glyph" in brand_css and "site-glyph svg" in brand_css
     lead_css = (ROOT / "frontend" / "app" / "lead-form.css").read_text(encoding="utf-8")
     assert '.lead[data-variant="website"] .btn' in lead_css and "#0b5bff" in lead_css.lower()
+
+    # 站内搜索、资料下载、解决方案架构图、键盘焦点样式
+    search = (ROOT / "frontend" / "app" / "search" / "page.tsx").read_text(encoding="utf-8")
+    for token in ("searchPages", "站内搜索", "method=\"get\"", "action=\"/search\"", "找到", "site-search-results"):
+        assert token in search or token.replace("\\", "") in search, token
+    assert 'href="/search"' in chrome and "site-search-link" in chrome and "tabIndex={-1}" in chrome
+    assert ".site-search-row" in brand_css and ".site-search-link" in brand_css
+    route_src = (ROOT / "frontend" / "app" / "[...route]" / "page.tsx").read_text(encoding="utf-8")
+    assert "/downloads" in (ROOT / "frontend" / "app" / "page.tsx").read_text(encoding="utf-8")
+    assert "/downloads" in route_src
+    blueprint = (ROOT / "frontend" / "components" / "public" / "SolutionBlueprint.tsx").read_text(encoding="utf-8")
+    for token in ("education", "enterprise-learning", "enterprise-ai", "knowledge-intelligence", "commerce", "方案架构示意", "非具体项目交付图"):
+        assert token in blueprint, token
+    blocks_now = (ROOT / "frontend" / "components" / "Blocks.tsx").read_text(encoding="utf-8")
+    assert "SolutionBlueprint" in blocks_now and "theme === \"mizhike-blue\"" in blocks_now and "path?: string" in blocks_now
+    assert "path={path}" in route_src
+    assert ".blueprint-layers" in brand_css and ".blueprint-layer" in brand_css
+    assert ".site-shell a:focus-visible" in brand_css and "outline-color: #ffffff" in brand_css
     # 内容卡片去除重复“面向：面向”
     raw_bundle = BUNDLE_PATH.read_text(encoding="utf-8")
     assert '"面向：面向' not in raw_bundle

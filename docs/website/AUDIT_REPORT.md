@@ -46,7 +46,7 @@
 
 | 文件 | 改进 |
 |---|---|
-| `content/website-v1/bundle.json` | 官网 V1.0 CMS v2 草稿配置包：`corporate` 站点、`theme: mizhike-blue`、`proposedDomain: mizhike.com`、8 项导航、30 页（首页/关于/产品中心/10 产品详情/解决方案总览/5 方案详情/行业应用/客户案例/新闻洞察/5 篇实践方法详情/联系我们/隐私政策/用户协议）、230 个区块（含隐私政策与用户协议各 14 个区块的 V1.0 正式文案），全部通过严格 schema 校验；2027-01-01 内容扩充：首页新增「为什么选择知习行」「合作与交付路径」「常见问题」，10 个产品页新增 FAQ，5 个方案页新增「典型应用场景」与 FAQ，产品中心/解决方案总览/行业应用/关于我们/客户案例/联系我们补充选型、落地要点、合作方式、授权流程与咨询说明，洞察新增 2 篇并补充自查清单与 FAQ |
+| `content/website-v1/bundle.json` | 官网 V1.0 CMS v2 草稿配置包：`corporate` 站点、`theme: mizhike-blue`、`proposedDomain: mizhike.com`、8 项导航、31 页（首页/关于/产品中心/10 产品详情/解决方案总览/5 方案详情/行业应用/客户案例/新闻洞察/5 篇实践方法详情/联系我们/资料下载/隐私政策/用户协议）、234 个区块（含隐私政策与用户协议各 14 个区块的 V1.0 正式文案），全部通过严格 schema 校验；2027-01-01 内容扩充：首页新增「为什么选择知习行」「合作与交付路径」「常见问题」，10 个产品页新增 FAQ，5 个方案页新增「典型应用场景」与 FAQ，产品中心/解决方案总览/行业应用/关于我们/客户案例/联系我们补充选型、落地要点、合作方式、授权流程与咨询说明，洞察新增 2 篇并补充自查清单与 FAQ |
 | `frontend/app/globals.css` | 新增 `.site-shell.theme-mizhike-blue`：任务包全部品牌色 token（CSS 变量），Hero 渐变、主按钮、eyebrow 适配；不改全局 admin/workspace 样式 |
 | `frontend/components/CmsEditor.tsx` | 主题下拉新增 `mizhike-blue` 及现有 8 个 talent 主题，CMS 可正确回显/切换 |
 | `frontend/components/SiteChrome.tsx` | 头部主 CTA 由“指向 `/contact` 的导航项”驱动（无配置时回退“咨询”）；页脚支持按已发布路由渲染隐私政策/用户协议链接 |

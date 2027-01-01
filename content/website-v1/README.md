@@ -5,7 +5,7 @@
 
 ## 包含内容
 
-- `bundle.json`：符合 `portal.cms/v2` 严格 schema 的 CMS 草稿导入包（单站点 `corporate`，30 页、230 区块；含产品/方案/洞察常见问题、自查清单、交付路径与行业落地要点等；`/privacy` 与 `/terms` 已替换为 V1.0 正式文案：2027-01-01 生效，载明运营主体广州市知习行信息科技有限公司与官网「联系我们」联系渠道）。
+- `bundle.json`：符合 `portal.cms/v2` 严格 schema 的 CMS 草稿导入包（单站点 `corporate`，31 页、234 区块；含 `/downloads` 资料获取页、产品/方案/洞察常见问题、自查清单、交付路径与行业落地要点等；`/privacy` 与 `/terms` 已替换为 V1.0 正式文案：2027-01-01 生效，载明运营主体广州市知习行信息科技有限公司与官网「联系我们」联系渠道）。
   - 主题：`mizhike-blue`（`frontend/app/globals.css` 中的 `.site-shell.theme-mizhike-blue`）。
   - 导航：首页 / 产品 / 解决方案 / 行业应用 / 客户案例 / 新闻洞察 / 关于我们 / 预约演示（`/contact`，显示为头部主按钮）。
   - 路由：首页、`/about`、`/products`、10 个 `/products/<slug>`、`/solutions`、5 个 `/solutions/<slug>`、`/industries`、`/cases`、`/insights`、3 个 `/insights/<slug>` 实践方法详情、`/contact`、`/privacy`、`/terms`。

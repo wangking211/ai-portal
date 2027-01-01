@@ -103,6 +103,7 @@ export default async function PublicRoute({
   // Footer legal links are only rendered when the published site actually contains those routes.
   const siteIndex = await fetchPublicSite(payload.locale);
   const footerLinks = [
+    { label: "资料下载", path: "/downloads" },
     { label: "隐私政策", path: "/privacy" },
     { label: "用户协议", path: "/terms" },
   ].filter((item) => Boolean(siteIndex?.pages && item.path in siteIndex.pages));
@@ -129,7 +130,7 @@ export default async function PublicRoute({
       {payload.typed || page.typed ? (
         <TypedContent typed={(payload.typed || page.typed)!} locale={payload.locale} youthGate={payload.site.youthGate} />
       ) : (
-        <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} theme={payload.site.theme} />
+        <Blocks blocks={page.blocks} media={payload.media} youthGate={payload.site.youthGate} locale={payload.locale} theme={payload.site.theme} path={path} />
       )}
       </SiteChrome>
     </>

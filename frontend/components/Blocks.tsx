@@ -1,5 +1,7 @@
+import { Fragment } from "react";
 import { LeadForm } from "./LeadForm";
 import type { Block, MediaAsset } from "@/lib/api";
+import { SolutionBlueprint } from "./public/SolutionBlueprint";
 import { PublicHero } from "./public/PublicHero";
 import { ContentCards } from "./public/ContentCards";
 import { ProductGrid } from "./public/ProductGrid";
@@ -18,6 +20,7 @@ export function Blocks({
   locale = "zh-CN",
   previewMode = false,
   theme = "",
+  path = "",
 }: {
   blocks: Block[];
   media?: Record<string, MediaAsset>;
@@ -25,14 +28,25 @@ export function Blocks({
   locale?: string;
   previewMode?: boolean;
   theme?: string;
+  path?: string;
 }) {
   const linkProps = { locale, previewMode };
+  const solutionSlug = path.match(/^\/solutions\/([a-z0-9-]+)$/)?.[1] || "";
   return (
     <div className="site-blocks">
       {blocks.map((block, index) => {
         const key = block.id || `${block.type}-${index}`;
         if (block.type === "hero") {
-          return <PublicHero key={key} block={block} media={media} locale={locale} previewMode={previewMode} theme={theme} />;
+          const hero = <PublicHero block={block} media={media} locale={locale} previewMode={previewMode} theme={theme} />;
+          if (index === 0 && solutionSlug && theme === "mizhike-blue") {
+            return (
+              <Fragment key={key}>
+                {hero}
+                <SolutionBlueprint slug={solutionSlug} />
+              </Fragment>
+            );
+          }
+          return <Fragment key={key}>{hero}</Fragment>;
         }
         if (CARD_TYPES.includes(block.type)) {
           if (block.type === "product_matrix") return <ProductGrid key={key} block={block} media={media} locale={locale} previewMode={previewMode} />;

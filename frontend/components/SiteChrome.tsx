@@ -132,6 +132,15 @@ export function SiteChrome({
                 工作台
               </PublicLink>
             ) : null}
+            {officialBrand ? (
+              <PublicLink className="site-search-link" href="/search" locale={locale} previewMode={previewMode} ariaLabel="站内搜索">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="M16 16l4.5 4.5" />
+                </svg>
+                <span>搜索</span>
+              </PublicLink>
+            ) : null}
             <PublicLink className="site-btn site-btn-small" href={primaryCta.path} locale={locale} previewMode={previewMode}>
               {primaryCta.label}
             </PublicLink>
@@ -147,7 +156,7 @@ export function SiteChrome({
           </div>
         </div>
       </header>
-      <main id="content" className="site-main">{children}</main>
+      <main id="content" className="site-main" tabIndex={-1}>{children}</main>
       <footer className="site-footer">
         <div className="site-wrap site-footer-grid">
           <div>

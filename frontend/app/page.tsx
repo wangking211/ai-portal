@@ -61,6 +61,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   });
   const siteIndex = await fetchPublicSite(payload.locale);
   const footerLinks = [
+    { label: "资料下载", path: "/downloads" },
     { label: "隐私政策", path: "/privacy" },
     { label: "用户协议", path: "/terms" },
   ].filter((item) => Boolean(siteIndex?.pages && item.path in siteIndex.pages));

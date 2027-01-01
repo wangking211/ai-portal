@@ -228,3 +228,276 @@
     height: 42px;
   }
 }
+
+/* 全站键盘焦点可见样式（在品牌蓝与深色区域保持清晰） */
+.site-shell a:focus-visible,
+.site-shell button:focus-visible,
+.site-shell summary:focus-visible,
+.site-shell input:focus-visible,
+.site-shell select:focus-visible,
+.site-shell textarea:focus-visible {
+  outline: 3px solid #0b5bff;
+  outline-offset: 2px;
+}
+
+.site-shell .site-hero a:focus-visible,
+.site-shell .site-cta a:focus-visible,
+.site-shell .site-footer a:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* 页头站内搜索入口 */
+.site-search-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--navy, #102b59);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.site-search-link:hover {
+  background: #eef4ff;
+  color: var(--blue, #0b5bff);
+}
+
+.site-search-link svg {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1199px) {
+  .site-search-link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* 站内搜索页 */
+.site-search-page h1 {
+  margin-bottom: 18px;
+}
+
+.site-search-form {
+  max-width: 760px;
+  margin-bottom: 24px;
+}
+
+.site-search-form label {
+  display: block;
+  font-weight: 600;
+  color: #102b59;
+  margin-bottom: 8px;
+}
+
+.site-search-row {
+  display: flex;
+  gap: 10px;
+}
+
+.site-search-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid #c5d0d2;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.site-search-row .site-btn {
+  min-height: 48px;
+}
+
+.site-search-summary {
+  color: #334155;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.site-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  max-width: 900px;
+}
+
+.site-search-results a {
+  display: block;
+  background: #ffffff;
+  border: 1px solid #d7e1ed;
+  border-radius: 14px;
+  padding: 16px 18px;
+  text-decoration: none;
+  color: #24343c;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.site-search-results a:hover {
+  border-color: #9bbcff;
+  box-shadow: 0 8px 24px rgba(16, 43, 89, 0.08);
+}
+
+.site-search-results strong {
+  display: block;
+  color: #102b59;
+  font-size: 18px;
+  margin: 4px 0 6px;
+}
+
+.site-search-results p {
+  margin: 0;
+  color: #334155;
+  line-height: 1.65;
+  font-size: 14px;
+}
+
+.site-search-section {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b5bff;
+  background: #eef4ff;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.site-search-suggest p,
+.site-search-empty p {
+  color: #334155;
+  line-height: 1.8;
+  margin-bottom: 14px;
+}
+
+.site-search-suggest div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.site-search-suggest a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #cfe0ff;
+  color: #173b76;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .site-search-row {
+    flex-direction: column;
+  }
+
+  .site-search-row .site-btn {
+    width: 100%;
+  }
+}
+
+/* 解决方案能力架构示意（通用示意，非项目交付图） */
+.solution-blueprint {
+  background: var(--p-bg, #f3f8ff);
+}
+
+.blueprint-note {
+  color: #465a72;
+  max-width: 78ch;
+  margin: -8px 0 22px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.blueprint-layers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.blueprint-layer {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #d7e1ed;
+  border-radius: 16px;
+  padding: 18px 16px;
+}
+
+.blueprint-layer:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  right: -13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0b5bff;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  z-index: 1;
+}
+
+.blueprint-step {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #0b5bff;
+}
+
+.blueprint-layer h3 {
+  font-size: 16px;
+  margin: 4px 0 12px;
+  color: #102b59;
+}
+
+.blueprint-layer ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.blueprint-layer li {
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f1f6ff;
+  color: #173b76;
+  border: 1px solid #dbe7fb;
+}
+
+@media (max-width: 960px) {
+  .blueprint-layers {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .blueprint-layer:not(:last-child)::after {
+    content: "↓";
+    right: auto;
+    left: 50%;
+    top: auto;
+    bottom: -19px;
+    transform: translateX(-50%);
+  }
+}
