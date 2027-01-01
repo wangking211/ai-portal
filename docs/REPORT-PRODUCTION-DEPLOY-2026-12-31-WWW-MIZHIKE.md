@@ -161,6 +161,14 @@
 - 生产部署：上传 3 个前端文件 + 29 张 JPG，`next build` 成功 `BUILD_ID=kuNKptxHHJT16Vwue1Eyg`，三服务 active；备份 `/opt/ai-portal-backups/predeploy-og-20270101-122259/`。
 - 公网验证：`/` → `og-default.png`（200 PNG）；`/products/mindos` → `og/products-mindos.jpg`（200 JPEG）；`/solutions/education`、`/insights/assessment-to-action`、`/privacy`、`/about` 均返回各自 JPEG（200）。
 
+## 追加部署：能力域统一图标与无障碍对比度修复（2027-01-01 12:57 CST）
+
+- 仓库提交：`14e9889 Add capability-domain glyphs and fix contact submit contrast`。
+- axe-core 4.10.2 审计（9 路由 × 1440/390）：修复前 `/contact` 仅 1 项 serious（`.btn` 白字对 `#b8612d` 对比度 4.38:1）→ `lead-form.css` 将官网表单提交按钮改为品牌蓝 `#0B5BFF` 白字（5.3:1）；复测 18 组页面 0 violations。
+- 产品卡片：新增 `frontend/components/public/CategoryGlyph.tsx`，五大能力域统一几何占位图标（44px 浅蓝图标块，非官方产品 Logo）；`ContentCards` / `CatalogDirectory` 按分类渲染，其他卡片保留首字占位。
+- 生产部署：前端重建 `BUILD_ID=UuDMwrI3f-_h68Sc4kOol`，三服务 active；备份 `/opt/ai-portal-backups/predeploy-glyph-20270101-125711/`。
+- 性能基线（Playwright 实测线上）：桌面首页 LCP 580ms / CLS 0 / 传输约 175KB；移动首页冷启动 LCP 2100ms，其余移动页 396–592ms；CLS 全部 0。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
