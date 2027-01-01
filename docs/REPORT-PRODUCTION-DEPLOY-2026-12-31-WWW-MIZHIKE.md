@@ -140,6 +140,19 @@
 - 备份：`/opt/ai-portal-backups/predeploy-ux-20270101-111711/`、`/opt/ai-portal-backups/predeploy-css-20270101-112027/`。
 - 公网验证：`og:image=https://www.mizhike.com/assets/brand/og-default.png`（PNG 200）；`/programs`、`/courses`、随机不存在路径返回 404 且显示中文品牌 404；移动端底部导航四项均有效；桌面 Hero 显示品牌图形装饰；390px 视口 `.site-hero-motif` computed display=none；产品页不再含「面向：面向」。
 
+## 追加部署：结构化数据、页脚产品入口与视觉精细化（2027-01-01 11:52 CST）
+
+- 仓库提交：`85d16f6 Add FAQ/Article/Product structured data, footer product links and visual polish`。
+- 结构化数据（`frontend/lib/structuredData.ts`）：
+  - 所有含「常见问题」区块的页面（首页、10 产品、5 方案、关于、洞察、联系等）输出 `FAQPage`（Question/Answer）；
+  - `/insights/<slug>` 输出 `Article`（headline/description/articleSection/author/publisher/mainEntityOfPage）；
+  - `/products/<slug>` 输出 `Product`（name/description/category/brand/url，不含价格/评分等未核验字段）；
+  - `Organization.logo` 改为 512×512 PNG `zhixixing-app-icon-512.png`，新增 `apple-icon.png`（180×180）。
+- 页脚：官网主题新增「产品」入口行（10 个产品链接，44px 触控高度），补充页脚信息与内部链接。
+- 视觉：桌面 5 个重点产品卡片改为 3+2 居中平衡布局（6 列网格，实测行 2 居中）；卡片 hover 轻抬升；“典型工作流程”时间线增加箭头连接符（≥1024px）。
+- 生产部署：前端重建成功 `BUILD_ID=3AAzlXPYH-uTa7_i8FK4A`，三服务 active；备份 `/opt/ai-portal-backups/predeploy-polish-20270101-115257/`（旧前端文件 + `.next` + build 日志）。
+- 公网验证：首页 JSON-LD 含 Organization/WebSite/FAQPage；`/products/mindos` 含 Product/FAQPage/BreadcrumbList；`/insights/assessment-to-action` 含 Article/FAQPage/BreadcrumbList；`/contact` 含 FAQPage；`zhixixing-app-icon-512.png` 200（81,566 bytes）；`apple-touch-icon` 输出 `/apple-icon.png`；首页产品网格实测 6 列、3+2 居中；页脚产品入口 10 链接均有效。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
