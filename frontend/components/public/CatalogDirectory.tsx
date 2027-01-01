@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { BlockItem, MediaAsset } from "@/lib/api";
 import { ResponsiveMedia } from "./ResponsiveMedia";
 import { PublicLink } from "./PublicLink";
+import { CategoryGlyph, hasCategoryGlyph } from "./CategoryGlyph";
 
 function initials(title: string): string {
   const text = title.trim();
@@ -131,7 +132,13 @@ export function CatalogDirectory({
             </>
           ) : (
             <>
-              <span className="site-sig" aria-hidden="true">{initials(title)}</span>
+              {hasCategoryGlyph(item.category) ? (
+                <span className="site-glyph" aria-hidden="true">
+                  <CategoryGlyph category={item.category} />
+                </span>
+              ) : (
+                <span className="site-sig" aria-hidden="true">{initials(title)}</span>
+              )}
               {tag ? <span className="site-tag">{tag}</span> : null}
               <h3>{title}</h3>
               <p>{body}</p>

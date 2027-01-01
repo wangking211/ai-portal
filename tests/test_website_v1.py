@@ -467,6 +467,16 @@ def test_website_v1_theme_tokens_and_public_contract_sources():
     not_found = (ROOT / "frontend" / "app" / "not-found.tsx").read_text(encoding="utf-8")
     assert "页面未找到" in not_found and 'href="/"' in not_found and 'href="/products"' in not_found and 'href="/contact"' in not_found
     assert "not-found-main" in brand_css
+    # 五大能力域统一几何占位图标 + 联系表单按钮对比度修复
+    glyph = (ROOT / "frontend" / "components" / "public" / "CategoryGlyph.tsx").read_text(encoding="utf-8")
+    for token in ("企业智能与协作", "知识与内容智能", "学习与教育", "人才与职业发展", "产业与商业应用", "hasCategoryGlyph", "aria-hidden"):
+        assert token in glyph, token
+    for rel in ("frontend/components/public/ContentCards.tsx", "frontend/components/public/CatalogDirectory.tsx"):
+        source = (ROOT / rel).read_text(encoding="utf-8")
+        assert "CategoryGlyph" in source and "site-glyph" in source
+    assert ".site-glyph" in brand_css and "site-glyph svg" in brand_css
+    lead_css = (ROOT / "frontend" / "app" / "lead-form.css").read_text(encoding="utf-8")
+    assert '.lead[data-variant="website"] .btn' in lead_css and "#0b5bff" in lead_css.lower()
     # 内容卡片去除重复“面向：面向”
     raw_bundle = BUNDLE_PATH.read_text(encoding="utf-8")
     assert '"面向：面向' not in raw_bundle

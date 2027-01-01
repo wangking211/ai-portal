@@ -3,6 +3,19 @@
   max-width: 680px;
 }
 
+/* 官网联系表单提交按钮：品牌蓝底白字（对比度 5.3:1，满足 WCAG AA；原强调色仅 4.38:1） */
+.lead[data-variant="website"] .btn {
+  background: var(--blue, #0b5bff);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 700;
+  min-height: 44px;
+}
+
+.lead[data-variant="website"] .btn:hover {
+  background: var(--navy, #102b59);
+}
+
 .lead .lead-interests {
   border: 1px solid var(--line, var(--p-line, #dce8f7));
   border-radius: 12px;

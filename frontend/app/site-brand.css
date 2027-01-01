@@ -95,6 +95,24 @@
   display: none;
 }
 
+/* 五大能力域统一几何占位图标（非官方产品 Logo；待正式产品图标确认后替换） */
+.site-shell .site-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #e9f2ff, #dbe9ff);
+  color: var(--mizhike-primary, #0b5bff);
+  border: 1px solid #cfe0ff;
+}
+
+.site-glyph svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
 /* 页脚产品入口（仅官网主题） */
 .site-footer-products {
   display: flex;
