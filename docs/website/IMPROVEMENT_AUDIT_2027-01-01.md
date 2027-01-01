@@ -32,7 +32,7 @@
 
 ### P2 — SEO / 性能 / 可访问性
 11. **结构化数据增强**：洞察文章可补 `Article` schema、产品页可补 `Product/SoftwareApplication`（仅使用可核验字段）、FAQ 可补 `FAQPage`；Google 组织 Logo 富结果建议使用 PNG/JPG（当前 SVG 可在 512×512 PNG 补充后替换 `Organization.logo`）。
-12. **每页独立 OG 图**：当前全站共用默认 OG 图；可按产品/方案/洞察批量生成（同一模板替换标题）。
+12. **每页独立 OG 图（已完成 2027-01-01）**：首页使用 `og-default.png`，其余 29 个内页各生成 1200×630 JPEG（`frontend/public/assets/brand/og/<slug>.jpg`，合计约 1.9 MB）；`scripts/generate_og_images.mjs` 从 `bundle.json` 读取标题/摘要/分类批量生成，页面 metadata 通过 `ogImagePath()` 自动引用。
 13. **Lighthouse / Core Web Vitals**：本次只做了 Playwright 布局与加载耗时检查（本地/公网首屏约 0.7–1.4s），尚未跑正式 Lighthouse 与真实移动网络数据；建议在 CI 或发布前跑一次并归档。
 14. **无障碍专项**：已有多轮 44px 触控/焦点/对比度检查，建议补 axe-core 自动扫描与键盘全流程走查（移动菜单、表单错误态、目录筛选）。
 15. **页脚信息密度**：当前页脚为品牌 Logo + 导航 + 法务链接 + 备案占位，可补「产品入口分组 / 联系方式 / 官方社交账号（经确认）」。

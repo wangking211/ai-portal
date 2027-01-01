@@ -153,6 +153,14 @@
 - 生产部署：前端重建成功 `BUILD_ID=3AAzlXPYH-uTa7_i8FK4A`，三服务 active；备份 `/opt/ai-portal-backups/predeploy-polish-20270101-115257/`（旧前端文件 + `.next` + build 日志）。
 - 公网验证：首页 JSON-LD 含 Organization/WebSite/FAQPage；`/products/mindos` 含 Product/FAQPage/BreadcrumbList；`/insights/assessment-to-action` 含 Article/FAQPage/BreadcrumbList；`/contact` 含 FAQPage；`zhixixing-app-icon-512.png` 200（81,566 bytes）；`apple-touch-icon` 输出 `/apple-icon.png`；首页产品网格实测 6 列、3+2 居中；页脚产品入口 10 链接均有效。
 
+## 追加部署：每页独立 OG 分享图（2027-01-01 12:22 CST）
+
+- 仓库提交：`4499005 Generate per-page Open Graph images for official website routes`。
+- 生成：`scripts/generate_og_images.mjs` 读取 `content/website-v1/bundle.json`，用官方 Logo/图形资产 + 页面标题/摘要/分类为 29 个非首页路由批量生成 1200×630 JPEG（`frontend/public/assets/brand/og/<slug>.jpg`，约 60–85 KB/张，合计约 1.9 MB）；首页沿用 `og-default.png`。
+- 前端 metadata：`ogImagePath(path)`（首页 → og-default.png；其他 → `/assets/brand/og/<slug>.jpg`），`og:image` 与 `twitter:image` 均按页面输出。
+- 生产部署：上传 3 个前端文件 + 29 张 JPG，`next build` 成功 `BUILD_ID=kuNKptxHHJT16Vwue1Eyg`，三服务 active；备份 `/opt/ai-portal-backups/predeploy-og-20270101-122259/`。
+- 公网验证：`/` → `og-default.png`（200 PNG）；`/products/mindos` → `og/products-mindos.jpg`（200 JPEG）；`/solutions/education`、`/insights/assessment-to-action`、`/privacy`、`/about` 均返回各自 JPEG（200）。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
