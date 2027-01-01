@@ -116,6 +116,17 @@
   - 三服务 active（`ai-portal-web` 期间被停止，已重新启动确认）。
 - 公网验证：`https://www.mizhike.com/privacy` 200（47,013 bytes）、`/terms` 200（44,846 bytes），各节标题关键词全部存在；页脚隐私政策/用户协议链接正常；`/sitemap.xml` 30 个 URL 且含 `/privacy`、`/terms`。
 
+## 追加部署：隐私政策/用户协议替换为生效版（2027-01-01 10:58 CST）
+
+- 仓库提交：`c8b7cb1 Finalize privacy policy and user agreement effective date and operator details`。
+- 替换内容：
+  - `/privacy`、`/terms` 的「联系我们」块改为「运营主体与生效日期」：运营主体 `广州市知习行信息科技有限公司`、联系渠道 `https://www.mizhike.com/contact`，版本 V1.0，自 2027-01-01 起生效，移除“正式发布前由法务审核确认…”字样；
+  - hero 文案补充「生效日期：2027-01-01」；
+  - `/contact` 常见问题“隐私政策正式版本将由法务审核后发布”同步改为“具体处理规则见本站《隐私政策》”。
+- 生产发布：`apply_website_bundle(mode=replace, base_published_revision=5)` → revision 6（变更 3 页，其余不变），`publish_issues=[]` → 提交审核 → 发布；备份 `/opt/ai-portal-backups/predeploy-legal-20270101-105813/`。
+- `ai-portal-web` 在 `ai-portal-api` 停止后随之停止，已重新启动；三服务 active。
+- 公网验证：`/privacy` 200（47,384 bytes）、`/terms` 200（45,001 bytes），均含生效日期与运营主体、且不再含“法务审核”字样；`/contact` 同步更新。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
