@@ -169,6 +169,21 @@
 - 生产部署：前端重建 `BUILD_ID=UuDMwrI3f-_h68Sc4kOol`，三服务 active；备份 `/opt/ai-portal-backups/predeploy-glyph-20270101-125711/`。
 - 性能基线（Playwright 实测线上）：桌面首页 LCP 580ms / CLS 0 / 传输约 175KB；移动首页冷启动 LCP 2100ms，其余移动页 396–592ms；CLS 全部 0。
 
+## 追加部署：站内搜索、资料下载页、方案架构图与键盘走查（2027-01-01 13:26 CST）
+
+- 仓库提交：`de5e5e1 Add site search, downloads page, solution architecture diagrams and keyboard focus styles`。
+- 新增能力：
+  - **站内搜索** `/search`：服务端检索当前站点全部已发布页面（标题/描述/区块正文/路由加权评分、多关键词 AND、最多 30 条），含空查询/无结果引导；`noindex,follow`；官网页头搜索入口（桌面图标+文字、≤1199px 仅图标、44px 触控）。
+  - **资料获取页** `/downloads`：CMS 页面（31 页 / 234 区块），4 个区块，诚实说明当前暂无可直接下载文件，列出企业介绍/产品手册/解决方案说明/培训合作方案目录与获取流程；页脚按已发布路由输出「资料下载」链接；不提供虚假下载文件。
+  - **解决方案架构示意图**：`SolutionBlueprint.tsx` 在 5 个方案页 Hero 后渲染四层能力架构（业务场景 → 产品能力 → 知识与数据 → 集成与治理），标注“通用能力架构示意，非具体项目交付图”；桌面横向箭头、≤960px 纵向箭头；仅 `mizhike-blue` 主题展示。
+  - **键盘可达性**：`<main id="content" tabIndex={-1}>`；全站 `:focus-visible` 3px 品牌蓝轮廓（Hero/CTA/页脚为白色轮廓）；`/downloads` 生成专属 OG 图（30 张非首页 JPG）。
+- 生产部署：bundle 应用为 revision 8（仅新增 `/downloads`，`publish_issues=[]`）；前端重建 `BUILD_ID=bDBM1eK4QJKdelTVve6na`，三服务 active；备份 `/opt/ai-portal-backups/predeploy-features-20270101-132637/`。
+- 线上验证：
+  - `/search?q=MindOS` 返回结果（首条 `/products/mindos`）；`/search?q=教育` 有结果；`/search?q=zzzz-no-result-xyz` 显示未找到引导；`/search` 空查询显示引导与快捷入口。
+  - `/downloads` 200，H1「资料下载」；`/solutions/<slug>` 均含「方案架构示意」四层图；首页含搜索入口、页脚含「资料下载」；`/sitemap.xml` 31 个 URL。
+  - Playwright 键盘走查：首个 Tab 聚焦「跳到内容」跳过链接，Enter 后焦点落在 `main#content`，下一次 Tab 到 Hero「预约产品演示」；移动端 Tab 到菜单按钮 → Enter 打开抽屉且焦点进入「收起」按钮 → Escape 关闭并返回焦点到菜单按钮；产品目录键盘输入 `MindOS` 状态更新为「显示 1 / 10 条」并可清除；联系表单字段 Tab 顺序正确，空格可勾选隐私同意。
+  - axe-core 复测新增 5 条路由 × 1440/390 共 10 组页面：0 violations；新增路由 4 视口（1440/1024/390/360）无横向溢出、每页唯一 H1。
+
 ## 边界与未完成
 
 - 生产应用代码基线仍为 `2b44a98`（已含官网主题/结构化数据/联系表单结构化字段/024 迁移/旧路由配置），本次仅热更新 `portal_app.py`（`17d7ea4` 修复，与仓库该文件一致）；后续提交 `b132612`（case_study）与 `d985605`（insight）未部署到生产，前端未重建。官网 V1.0 当前内容与页面不依赖这两个新内容类型。
